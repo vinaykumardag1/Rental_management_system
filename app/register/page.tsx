@@ -1,0 +1,199 @@
+"use client";
+
+import React, { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import {
+  Box,
+  Button,
+  Card,
+  CardContent,
+  Container,
+  TextField,
+  Typography,
+  Alert,
+  CircularProgress,
+  Link,
+} from "@mui/material";
+import { AppRegistrationOutlined } from "@mui/icons-material";
+import axios from "axios";
+
+const registerSchema = z.object({
+  name: z.string().min(2, "Name must be at least 2 characters"),
+  email: z.string().email("Please enter a valid email address"),
+  phone: z.string().min(10, "Phone number must be at least 10 digits"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+});
+
+type RegisterFormValues = z.infer<typeof registerSchema>;
+
+export default function RegisterOwnerPage() {
+  const router = useRouter();
+  
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<RegisterFormValues>({
+    resolver: zodResolver(registerSchema),
+    defaultValues: {
+      name: "",
+      email: "",
+      phone: "",
+      password: "",
+    },
+  });
+
+  const onSubmit = async (data: RegisterFormValues) => {
+    setError(null);
+    setSuccess(null);
+    setSubmitting(true);
+    try {
+      await axios.post("/api/auth/register", {
+        ...data,
+        role: "PG_OWNER",
+      });
+      setSuccess("Registration successful! Redirecting to login page...");
+      setTimeout(() => {
+        router.push("/login");
+      }, 2000);
+    } catch (err: any) {
+      console.error(err);
+      setError(
+        err.response?.data?.error || "Registration failed. Please try again."
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <Box
+      sx={{
+        minHeight: "100vh",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        background: "linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)",
+        py: 4,
+      }}
+    >
+      <Container maxWidth="xs">
+        <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", mb: 3 }}>
+          <Box
+            sx={{
+              width: 48,
+              height: 48,
+              borderRadius: "50%",
+              bgcolor: "primary.main",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              color: "white",
+              mb: 1.5,
+              boxShadow: "0 4px 10px rgba(99, 102, 241, 0.4)",
+            }}
+          >
+            <AppRegistrationOutlined />
+          </Box>
+          <Typography variant="h4" sx={{ fontWeight: 800, color: "text.primary", mb: 0.5 }}>
+            Owner Signup
+          </Typography>
+          <Typography variant="body2" sx={{ color: "text.secondary" }}>
+            Get started with your trial plan on StayHub CRM
+          </Typography>
+        </Box>
+
+        <Card sx={{ border: "1px solid #f1f5f9", boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.05)" }}>
+          <CardContent sx={{ p: 4 }}>
+            {error && (
+              <Alert severity="error" sx={{ mb: 3, borderRadius: 2 }}>
+                {error}
+              </Alert>
+            )}
+
+            {success && (
+              <Alert severity="success" sx={{ mb: 3, borderRadius: 2 }}>
+                {success}
+              </Alert>
+            )}
+
+            <form onSubmit={handleSubmit(onSubmit)}>
+              <TextField
+                {...register("name")}
+                label="Full Name"
+                fullWidth
+                margin="normal"
+                error={Boolean(errors.name)}
+                helperText={errors.name?.message}
+                disabled={submitting}
+                sx={{ mb: 2 }}
+              />
+
+              <TextField
+                {...register("email")}
+                label="Email Address"
+                fullWidth
+                margin="normal"
+                error={Boolean(errors.email)}
+                helperText={errors.email?.message}
+                disabled={submitting}
+                sx={{ mb: 2 }}
+              />
+
+              <TextField
+                {...register("phone")}
+                label="Phone Number"
+                fullWidth
+                margin="normal"
+                error={Boolean(errors.phone)}
+                helperText={errors.phone?.message}
+                disabled={submitting}
+                sx={{ mb: 2 }}
+              />
+
+              <TextField
+                {...register("password")}
+                label="Password"
+                type="password"
+                fullWidth
+                margin="normal"
+                error={Boolean(errors.password)}
+                helperText={errors.password?.message}
+                disabled={submitting}
+                sx={{ mb: 3 }}
+              />
+
+              <Button
+                type="submit"
+                variant="contained"
+                color="primary"
+                fullWidth
+                size="large"
+                disabled={submitting}
+                sx={{ py: 1.5, mb: 2 }}
+              >
+                {submitting ? <CircularProgress size={24} color="inherit" /> : "Sign Up"}
+              </Button>
+            </form>
+
+            <Box sx={{ display: "flex", justifyContent: "center", mt: 1 }}>
+              <Typography variant="body2" sx={{ color: "text.secondary" }}>
+                Already have an account?{" "}
+                <Link href="/login" sx={{ fontWeight: 600, textDecoration: "none" }}>
+                  Sign In
+                </Link>
+              </Typography>
+            </Box>
+          </CardContent>
+        </Card>
+      </Container>
+    </Box>
+  );
+}

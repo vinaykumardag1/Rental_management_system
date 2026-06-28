@@ -1,0 +1,71 @@
+import { NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import { verifyToken } from "./lib/jwt";
+
+export async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+
+  // Define public paths that bypass auth checks
+  const isPublicPath =
+    pathname === "/login" ||
+    pathname === "/register" ||
+    pathname.startsWith("/register/") || // Public tenant registration pages
+    (pathname.startsWith("/api/auth") && pathname !== "/api/auth/me") ||
+    pathname.startsWith("/api/public") ||
+    pathname === "/" ||
+    pathname === "/favicon.ico" ||
+    pathname.includes("_next");
+
+  if (isPublicPath) {
+    return NextResponse.next();
+  }
+
+  // Extract token from cookies or Authorization header
+  let token = request.cookies.get("accessToken")?.value;
+  const authHeader = request.headers.get("authorization");
+  
+  if (!token && authHeader && authHeader.startsWith("Bearer ")) {
+    token = authHeader.substring(7);
+  }
+
+  // Unauthorized access
+  if (!token) {
+    if (pathname.startsWith("/api/")) {
+      return NextResponse.json({ error: "Unauthorized access, token missing" }, { status: 401 });
+    }
+    return NextResponse.redirect(new URL("/login", request.url));
+  }
+
+  // Verify token
+  const payload = await verifyToken(token);
+  if (!payload) {
+    if (pathname.startsWith("/api/")) {
+      return NextResponse.json({ error: "Session expired, please login again" }, { status: 401 });
+    }
+    const response = NextResponse.redirect(new URL("/login", request.url));
+    response.cookies.delete("accessToken");
+    return response;
+  }
+
+  // Enforce role-based dashboard access
+  const userRole = payload.role as string;
+  
+  // Forward user information to downstream API routes in headers
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-user-id", payload.id as string);
+  requestHeaders.set("x-user-role", userRole);
+  requestHeaders.set("x-user-email", payload.email as string);
+
+  return NextResponse.next({
+    request: {
+      headers: requestHeaders,
+    },
+  });
+}
+
+export const config = {
+  matcher: [
+    // Apply auth check to all directories except static assets
+    "/((?!_next/static|_next/image|favicon.ico|images|next.svg|vercel.svg).*)",
+  ],
+};
