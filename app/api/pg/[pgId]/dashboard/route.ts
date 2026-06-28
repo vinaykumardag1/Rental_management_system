@@ -33,7 +33,7 @@ export async function GET(
     }
 
     // 1. Bed status occupancy count
-    const beds = await prisma.bed.findMany({
+    const beds: Array<{ status: string | null }> = await prisma.bed.findMany({
       where: { room: { floor: { pgId } } },
       select: { status: true },
     });
