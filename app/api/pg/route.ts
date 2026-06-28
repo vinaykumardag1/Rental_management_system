@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import type { pG } from "@prisma/client";
+import type { PG } from "@prisma/client";
 import { z } from "zod";
 
 const pgSchema = z.object({
@@ -24,7 +24,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    let pgs: pG[] = [];
+    let pgs: PG[] = [];
 
     if (role === "SUPER_ADMIN") {
       pgs = await prisma.pG.findMany({

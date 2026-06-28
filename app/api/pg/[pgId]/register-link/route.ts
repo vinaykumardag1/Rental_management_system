@@ -21,7 +21,7 @@ export async function GET(
     });
 
     return NextResponse.json(registrations);
-  } catch (error: any) {
+  } catch (error) {
     console.error("Fetch registrations link error:", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
@@ -54,7 +54,7 @@ export async function POST(
     });
 
     return NextResponse.json(registrationLink, { status: 201 });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Generate registration link error:", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }

@@ -199,10 +199,10 @@ export default function ComplaintsPage() {
         </Box>
       ) : (
         <Grid container spacing={3}>
-          {complaints.map((comp) => {
+            {complaints.map((comp) => {
             const isResolved = comp.status === "RESOLVED" || comp.status === "CLOSED";
             return (
-              <Grid item xs={12} key={comp.id}>
+              <Grid size={{ xs: 12 }} key={comp.id}>
                 <Card sx={{ border: "1px solid #e2e8f0" }}>
                   <CardContent sx={{ p: 3 }}>
                     <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: 2 }}>
