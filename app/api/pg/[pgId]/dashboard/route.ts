@@ -66,13 +66,13 @@ export async function GET(
       },
     });
 
-    const totalInvoiced = rents.reduce((sum, r) => sum + r.totalAmount.toNumber(), 0);
+    const totalInvoiced = rents.reduce((sum: number, r) => sum + r.totalAmount.toNumber(), 0);
     const collectedRent = rents
       .filter((r) => r.status === "PAID")
-      .reduce((sum, r) => sum + r.totalAmount.toNumber(), 0);
+      .reduce((sum: number, r) => sum + r.totalAmount.toNumber(), 0);
     const pendingRent = rents
       .filter((r) => r.status === "UNPAID" || r.status === "PARTIAL")
-      .reduce((sum, r) => sum + r.totalAmount.toNumber(), 0);
+      .reduce((sum: number, r) => sum + r.totalAmount.toNumber(), 0);
 
     // 4. Expenses for current month
     const startOfMonth = new Date(currentYear, currentMonth - 1, 1);
