@@ -91,7 +91,10 @@ export async function POST(
       where: { rentId, status: "SUCCESS" },
     });
 
-    const totalPaid = allRentPayments.reduce((sum, p) => sum + p.amount.toNumber(), 0);
+    const totalPaid = allRentPayments.reduce(
+      (sum: number, p: { amount: { toNumber: () => number } }) => sum + p.amount.toNumber(),
+      0
+    );
     let newStatus = "UNPAID";
 
     if (totalPaid >= rent.totalAmount.toNumber()) {
