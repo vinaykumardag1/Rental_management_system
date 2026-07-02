@@ -134,7 +134,7 @@ export async function POST(
     let generatedCount = 0;
     let skippedCount = 0;
 
-    const rentPromises = tenants.map(async (tenant) => {
+    const rentPromises = tenants.map(async (tenant: { id: string; bed?: { room: { rentAmount: { toNumber: () => number }; maintenanceAmount: { toNumber: () => number } } }; bedId?: string }) => {
       // Check if rent record already exists for this tenant in this month/year
       const existingRent = await prisma.rent.findUnique({
         where: {
