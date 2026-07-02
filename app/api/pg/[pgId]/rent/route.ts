@@ -160,9 +160,16 @@ export async function POST(
         return;
       }
 
-      const rentAmount = tenant.bed!.room.rentAmount;
+      // Skip tenants without an allocated bed/room (safety for TypeScript and runtime)
+      const bed = tenant.bed;
+      if (!bed || !bed.room) {
+        skippedCount++;
+        return;
+      }
+
+      const rentAmount = bed.room.rentAmount;
       const foodAmount = pg.foodCharges;
-      const maintenanceAmount = tenant.bed!.room.maintenanceAmount;
+      const maintenanceAmount = bed.room.maintenanceAmount;
       const waterAmount = pg.waterRate; // default rates
       const electricityAmount = pg.electricityRate;
 
