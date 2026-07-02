@@ -58,7 +58,7 @@ export async function GET(
     const currentMonth = currentDate.getMonth() + 1;
     const currentYear = currentDate.getFullYear();
 
-    const rents = await prisma.rent.findMany({
+    const rents: Array<{ totalAmount: { toNumber: () => number }; status: string }> = await prisma.rent.findMany({
       where: { pgId, month: currentMonth, year: currentYear },
       select: {
         totalAmount: true,
