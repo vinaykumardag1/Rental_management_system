@@ -37,10 +37,15 @@ import {
   Notifications as BellIcon,
   Settings as SettingsIcon,
   Logout as LogoutIcon,
+  Palette as PaletteIcon,
+  LightMode as LightIcon,
+  DarkMode as DarkIcon,
+  SettingsBrightness as AutoIcon,
 } from "@mui/icons-material";
 import { useAuthStore } from "@/lib/store";
+import { useThemeStore } from "@/lib/themeStore";
 import api from "@/lib/api";
-
+import Loader from "@/components/loader/PGLoader";
 const drawerWidth = 240;
 
 interface Props {
@@ -51,9 +56,11 @@ export default function DashboardLayout({ children }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const { user, token, activePg, availablePGs, setAuth, setActivePg, setAvailablePGs, logout } = useAuthStore();
+  const { themeMode, themePreset, setThemeMode, setThemePreset } = useThemeStore();
 
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+  const [profileAnchorEl, setProfileAnchorEl] = useState<null | HTMLElement>(null);
+  const [themeAnchorEl, setThemeAnchorEl] = useState<null | HTMLElement>(null);
   const [loading, setLoading] = useState(true);
 
   // Sync session on load
@@ -97,11 +104,19 @@ export default function DashboardLayout({ children }: Props) {
   };
 
   const handleProfileMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
-    setAnchorEl(event.currentTarget);
+    setProfileAnchorEl(event.currentTarget);
   };
 
   const handleProfileMenuClose = () => {
-    setAnchorEl(null);
+    setProfileAnchorEl(null);
+  };
+
+  const handleThemeMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
+    setThemeAnchorEl(event.currentTarget);
+  };
+
+  const handleThemeMenuClose = () => {
+    setThemeAnchorEl(null);
   };
 
   const handleLogout = async () => {
@@ -176,13 +191,13 @@ export default function DashboardLayout({ children }: Props) {
                   onClick={() => router.push(item.path)}
                   sx={{
                     borderRadius: 2,
-                    bgcolor: isActive ? "primary.light" : "transparent",
-                    color: isActive ? "primary.contrastText" : "text.secondary",
+                    bgcolor: isActive ? "action.selected" : "transparent",
+                    color: isActive ? "primary.main" : "text.secondary",
                     "&:hover": {
-                      bgcolor: isActive ? "primary.light" : "action.hover",
+                      bgcolor: isActive ? "action.selected" : "action.hover",
                     },
                     "& .MuiListItemIcon-root": {
-                      color: isActive ? "primary.contrastText" : "text.secondary",
+                      color: isActive ? "primary.main" : "text.secondary",
                     },
                   }}
                 >
@@ -198,9 +213,7 @@ export default function DashboardLayout({ children }: Props) {
 
   if (loading) {
     return (
-      <Box sx={{ display: "flex", height: "100vh", alignItems: "center", justifyContent: "center" }}>
-        <CircularProgress size={50} />
-      </Box>
+      <Loader />
     );
   }
 
@@ -245,6 +258,11 @@ export default function DashboardLayout({ children }: Props) {
               </Typography>
             )}
 
+            {/* Theme Toggle Button */}
+            <IconButton onClick={handleThemeMenuOpen} color="inherit" title="Theme Settings">
+              <PaletteIcon />
+            </IconButton>
+
             <IconButton color="inherit">
               <Badge color="secondary" variant="dot">
                 <BellIcon />
@@ -257,9 +275,10 @@ export default function DashboardLayout({ children }: Props) {
               </Avatar>
             </IconButton>
 
+            {/* Profile Dropdown Menu */}
             <Menu
-              anchorEl={anchorEl}
-              open={Boolean(anchorEl)}
+              anchorEl={profileAnchorEl}
+              open={Boolean(profileAnchorEl)}
               onClose={handleProfileMenuClose}
               transformOrigin={{ horizontal: "right", vertical: "top" }}
               anchorOrigin={{ horizontal: "right", vertical: "bottom" }}
@@ -278,6 +297,75 @@ export default function DashboardLayout({ children }: Props) {
                   <LogoutIcon fontSize="small" />
                 </ListItemIcon>
                 Logout
+              </MenuItem>
+            </Menu>
+
+            {/* Theme Settings Dropdown Menu */}
+            <Menu
+              anchorEl={themeAnchorEl}
+              open={Boolean(themeAnchorEl)}
+              onClose={handleThemeMenuClose}
+              transformOrigin={{ horizontal: "right", vertical: "top" }}
+              anchorOrigin={{ horizontal: "right", vertical: "bottom" }}
+              slotProps={{ paper: { sx: { width: 220, p: 1 } } }}
+            >
+              <Typography variant="subtitle2" sx={{ px: 2, py: 1, fontWeight: 600 }}>
+                Appearance
+              </Typography>
+              
+              <Divider sx={{ my: 0.5 }} />
+
+              <Box sx={{ px: 2, py: 0.5, display: "flex", gap: 1 }}>
+                <IconButton
+                  size="small"
+                  onClick={() => setThemeMode("light")}
+                  color={themeMode === "light" ? "primary" : "default"}
+                  sx={{ bgcolor: themeMode === "light" ? "action.selected" : "transparent" }}
+                  title="Light Mode"
+                >
+                  <LightIcon fontSize="small" />
+                </IconButton>
+                <IconButton
+                  size="small"
+                  onClick={() => setThemeMode("dark")}
+                  color={themeMode === "dark" ? "primary" : "default"}
+                  sx={{ bgcolor: themeMode === "dark" ? "action.selected" : "transparent" }}
+                  title="Dark Mode"
+                >
+                  <DarkIcon fontSize="small" />
+                </IconButton>
+                <IconButton
+                  size="small"
+                  onClick={() => setThemeMode("system")}
+                  color={themeMode === "system" ? "primary" : "default"}
+                  sx={{ bgcolor: themeMode === "system" ? "action.selected" : "transparent" }}
+                  title="System Theme"
+                >
+                  <AutoIcon fontSize="small" />
+                </IconButton>
+              </Box>
+
+              <Divider sx={{ my: 1 }} />
+
+              <Typography variant="subtitle2" sx={{ px: 2, py: 0.5, fontWeight: 600 }}>
+                Accent Color
+              </Typography>
+
+              <MenuItem onClick={() => { setThemePreset("indigo"); }} selected={themePreset === "indigo"}>
+                <Box sx={{ width: 12, height: 12, borderRadius: "50%", bgcolor: "#6366f1", mr: 1.5 }} />
+                <Typography variant="body2">Indigo</Typography>
+              </MenuItem>
+              <MenuItem onClick={() => { setThemePreset("teal"); }} selected={themePreset === "teal"}>
+                <Box sx={{ width: 12, height: 12, borderRadius: "50%", bgcolor: "#0d9488", mr: 1.5 }} />
+                <Typography variant="body2">Teal</Typography>
+              </MenuItem>
+              <MenuItem onClick={() => { setThemePreset("violet"); }} selected={themePreset === "violet"}>
+                <Box sx={{ width: 12, height: 12, borderRadius: "50%", bgcolor: "#8b5cf6", mr: 1.5 }} />
+                <Typography variant="body2">Violet</Typography>
+              </MenuItem>
+              <MenuItem onClick={() => { setThemePreset("amber"); }} selected={themePreset === "amber"}>
+                <Box sx={{ width: 12, height: 12, borderRadius: "50%", bgcolor: "#d97706", mr: 1.5 }} />
+                <Typography variant="body2">Amber</Typography>
               </MenuItem>
             </Menu>
           </Box>
@@ -302,7 +390,7 @@ export default function DashboardLayout({ children }: Props) {
           variant="permanent"
           sx={{
             display: { xs: "none", sm: "block" },
-            "& .MuiDrawer-paper": { boxSizing: "border-box", width: drawerWidth, borderRight: "1px solid #e2e8f0" },
+            "& .MuiDrawer-paper": { boxSizing: "border-box", width: drawerWidth, borderRight: "1px solid", borderColor: "divider" },
           }}
           open
         >
