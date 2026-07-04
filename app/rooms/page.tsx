@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import DashboardLayout from "@/components/Layout/DashboardLayout";
 import {
   Grid,
@@ -21,11 +22,12 @@ import {
   Alert,
   Divider,
 } from "@mui/material";
-import { Add as AddIcon, MeetingRoom as RoomIcon, Bed as BedIcon } from "@mui/icons-material";
+import { Add as AddIcon, MeetingRoom as RoomIcon, Bed as BedIcon, CloudUpload as ImportIcon, FileDownload as ExportIcon } from "@mui/icons-material";
 import { useAuthStore } from "@/lib/store";
 import api from "@/lib/api";
 
 export default function RoomsPage() {
+  const router = useRouter();
   const { activePg } = useAuthStore();
   const [loading, setLoading] = useState(true);
   const [floors, setFloors] = useState<any[]>([]);
@@ -113,9 +115,17 @@ export default function RoomsPage() {
         <Typography variant="h5" sx={{ fontWeight: 700 }}>
           Rooms & Beds
         </Typography>
-        <Button variant="contained" color="primary" startIcon={<AddIcon />} onClick={handleOpen}>
-          Add Room
-        </Button>
+        <Box sx={{ display: "flex", gap: 1.5 }}>
+          <Button variant="outlined" color="primary" startIcon={<ImportIcon />} onClick={() => router.push("/data-hub?tab=rooms")}>
+            Import CSV
+          </Button>
+          <Button variant="outlined" color="secondary" startIcon={<ExportIcon />} onClick={() => router.push("/data-hub?tab=rooms")}>
+            Export CSV
+          </Button>
+          <Button variant="contained" color="primary" startIcon={<AddIcon />} onClick={handleOpen}>
+            Add Room
+          </Button>
+        </Box>
       </Box>
 
       {error && (

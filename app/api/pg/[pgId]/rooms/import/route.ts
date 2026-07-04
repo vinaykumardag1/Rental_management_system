@@ -1,0 +1,142 @@
+import { NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+import { z } from "zod";
+
+const importRoomSchema = z.object({
+  floorNumber: z.number().int("Floor number must be an integer"),
+  roomNumber: z.string().min(1, "Room number is required"),
+  type: z.string().default("Double Sharing"),
+  rentAmount: z.number().positive("Rent must be a positive number"),
+  depositAmount: z.number().nonnegative("Deposit cannot be negative").default(0),
+  maintenanceAmount: z.number().nonnegative("Maintenance cannot be negative").default(0),
+  bedCount: z.number().int().min(1, "Must have at least 1 bed").max(10),
+});
+
+const importPayloadSchema = z.array(importRoomSchema);
+
+export async function POST(
+  request: Request,
+  { params }: { params: Promise<{ pgId: string }> }
+) {
+  try {
+    const { pgId } = await params;
+    const userId = request.headers.get("x-user-id");
+    const role = request.headers.get("x-user-role");
+
+    if (!userId || (role !== "PG_OWNER" && role !== "MANAGER" && role !== "SUPER_ADMIN")) {
+      return NextResponse.json({ error: "Forbidden: Management access required" }, { status: 403 });
+    }
+
+    // Verify PG belongs to this Owner/Manager (or is Super Admin)
+    if (role !== "SUPER_ADMIN") {
+      const pg = await prisma.pG.findFirst({
+        where: {
+          id: pgId,
+          OR: [
+            { ownerId: userId },
+            { managerId: userId },
+          ],
+        },
+      });
+
+      if (!pg) {
+        return NextResponse.json({ error: "PG property not found or unauthorized" }, { status: 404 });
+      }
+    }
+
+    const body = await request.json();
+    const result = importPayloadSchema.safeParse(body);
+
+    if (!result.success) {
+      return NextResponse.json(
+        { error: "Invalid data format: " + result.error.issues.map(issue => issue.message).join(", ") },
+        { status: 400 }
+      );
+    }
+
+    const roomsToImport = result.data;
+    let createdCount = 0;
+    let skippedCount = 0;
+    const skippedRooms: string[] = [];
+
+    // Perform database operations in a transaction
+    await prisma.$transaction(async (tx) => {
+      for (const roomData of roomsToImport) {
+        const {
+          floorNumber,
+          roomNumber,
+          type,
+          rentAmount,
+          depositAmount,
+          maintenanceAmount,
+          bedCount,
+        } = roomData;
+
+        // 1. Get or create Floor
+        let floor = await tx.floor.findUnique({
+          where: {
+            pgId_number: {
+              pgId,
+              number: floorNumber,
+            },
+          },
+        });
+
+        if (!floor) {
+          floor = await tx.floor.create({
+            data: {
+              pgId,
+              number: floorNumber,
+            },
+          });
+        }
+
+        // 2. Check if Room already exists on this Floor
+        const existingRoom = await tx.room.findUnique({
+          where: {
+            floorId_number: {
+              floorId: floor.id,
+              number: roomNumber,
+            },
+          },
+        });
+
+        if (existingRoom) {
+          skippedCount++;
+          skippedRooms.push(`Floor ${floorNumber} Room ${roomNumber}`);
+          continue;
+        }
+
+        // 3. Create Room and its Beds
+        await tx.room.create({
+          data: {
+            floorId: floor.id,
+            number: roomNumber,
+            type,
+            rentAmount,
+            depositAmount,
+            maintenanceAmount,
+            beds: {
+              create: Array.from({ length: bedCount }).map((_, i) => ({
+                number: `${roomNumber}-${String.fromCharCode(65 + i)}`, // e.g., 101-A, 101-B
+                status: "VACANT",
+              })),
+            },
+          },
+        });
+
+        createdCount++;
+      }
+    });
+
+    return NextResponse.json({
+      message: `Bulk import completed. Created: ${createdCount}, Skipped: ${skippedCount}`,
+      createdCount,
+      skippedCount,
+      skippedRooms,
+    }, { status: 201 });
+  } catch (error: any) {
+    console.error("Bulk import rooms error:", error);
+    return NextResponse.json({ error: error.message || "Internal Server Error" }, { status: 500 });
+  }
+}

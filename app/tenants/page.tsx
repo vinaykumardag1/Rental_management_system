@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import DashboardLayout from "@/components/Layout/DashboardLayout";
 import {
   Grid,
@@ -30,11 +31,12 @@ import {
   Divider,
   FormControl,
 } from "@mui/material";
-import { Add as AddIcon, AssignmentTurnedIn as ApproveIcon, Link as LinkIcon, ContentCopy as CopyIcon } from "@mui/icons-material";
+import { Add as AddIcon, AssignmentTurnedIn as ApproveIcon, Link as LinkIcon, ContentCopy as CopyIcon, CloudUpload as ImportIcon, FileDownload as ExportIcon } from "@mui/icons-material";
 import { useAuthStore } from "@/lib/store";
 import api from "@/lib/api";
 
 export default function TenantsPage() {
+  const router = useRouter();
   const { activePg } = useAuthStore();
   const [activeTab, setActiveTab] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -162,9 +164,17 @@ export default function TenantsPage() {
         <Typography variant="h5" sx={{ fontWeight: 700 }}>
           Tenants Directory
         </Typography>
-        <Button variant="contained" color="primary" startIcon={<LinkIcon />} onClick={handleGenerateLink}>
-          Invite Link
-        </Button>
+        <Box sx={{ display: "flex", gap: 1.5 }}>
+          <Button variant="outlined" color="primary" startIcon={<ImportIcon />} onClick={() => router.push("/data-hub?tab=tenants")}>
+            Import CSV
+          </Button>
+          <Button variant="outlined" color="secondary" startIcon={<ExportIcon />} onClick={() => router.push("/data-hub?tab=tenants")}>
+            Export CSV
+          </Button>
+          <Button variant="contained" color="primary" startIcon={<LinkIcon />} onClick={handleGenerateLink}>
+            Invite Link
+          </Button>
+        </Box>
       </Box>
 
       {error && (

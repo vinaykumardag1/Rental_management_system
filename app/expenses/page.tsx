@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import DashboardLayout from "@/components/Layout/DashboardLayout";
 import {
   Grid,
@@ -26,7 +27,7 @@ import {
   Alert,
   Divider,
 } from "@mui/material";
-import { Add as AddIcon, ReceiptLong as ExpenseIcon } from "@mui/icons-material";
+import { Add as AddIcon, ReceiptLong as ExpenseIcon, CloudUpload as ImportIcon, FileDownload as ExportIcon } from "@mui/icons-material";
 import { useAuthStore } from "@/lib/store";
 import api from "@/lib/api";
 
@@ -49,6 +50,7 @@ const categories = [
 ];
 
 export default function ExpensesPage() {
+  const router = useRouter();
   const { activePg } = useAuthStore();
   const [loading, setLoading] = useState(true);
   const [expenses, setExpenses] = useState<any[]>([]);
@@ -147,9 +149,17 @@ export default function ExpensesPage() {
         <Typography variant="h5" sx={{ fontWeight: 700 }}>
           Expense Management
         </Typography>
-        <Button variant="contained" color="primary" startIcon={<AddIcon />} onClick={handleOpen}>
-          Log Expense
-        </Button>
+        <Box sx={{ display: "flex", gap: 1.5 }}>
+          <Button variant="outlined" color="primary" startIcon={<ImportIcon />} onClick={() => router.push("/data-hub?tab=expenses")}>
+            Import CSV
+          </Button>
+          <Button variant="outlined" color="secondary" startIcon={<ExportIcon />} onClick={() => router.push("/data-hub?tab=expenses")}>
+            Export CSV
+          </Button>
+          <Button variant="contained" color="primary" startIcon={<AddIcon />} onClick={handleOpen}>
+            Log Expense
+          </Button>
+        </Box>
       </Box>
 
       {error && (

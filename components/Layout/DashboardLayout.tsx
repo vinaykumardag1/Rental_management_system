@@ -41,6 +41,7 @@ import {
   LightMode as LightIcon,
   DarkMode as DarkIcon,
   SettingsBrightness as AutoIcon,
+  ImportExport as ImportExportIcon,
 } from "@mui/icons-material";
 import { useAuthStore } from "@/lib/store";
 import { useThemeStore } from "@/lib/themeStore";
@@ -145,6 +146,7 @@ export default function DashboardLayout({ children }: Props) {
     { text: "Complaints", icon: <ComplaintIcon />, path: "/complaints", roles: ["SUPER_ADMIN", "PG_OWNER", "MANAGER", "STAFF", "TENANT"] },
     { text: "Staff Management", icon: <StaffIcon />, path: "/staff", roles: ["SUPER_ADMIN", "PG_OWNER", "MANAGER"] },
     { text: "Expenses", icon: <ExpenseIcon />, path: "/expenses", roles: ["SUPER_ADMIN", "PG_OWNER", "MANAGER"] },
+    { text: "Data Hub", icon: <ImportExportIcon />, path: "/data-hub", roles: ["SUPER_ADMIN", "PG_OWNER", "MANAGER", "STAFF"] },
   ];
 
   const drawer = (
