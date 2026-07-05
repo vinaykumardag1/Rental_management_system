@@ -67,6 +67,18 @@ export async function POST(
     }
 
     const tenantsToImport = result.data;
+
+    // Pre-calculate password hashes outside the transaction to avoid blocking the event loop and database lock timeout
+    const hashedPasswords = await Promise.all(
+      tenantsToImport.map(async (tenant) => {
+        const defaultPassword = tenant.phone.substring(0, 6) + "@StayHub";
+        const salt = await bcrypt.genSalt(10);
+        const hash = await bcrypt.hash(defaultPassword, salt);
+        return { email: tenant.email, hash };
+      })
+    );
+    const passwordHashMap = new Map(hashedPasswords.map(item => [item.email, item.hash]));
+
     let createdCount = 0;
     let skippedCount = 0;
     const skippedEmails: string[] = [];
@@ -120,9 +132,7 @@ export async function POST(
           });
         } else {
           // Create User credentials
-          const defaultPassword = phone.substring(0, 6) + "@StayHub";
-          const salt = await bcrypt.genSalt(10);
-          const passwordHash = await bcrypt.hash(defaultPassword, salt);
+          const passwordHash = passwordHashMap.get(email)!;
 
           user = await tx.user.create({
             data: {
@@ -231,6 +241,8 @@ export async function POST(
 
         createdCount++;
       }
+    }, {
+      timeout: 30000, // 30 seconds timeout to handle large bulk imports
     });
 
     return NextResponse.json({

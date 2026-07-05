@@ -127,6 +127,8 @@ export async function POST(
 
         createdCount++;
       }
+    }, {
+      timeout: 30000, // 30 seconds timeout to handle large bulk imports
     });
 
     return NextResponse.json({
