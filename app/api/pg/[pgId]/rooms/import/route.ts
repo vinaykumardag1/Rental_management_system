@@ -61,6 +61,34 @@ export async function POST(
 
     // Perform database operations in a transaction
     await prisma.$transaction(async (tx) => {
+      // Pre-fetch all floors for this PG
+      const existingFloors = await tx.floor.findMany({
+        where: { pgId },
+      });
+      const floorMap = new Map<number, typeof existingFloors[0]>();
+      for (const floor of existingFloors) {
+        floorMap.set(floor.number, floor);
+      }
+
+      // Pre-fetch all rooms for this PG
+      const existingRooms = await tx.room.findMany({
+        where: {
+          floor: { pgId },
+        },
+        select: {
+          number: true,
+          floor: {
+            select: {
+              number: true,
+            },
+          },
+        },
+      });
+      const existingRoomsSet = new Set<string>();
+      for (const room of existingRooms) {
+        existingRoomsSet.add(`${room.floor.number}-${room.number}`);
+      }
+
       for (const roomData of roomsToImport) {
         const {
           floorNumber,
@@ -73,14 +101,7 @@ export async function POST(
         } = roomData;
 
         // 1. Get or create Floor
-        let floor = await tx.floor.findUnique({
-          where: {
-            pgId_number: {
-              pgId,
-              number: floorNumber,
-            },
-          },
-        });
+        let floor = floorMap.get(floorNumber);
 
         if (!floor) {
           floor = await tx.floor.create({
@@ -89,23 +110,19 @@ export async function POST(
               number: floorNumber,
             },
           });
+          floorMap.set(floorNumber, floor);
         }
 
         // 2. Check if Room already exists on this Floor
-        const existingRoom = await tx.room.findUnique({
-          where: {
-            floorId_number: {
-              floorId: floor.id,
-              number: roomNumber,
-            },
-          },
-        });
-
-        if (existingRoom) {
+        const roomKey = `${floorNumber}-${roomNumber}`;
+        if (existingRoomsSet.has(roomKey)) {
           skippedCount++;
           skippedRooms.push(`Floor ${floorNumber} Room ${roomNumber}`);
           continue;
         }
+
+        // Add to set to prevent duplicate inserts from the same payload
+        existingRoomsSet.add(roomKey);
 
         // 3. Create Room and its Beds
         await tx.room.create({
@@ -128,7 +145,7 @@ export async function POST(
         createdCount++;
       }
     }, {
-      timeout: 30000, // 30 seconds timeout to handle large bulk imports
+      timeout: 90000, // 90 seconds timeout to handle large bulk imports
     });
 
     return NextResponse.json({

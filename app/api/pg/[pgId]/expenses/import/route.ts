@@ -72,32 +72,25 @@ export async function POST(
     }
 
     const expensesToImport = result.data;
-    let createdCount = 0;
-
-    await prisma.$transaction(async (tx) => {
-      for (const expenseData of expensesToImport) {
-        const { title, amount, category, date, reference, description } = expenseData;
-
-        // Map category to a valid one, default to "Others" if not found
-        const cleanCategory = validCategories.includes(category) ? category : "Others";
-
-        await tx.expense.create({
-          data: {
-            pgId,
-            title,
-            amount,
-            category: cleanCategory,
-            date: date ? new Date(date) : new Date(),
-            reference: reference || null,
-            description: description || null,
-          },
-        });
-
-        createdCount++;
-      }
-    }, {
-      timeout: 30000, // 30 seconds timeout to handle large bulk imports
+    const cleanExpenses = expensesToImport.map((expenseData) => {
+      const { title, amount, category, date, reference, description } = expenseData;
+      const cleanCategory = validCategories.includes(category) ? category : "Others";
+      return {
+        pgId,
+        title,
+        amount,
+        category: cleanCategory,
+        date: date ? new Date(date) : new Date(),
+        reference: reference || null,
+        description: description || null,
+      };
     });
+
+    const bulkCreateResult = await prisma.expense.createMany({
+      data: cleanExpenses,
+    });
+
+    const createdCount = bulkCreateResult.count;
 
     return NextResponse.json({
       message: `Bulk import completed. Created: ${createdCount} expenses`,

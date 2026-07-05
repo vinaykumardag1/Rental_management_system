@@ -86,6 +86,52 @@ export async function POST(
 
     // Process tenants in a transaction
     await prisma.$transaction(async (tx) => {
+      // 1. Fetch matching Users
+      const emails = tenantsToImport.map((t) => t.email);
+      const existingUsers = await tx.user.findMany({
+        where: { email: { in: emails } },
+      });
+      const userMap = new Map<string, typeof existingUsers[0]>();
+      for (const u of existingUsers) {
+        userMap.set(u.email, u);
+      }
+
+      // 2. Fetch matching Tenants in this PG
+      const existingTenants = await tx.tenant.findMany({
+        where: {
+          pgId,
+          email: { in: emails },
+        },
+      });
+      const tenantMap = new Map<string, typeof existingTenants[0]>();
+      for (const t of existingTenants) {
+        tenantMap.set(t.email, t);
+      }
+
+      // 3. Fetch matching Beds in this PG
+      const bedNumbers = tenantsToImport.map((t) => t.bedNumber).filter(Boolean) as string[];
+      const roomNumbers = tenantsToImport.map((t) => t.roomNumber).filter(Boolean) as string[];
+
+      const beds = bedNumbers.length > 0 && roomNumbers.length > 0
+        ? await tx.bed.findMany({
+            where: {
+              number: { in: bedNumbers },
+              room: {
+                number: { in: roomNumbers },
+                floor: { pgId },
+              },
+            },
+            include: {
+              room: true,
+            },
+          })
+        : [];
+      
+      const bedMap = new Map<string, typeof beds[0]>();
+      for (const b of beds) {
+        bedMap.set(`${b.room.number}_${b.number}`, b);
+      }
+
       for (const tenantData of tenantsToImport) {
         const {
           name,
@@ -109,15 +155,11 @@ export async function POST(
         } = tenantData;
 
         // Check if user already exists
-        let user = await tx.user.findUnique({
-          where: { email },
-        });
+        let user = userMap.get(email);
 
         if (user) {
           // Check if this user is already a tenant in this specific PG
-          const existingTenant = await tx.tenant.findFirst({
-            where: { userId: user.id, pgId },
-          });
+          const existingTenant = tenantMap.get(email);
 
           if (existingTenant) {
             skippedCount++;
@@ -130,6 +172,7 @@ export async function POST(
             where: { id: user.id },
             data: { role: "TENANT", status: "ACTIVE" },
           });
+          userMap.set(email, user);
         } else {
           // Create User credentials
           const passwordHash = passwordHashMap.get(email)!;
@@ -144,6 +187,7 @@ export async function POST(
               status: "ACTIVE",
             },
           });
+          userMap.set(email, user);
         }
 
         // Handle Bed Allocation
@@ -151,20 +195,7 @@ export async function POST(
         let foundBed: any = null;
 
         if (roomNumber && bedNumber) {
-          foundBed = await tx.bed.findFirst({
-            where: {
-              number: bedNumber,
-              room: {
-                number: roomNumber,
-                floor: {
-                  pgId,
-                },
-              },
-            },
-            include: {
-              room: true,
-            },
-          });
+          foundBed = bedMap.get(`${roomNumber}_${bedNumber}`);
 
           if (!foundBed) {
             warnings.push(
@@ -177,6 +208,8 @@ export async function POST(
             foundBed = null;
           } else {
             bedId = foundBed.id;
+            // Mark as occupied in memory to prevent other imports from selecting the same bed
+            foundBed.status = "OCCUPIED";
           }
         }
 
@@ -205,6 +238,7 @@ export async function POST(
             status: "ACTIVE",
           },
         });
+        tenantMap.set(email, tenantProfile);
 
         // Update Bed status and generate initial rent invoice if bed was allocated
         if (bedId && foundBed) {
@@ -242,7 +276,7 @@ export async function POST(
         createdCount++;
       }
     }, {
-      timeout: 30000, // 30 seconds timeout to handle large bulk imports
+      timeout: 90000, // 90 seconds timeout to handle large bulk imports
     });
 
     return NextResponse.json({
