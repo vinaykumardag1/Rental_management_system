@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import DashboardLayout from "@/components/Layout/DashboardLayout";
+import QRInviteDialog from "@/components/QRInviteDialog";
 import {
   Grid,
   Card,
@@ -48,6 +49,7 @@ export default function TenantsPage() {
   // Invite Link Popup State
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
 
   // Approval Dialog State
   const [approveOpen, setApproveOpen] = useState(false);
@@ -122,6 +124,7 @@ export default function TenantsPage() {
             if (bed.status === "VACANT") {
               vacant.push({
                 id: bed.id,
+                roomId: room.id,
                 label: `Room ${room.number} - Bed ${bed.number} (${room.type})`,
               });
             }
@@ -147,6 +150,7 @@ export default function TenantsPage() {
       const response = await api.post(`/pg/${activePg.id}/register-link`);
       const origin = typeof window !== "undefined" ? window.location.origin : "";
       setInviteUrl(`${origin}/register/${response.data.code}`);
+      setInviteOpen(true);
       setCopied(false);
     } catch (err) {
       console.error(err);
@@ -163,6 +167,18 @@ export default function TenantsPage() {
 
   const handleOpenApprove = (reg: any) => {
     setSelectedReg(reg);
+    // Find bed from the same room
+    const targetRoomId = reg.tenantDetails?.roomId;
+    if (targetRoomId) {
+      const matchingBed = vacantBeds.find(b => b.roomId === targetRoomId);
+      if (matchingBed) {
+        setSelectedBedId(matchingBed.id);
+      } else {
+        setSelectedBedId("");
+      }
+    } else {
+      setSelectedBedId("");
+    }
     setApproveOpen(true);
   };
 
@@ -234,13 +250,13 @@ export default function TenantsPage() {
           severity="success"
           icon={<LinkIcon />}
           action={
-            <Button color="inherit" size="small" startIcon={<CopyIcon />} onClick={handleCopyLink}>
-              {copied ? "Copied" : "Copy"}
+            <Button color="primary" size="small" variant="contained" onClick={() => setInviteOpen(true)} sx={{ borderRadius: 1.5 }}>
+              View QR & Link
             </Button>
           }
           sx={{ mb: 4, borderRadius: 2 }}
         >
-          Shareable registration link generated: <strong>{inviteUrl}</strong>
+          Shareable registration link and QR code generated! Click &quot;View QR &amp; Link&quot; to print, download or copy.
         </Alert>
       )}
 
@@ -380,6 +396,13 @@ export default function TenantsPage() {
           <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
             Reviewing details for <strong>{selectedReg?.tenantDetails?.name}</strong>. Please select a vacant bed in the property to allocate.
           </Typography>
+
+          {selectedReg?.tenantDetails?.roomNumber && (
+            <Typography variant="body2" color="primary" sx={{ display: "block", mb: 2, fontWeight: 600 }}>
+              💡 Tenant requested Room {selectedReg.tenantDetails.roomNumber}.
+              {selectedBedId ? " An available bed has been automatically pre-selected below." : " Unfortunately, no vacant beds are left in this room."}
+            </Typography>
+          )}
 
           <FormControl fullWidth sx={{ mb: 3 }}>
             <TextField
@@ -540,6 +563,15 @@ export default function TenantsPage() {
           </Grid>
         </DialogContent>
       </Dialog>
+
+      {inviteUrl && (
+        <QRInviteDialog
+          open={inviteOpen}
+          onClose={() => setInviteOpen(false)}
+          inviteUrl={inviteUrl}
+          pgName={activePg?.name}
+        />
+      )}
     </DashboardLayout>
   );
 }

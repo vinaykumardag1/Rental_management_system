@@ -19,6 +19,8 @@ const tenantSubmissionSchema = z.object({
   panNum: z.string().optional(),
   passportNum: z.string().optional(),
   joiningDate: z.string().optional(),
+  roomId: z.string().optional(),
+  roomNumber: z.string().optional(),
   documents: z.object({
     aadhaarFront: z.string().optional(),
     aadhaarBack: z.string().optional(),

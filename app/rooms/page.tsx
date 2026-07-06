@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import DashboardLayout from "@/components/Layout/DashboardLayout";
+import QRInviteDialog from "@/components/QRInviteDialog";
 import {
   Grid,
   Card,
@@ -21,8 +22,10 @@ import {
   Paper,
   Alert,
   Divider,
+  IconButton,
+  Tooltip,
 } from "@mui/material";
-import { Add as AddIcon, MeetingRoom as RoomIcon, Bed as BedIcon, CloudUpload as ImportIcon, FileDownload as ExportIcon } from "@mui/icons-material";
+import { Add as AddIcon, MeetingRoom as RoomIcon, Bed as BedIcon, CloudUpload as ImportIcon, FileDownload as ExportIcon, QrCode as QrCodeIcon } from "@mui/icons-material";
 import { useAuthStore } from "@/lib/store";
 import api from "@/lib/api";
 
@@ -43,6 +46,11 @@ export default function RoomsPage() {
   const [maintenanceAmount, setMaintenanceAmount] = useState("");
   const [bedCount, setBedCount] = useState(2);
   const [submitting, setSubmitting] = useState(false);
+
+  // Room Invite Dialog State
+  const [roomInviteOpen, setRoomInviteOpen] = useState(false);
+  const [inviteRoom, setInviteRoom] = useState<any>(null);
+  const [roomInviteUrl, setRoomInviteUrl] = useState("");
 
   const fetchRooms = async () => {
     if (!activePg?.id) return;
@@ -73,6 +81,21 @@ export default function RoomsPage() {
     setBedCount(2);
   };
 
+  const handleRoomInvite = async (room: any) => {
+    if (!activePg?.id) return;
+    try {
+      const response = await api.post(`/pg/${activePg.id}/register-link`);
+      const origin = typeof window !== "undefined" ? window.location.origin : "";
+      const finalUrl = `${origin}/register/${response.data.code}?roomId=${room.id}&roomNumber=${room.number}`;
+      setRoomInviteUrl(finalUrl);
+      setInviteRoom(room);
+      setRoomInviteOpen(true);
+    } catch (err: any) {
+      console.error(err);
+      setError("Failed to generate room invite link.");
+    }
+  };
+
   const handleAddRoom = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activePg?.id) return;
@@ -80,7 +103,7 @@ export default function RoomsPage() {
     setError(null);
 
     try {
-      await api.post(`/pg/${activePg.id}/rooms`, {
+      const response = await api.post(`/pg/${activePg.id}/rooms`, {
         floorNumber,
         roomNumber,
         type,
@@ -91,6 +114,11 @@ export default function RoomsPage() {
       });
       handleClose();
       fetchRooms(); // refresh
+
+      // Auto open invite for newly created room
+      if (response.data) {
+        handleRoomInvite(response.data);
+      }
     } catch (err: any) {
       console.error(err);
       setError(err.response?.data?.error || "Failed to create room.");
@@ -161,6 +189,16 @@ export default function RoomsPage() {
                           <Typography variant="h6" sx={{ fontWeight: 700 }}>
                             Room {room.number}
                           </Typography>
+                          <Tooltip title="Get Invite Link & QR Code">
+                            <IconButton
+                              size="small"
+                              color="primary"
+                              onClick={() => handleRoomInvite(room)}
+                              sx={{ ml: 0.5 }}
+                            >
+                              <QrCodeIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
                         </Box>
                         <Chip label={room.type} size="small" variant="outlined" color="primary" />
                       </Box>
@@ -307,6 +345,19 @@ export default function RoomsPage() {
           </DialogActions>
         </form>
       </Dialog>
+
+      {inviteRoom && (
+        <QRInviteDialog
+          open={roomInviteOpen}
+          onClose={() => {
+            setRoomInviteOpen(false);
+            setInviteRoom(null);
+          }}
+          inviteUrl={roomInviteUrl}
+          roomNumber={inviteRoom.number}
+          pgName={activePg?.name}
+        />
+      )}
     </DashboardLayout>
   );
 }

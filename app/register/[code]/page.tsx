@@ -50,6 +50,8 @@ const tenantFormSchema = z.object({
   aadhaarNum: z.string().min(12, "Aadhaar must be 12 digits"),
   panNum: z.string().optional(),
   passportNum: z.string().optional(),
+  roomId: z.string().optional(),
+  roomNumber: z.string().optional(),
 });
 
 type TenantFormValues = z.infer<typeof tenantFormSchema>;
@@ -65,6 +67,10 @@ export default function PublicTenantRegistrationPage() {
   const [success, setSuccess] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+
+  // Target Room State from URL search query params
+  const [targetRoomId, setTargetRoomId] = useState<string | null>(null);
+  const [targetRoomNumber, setTargetRoomNumber] = useState<string | null>(null);
 
   // Document Uploads
   const [photo, setPhoto] = useState<string | null>(null);
@@ -112,8 +118,12 @@ export default function PublicTenantRegistrationPage() {
 
   const tenantName = watch("name");
 
-  // Verify registration link validity on mount
+  // Verify registration link validity on mount and extract query params
   useEffect(() => {
+    const searchParams = new URLSearchParams(window.location.search);
+    setTargetRoomId(searchParams.get("roomId"));
+    setTargetRoomNumber(searchParams.get("roomNumber"));
+
     const checkLink = async () => {
       try {
         const res = await axios.get(`/api/public/registration/${code}`);
@@ -336,6 +346,8 @@ export default function PublicTenantRegistrationPage() {
       await axios.post(`/api/public/registration/${code}`, {
         ...data,
         documents: finalDocs,
+        roomId: targetRoomId || undefined,
+        roomNumber: targetRoomNumber || undefined,
       });
 
       setSuccess("Your registration form has been submitted successfully! The owner will verify and allocate your room shortly.");
@@ -426,6 +438,12 @@ export default function PublicTenantRegistrationPage() {
             </Typography>
           </CardContent>
         </Card>
+
+        {targetRoomNumber && (
+          <Alert severity="info" sx={{ mb: 4, borderRadius: 3, fontWeight: 600 }}>
+            You are registering specifically for <strong>Room {targetRoomNumber}</strong>
+          </Alert>
+        )}
 
         {/* Form Details */}
         <Card sx={{ borderRadius: 3 }}>
