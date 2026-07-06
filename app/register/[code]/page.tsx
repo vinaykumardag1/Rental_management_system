@@ -20,6 +20,7 @@ import {
   Paper,
   Checkbox,
   FormControlLabel,
+  IconButton,
 } from "@mui/material";
 import {
   AppRegistration as SignupIcon,
