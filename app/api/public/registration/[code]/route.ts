@@ -25,6 +25,7 @@ const tenantSubmissionSchema = z.object({
     panCard: z.string().optional(),
     passport: z.string().optional(),
     photo: z.string().optional(),
+    signature: z.string().optional(),
   }).optional(),
 });
 

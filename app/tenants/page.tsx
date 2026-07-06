@@ -31,7 +31,7 @@ import {
   Divider,
   FormControl,
 } from "@mui/material";
-import { Add as AddIcon, AssignmentTurnedIn as ApproveIcon, Link as LinkIcon, ContentCopy as CopyIcon, CloudUpload as ImportIcon, FileDownload as ExportIcon } from "@mui/icons-material";
+import { Add as AddIcon, AssignmentTurnedIn as ApproveIcon, Link as LinkIcon, ContentCopy as CopyIcon, CloudUpload as ImportIcon, FileDownload as ExportIcon, Visibility as ViewIcon } from "@mui/icons-material";
 import { useAuthStore } from "@/lib/store";
 import api from "@/lib/api";
 
@@ -54,6 +54,51 @@ export default function TenantsPage() {
   const [selectedReg, setSelectedReg] = useState<any>(null);
   const [selectedBedId, setSelectedBedId] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  // Document Viewer Dialog State
+  const [docViewerOpen, setDocViewerOpen] = useState(false);
+  const [docViewerTitle, setDocViewerTitle] = useState("");
+  const [docViewerData, setDocViewerData] = useState<any>({
+    photo: null,
+    signature: null,
+    aadhaarFront: null,
+    aadhaarBack: null,
+    name: "",
+    date: "",
+  });
+
+  const handleOpenDocViewerForReg = (reg: any) => {
+    setDocViewerTitle(`Documents - ${reg.tenantDetails?.name} (Pending Approval)`);
+    setDocViewerData({
+      photo: reg.documents?.photo || null,
+      signature: reg.documents?.signature || null,
+      aadhaarFront: reg.documents?.aadhaarFront || null,
+      aadhaarBack: reg.documents?.aadhaarBack || null,
+      name: reg.tenantDetails?.name,
+      date: new Date(reg.createdAt).toLocaleDateString(),
+      consent: true,
+    });
+    setDocViewerOpen(true);
+  };
+
+  const handleOpenDocViewerForTenant = (tenant: any) => {
+    setDocViewerTitle(`Documents - ${tenant.name} (Active Resident)`);
+    const docs = tenant.documents || [];
+    const getDocUrl = (typeKey: string) => {
+      const match = docs.find((d: any) => d.type.toLowerCase() === typeKey.toLowerCase());
+      return match ? match.url : null;
+    };
+    setDocViewerData({
+      photo: getDocUrl("photo"),
+      signature: getDocUrl("signature"),
+      aadhaarFront: getDocUrl("aadhaarFront"),
+      aadhaarBack: getDocUrl("aadhaarBack"),
+      name: tenant.name,
+      date: new Date(tenant.joiningDate).toLocaleDateString(),
+      consent: true,
+    });
+    setDocViewerOpen(true);
+  };
 
   const fetchData = async () => {
     if (!activePg?.id) return;
@@ -227,6 +272,7 @@ export default function TenantsPage() {
                   <TableCell>Email</TableCell>
                   <TableCell>Emergency contact</TableCell>
                   <TableCell>Joined Date</TableCell>
+                  <TableCell align="right">Actions</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -240,6 +286,17 @@ export default function TenantsPage() {
                     <TableCell>{tenant.email}</TableCell>
                     <TableCell>{tenant.emergencyContact}</TableCell>
                     <TableCell>{new Date(tenant.joiningDate).toLocaleDateString()}</TableCell>
+                    <TableCell align="right">
+                      <Button
+                        variant="outlined"
+                        color="primary"
+                        size="small"
+                        startIcon={<ViewIcon />}
+                        onClick={() => handleOpenDocViewerForTenant(tenant)}
+                      >
+                        View Docs
+                      </Button>
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -269,14 +326,24 @@ export default function TenantsPage() {
                             Applying from: <strong>{details.address}</strong>
                           </Typography>
                         </Box>
-                        <Button
-                          variant="contained"
-                          color="success"
-                          startIcon={<ApproveIcon />}
-                          onClick={() => handleOpenApprove(reg)}
-                        >
-                          Approve / Allocate
-                        </Button>
+                        <Box sx={{ display: "flex", gap: 1.5 }}>
+                          <Button
+                            variant="outlined"
+                            color="primary"
+                            startIcon={<ViewIcon />}
+                            onClick={() => handleOpenDocViewerForReg(reg)}
+                          >
+                            View Docs & Signature
+                          </Button>
+                          <Button
+                            variant="contained"
+                            color="success"
+                            startIcon={<ApproveIcon />}
+                            onClick={() => handleOpenApprove(reg)}
+                          >
+                            Approve / Allocate
+                          </Button>
+                        </Box>
                       </Box>
                       <Divider sx={{ mb: 2 }} />
                       <Grid container spacing={2}>
@@ -348,6 +415,130 @@ export default function TenantsPage() {
             Approve & Allocate Bed
           </Button>
         </DialogActions>
+      </Dialog>
+
+      {/* Document Viewer Modal Dialog */}
+      <Dialog open={docViewerOpen} onClose={() => setDocViewerOpen(false)} maxWidth="md" fullWidth>
+        <DialogTitle sx={{ fontWeight: 700, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <Typography variant="h6" sx={{ fontWeight: 700 }}>
+            {docViewerTitle}
+          </Typography>
+          <Button onClick={() => setDocViewerOpen(false)}>Close</Button>
+        </DialogTitle>
+        <DialogContent dividers sx={{ p: 3 }}>
+          <Grid container spacing={3}>
+            {/* Profile Photo */}
+            <Grid size={{ xs: 12, md: 4 }} sx={{ textAlign: "center" }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1.5, color: "primary.main" }}>
+                Profile Photo
+              </Typography>
+              {docViewerData.photo ? (
+                <Box sx={{ border: "1px solid #cbd5e1", borderRadius: 3, p: 1, display: "inline-block", bgcolor: "#f8fafc" }}>
+                  <img
+                    src={docViewerData.photo}
+                    alt="Tenant Profile"
+                    style={{ width: "100%", maxWidth: 180, height: 180, objectFit: "cover", borderRadius: 12 }}
+                  />
+                </Box>
+              ) : (
+                <Box sx={{ border: "1px dashed #cbd5e1", borderRadius: 3, p: 4, bgcolor: "#f8fafc", minHeight: 180, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <Typography variant="body2" color="text.secondary">No Photo Uploaded</Typography>
+                </Box>
+              )}
+            </Grid>
+
+            {/* Digital Signature */}
+            <Grid size={{ xs: 12, md: 8 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1.5, color: "primary.main" }}>
+                Digital Signature & Declaration
+              </Typography>
+              <Paper variant="outlined" sx={{ p: 2.5, bgcolor: "#f8fafc", borderRadius: 3 }}>
+                <Box sx={{ mb: 2 }}>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+                    "I confirm that the above registration details are accurate. I acknowledge that StayHub and the property management may run background verification checks as required."
+                  </Typography>
+                </Box>
+
+                <Box sx={{ display: "flex", gap: 2, alignItems: "center", flexWrap: "wrap" }}>
+                  <Box sx={{ border: "1px solid #e2e8f0", borderRadius: 2, p: 1.5, bgcolor: "white", flex: 1, minWidth: 200, display: "flex", justifyContent: "center", alignItems: "center", height: 100 }}>
+                    {docViewerData.signature ? (
+                      <img
+                        src={docViewerData.signature}
+                        alt="Digital Signature"
+                        style={{ maxHeight: "100%", maxWidth: "100%", objectFit: "contain" }}
+                      />
+                    ) : (
+                      <Typography variant="body2" color="text.secondary">No Signature Saved</Typography>
+                    )}
+                  </Box>
+                  <Box sx={{ flex: 1, minWidth: 200 }}>
+                    <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+                      Signee Name:
+                    </Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
+                      {docViewerData.name || "N/A"}
+                    </Typography>
+
+                    <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+                      Date Signed:
+                    </Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                      {docViewerData.date || "N/A"}
+                    </Typography>
+                  </Box>
+                </Box>
+              </Paper>
+            </Grid>
+
+            {/* Aadhaar Documents */}
+            <Grid size={{ xs: 12 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600, mt: 1, mb: 1.5, color: "primary.main" }}>
+                Identity Proof Attachments (Aadhaar Card)
+              </Typography>
+              <Grid container spacing={2}>
+                {/* Aadhaar Front */}
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 1 }}>
+                    Aadhaar Front View
+                  </Typography>
+                  {docViewerData.aadhaarFront ? (
+                    <Box sx={{ border: "1px solid #e2e8f0", borderRadius: 3, overflow: "hidden", bgcolor: "#fafafa" }}>
+                      <img
+                        src={docViewerData.aadhaarFront}
+                        alt="Aadhaar Front"
+                        style={{ width: "100%", height: 180, objectFit: "contain" }}
+                      />
+                    </Box>
+                  ) : (
+                    <Box sx={{ border: "1px dashed #cbd5e1", borderRadius: 3, p: 3, bgcolor: "#f8fafc", height: 180, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                      <Typography variant="body2" color="text.secondary">No Aadhaar Front Image</Typography>
+                    </Box>
+                  )}
+                </Grid>
+
+                {/* Aadhaar Back */}
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 1 }}>
+                    Aadhaar Back View
+                  </Typography>
+                  {docViewerData.aadhaarBack ? (
+                    <Box sx={{ border: "1px solid #e2e8f0", borderRadius: 3, overflow: "hidden", bgcolor: "#fafafa" }}>
+                      <img
+                        src={docViewerData.aadhaarBack}
+                        alt="Aadhaar Back"
+                        style={{ width: "100%", height: 180, objectFit: "contain" }}
+                      />
+                    </Box>
+                  ) : (
+                    <Box sx={{ border: "1px dashed #cbd5e1", borderRadius: 3, p: 3, bgcolor: "#f8fafc", height: 180, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                      <Typography variant="body2" color="text.secondary">No Aadhaar Back Image</Typography>
+                    </Box>
+                  )}
+                </Grid>
+              </Grid>
+            </Grid>
+          </Grid>
+        </DialogContent>
       </Dialog>
     </DashboardLayout>
   );
