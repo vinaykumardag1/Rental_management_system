@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import DashboardLayout from "@/components/Layout/DashboardLayout";
 import QRInviteDialog from "@/components/QRInviteDialog";
@@ -24,8 +24,25 @@ import {
   Divider,
   IconButton,
   Tooltip,
+  LinearProgress,
 } from "@mui/material";
-import { Add as AddIcon, MeetingRoom as RoomIcon, Bed as BedIcon, CloudUpload as ImportIcon, FileDownload as ExportIcon, QrCode as QrCodeIcon } from "@mui/icons-material";
+import {
+  Add as AddIcon,
+  MeetingRoom as RoomIcon,
+  Bed as BedIcon,
+  CloudUpload as ImportIcon,
+  FileDownload as ExportIcon,
+  QrCode as QrCodeIcon,
+  Search as SearchIcon,
+  Clear as ClearIcon,
+  GridOn as GridIcon,
+  Layers as FloorIcon,
+  Phone as PhoneIcon,
+  Email as EmailIcon,
+  Dashboard as DashboardIcon,
+  Hotel as HotelIcon,
+  FilterList as FilterIcon,
+} from "@mui/icons-material";
 import { useAuthStore } from "@/lib/store";
 import api from "@/lib/api";
 
@@ -51,6 +68,13 @@ export default function RoomsPage() {
   const [roomInviteOpen, setRoomInviteOpen] = useState(false);
   const [inviteRoom, setInviteRoom] = useState<any>(null);
   const [roomInviteUrl, setRoomInviteUrl] = useState("");
+
+  // Search & Filter States
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sharingFilter, setSharingFilter] = useState("All");
+  const [occupancyFilter, setOccupancyFilter] = useState("All");
+  const [floorFilter, setFloorFilter] = useState("All");
+  const [viewMode, setViewMode] = useState<"floor" | "grid">("floor");
 
   const fetchRooms = async () => {
     if (!activePg?.id) return;
@@ -127,6 +151,412 @@ export default function RoomsPage() {
     }
   };
 
+  // 1. Compute Statistics from Raw Data
+  const stats = useMemo(() => {
+    let totalRooms = 0;
+    let singleSharingRooms = 0;
+    let doubleSharingRooms = 0;
+    let tripleSharingRooms = 0;
+    let fourSharingRooms = 0;
+    let otherSharingRooms = 0;
+
+    let totalBeds = 0;
+    let occupiedBeds = 0;
+    let vacantBeds = 0;
+    let maintenanceBeds = 0;
+    let reservedBeds = 0;
+    let cleaningBeds = 0;
+
+    let fullyOccupiedRoomsCount = 0;
+    let partiallyOccupiedRoomsCount = 0;
+    let fullyVacantRoomsCount = 0;
+
+    floors.forEach((floor) => {
+      floor.rooms?.forEach((room: any) => {
+        totalRooms++;
+
+        // Sharing type breakdown
+        const typeNormalized = (room.type || "").toLowerCase();
+        if (typeNormalized.includes("single") || typeNormalized.includes("1")) {
+          singleSharingRooms++;
+        } else if (typeNormalized.includes("double") || typeNormalized.includes("2")) {
+          doubleSharingRooms++;
+        } else if (typeNormalized.includes("triple") || typeNormalized.includes("3")) {
+          tripleSharingRooms++;
+        } else if (typeNormalized.includes("four") || typeNormalized.includes("4")) {
+          fourSharingRooms++;
+        } else {
+          otherSharingRooms++;
+        }
+
+        // Bed occupancy calculation
+        const roomBedsCount = room.beds?.length || 0;
+        let roomOccupiedCount = 0;
+        let roomVacantCount = 0;
+
+        room.beds?.forEach((bed: any) => {
+          totalBeds++;
+          if (bed.status === "OCCUPIED") {
+            occupiedBeds++;
+            roomOccupiedCount++;
+          } else if (bed.status === "VACANT") {
+            vacantBeds++;
+            roomVacantCount++;
+          } else if (bed.status === "MAINTENANCE") {
+            maintenanceBeds++;
+          } else if (bed.status === "RESERVED") {
+            reservedBeds++;
+          } else if (bed.status === "CLEANING") {
+            cleaningBeds++;
+          }
+        });
+
+        if (roomBedsCount > 0) {
+          if (roomOccupiedCount === roomBedsCount) {
+            fullyOccupiedRoomsCount++;
+          } else if (roomVacantCount === roomBedsCount) {
+            fullyVacantRoomsCount++;
+          } else {
+            partiallyOccupiedRoomsCount++;
+          }
+        }
+      });
+    });
+
+    return {
+      totalRooms,
+      singleSharingRooms,
+      doubleSharingRooms,
+      tripleSharingRooms,
+      fourSharingRooms,
+      otherSharingRooms,
+      totalBeds,
+      occupiedBeds,
+      vacantBeds,
+      maintenanceBeds,
+      reservedBeds,
+      cleaningBeds,
+      fullyOccupiedRoomsCount,
+      partiallyOccupiedRoomsCount,
+      fullyVacantRoomsCount,
+      occupancyPercentage: totalBeds > 0 ? Math.round((occupiedBeds / totalBeds) * 100) : 0,
+    };
+  }, [floors]);
+
+  // 2. Filter Floors and Rooms dynamically
+  const filteredFloorsAndRooms = useMemo(() => {
+    return floors
+      .map((floor) => {
+        const filteredRooms = (floor.rooms || []).filter((room: any) => {
+          // Search query match (room number or occupant name/details)
+          if (searchQuery) {
+            const query = searchQuery.toLowerCase();
+            const matchesRoomNo = (room.number || "").toLowerCase().includes(query);
+            const matchesTenant = room.beds?.some(
+              (bed: any) =>
+                bed.tenant?.name?.toLowerCase().includes(query) ||
+                bed.tenant?.phone?.toLowerCase().includes(query) ||
+                bed.tenant?.email?.toLowerCase().includes(query)
+            );
+            if (!matchesRoomNo && !matchesTenant) return false;
+          }
+
+          // Sharing type match
+          if (sharingFilter !== "All") {
+            const typeNormalized = (room.type || "").toLowerCase();
+            if (sharingFilter === "Single" && !(typeNormalized.includes("single") || typeNormalized.includes("1"))) return false;
+            if (sharingFilter === "Double" && !(typeNormalized.includes("double") || typeNormalized.includes("2"))) return false;
+            if (sharingFilter === "Triple" && !(typeNormalized.includes("triple") || typeNormalized.includes("3"))) return false;
+            if (sharingFilter === "Four" && !(typeNormalized.includes("four") || typeNormalized.includes("4"))) return false;
+          }
+
+          // Occupancy match
+          if (occupancyFilter !== "All") {
+            const totalBedsCount = room.beds?.length || 0;
+            const occupiedBedsCount = room.beds?.filter((b: any) => b.status === "OCCUPIED").length || 0;
+            const vacantBedsCount = room.beds?.filter((b: any) => b.status === "VACANT").length || 0;
+
+            if (occupancyFilter === "Fully Vacant" && vacantBedsCount !== totalBedsCount) return false;
+            if (occupancyFilter === "Partially Vacant" && (occupiedBedsCount === 0 || vacantBedsCount === 0)) return false;
+            if (occupancyFilter === "Fully Occupied" && occupiedBedsCount !== totalBedsCount) return false;
+          }
+
+          return true;
+        });
+
+        return {
+          ...floor,
+          rooms: filteredRooms,
+        };
+      })
+      .filter((floor) => {
+        // Floor level match
+        if (floorFilter !== "All" && floor.number.toString() !== floorFilter.toString()) {
+          return false;
+        }
+        // Only show floor if there is at least one matching room
+        return floor.rooms.length > 0;
+      });
+  }, [floors, searchQuery, sharingFilter, occupancyFilter, floorFilter]);
+
+  // 3. Flat filtered rooms list
+  const allFilteredRooms = useMemo(() => {
+    const list: any[] = [];
+    filteredFloorsAndRooms.forEach((floor) => {
+      floor.rooms.forEach((room: any) => {
+        list.push({
+          ...room,
+          floorNumber: floor.number,
+        });
+      });
+    });
+    return list;
+  }, [filteredFloorsAndRooms]);
+
+  // 4. Room Card Visual Component
+  const renderRoomCard = (room: any) => {
+    const totalBeds = room.beds?.length || 0;
+    const occupiedBeds = room.beds?.filter((b: any) => b.status === "OCCUPIED").length || 0;
+    const vacantBeds = room.beds?.filter((b: any) => b.status === "VACANT").length || 0;
+    
+    const isFullyOccupied = occupiedBeds === totalBeds;
+    const isFullyVacant = vacantBeds === totalBeds;
+    const isPartiallyOccupied = !isFullyOccupied && !isFullyVacant;
+
+    let borderThemeColor = "#cbd5e1";
+    let shadowColor = "rgba(148, 163, 184, 0.08)";
+    let statusBadgeText = "Vacant";
+    let statusBadgeColor: "success" | "error" | "info" = "success";
+
+    if (isFullyOccupied) {
+      borderThemeColor = "#fca5a5";
+      shadowColor = "rgba(239, 68, 68, 0.06)";
+      statusBadgeText = "Full";
+      statusBadgeColor = "error";
+    } else if (isPartiallyOccupied) {
+      borderThemeColor = "#c7d2fe";
+      shadowColor = "rgba(99, 102, 241, 0.06)";
+      statusBadgeText = `${vacantBeds} Vacant`;
+      statusBadgeColor = "info";
+    } else {
+      borderThemeColor = "#a7f3d0";
+      shadowColor = "rgba(16, 185, 129, 0.06)";
+      statusBadgeText = "Vacant";
+      statusBadgeColor = "success";
+    }
+
+    const roomOccupancyPercent = totalBeds > 0 ? Math.round((occupiedBeds / totalBeds) * 100) : 0;
+
+    return (
+      <Card 
+        key={room.id}
+        sx={{ 
+          border: "1px solid", 
+          borderColor: borderThemeColor, 
+          boxShadow: `0 4px 20px ${shadowColor}`,
+          borderRadius: 4,
+          transition: "all 0.25s ease",
+          display: "flex",
+          flexDirection: "column",
+          height: "100%",
+          "&:hover": {
+            transform: "translateY(-4px)",
+            boxShadow: `0 8px 30px ${shadowColor}`,
+            borderColor: isFullyOccupied ? "error.main" : isPartiallyOccupied ? "primary.main" : "success.main"
+          }
+        }}
+      >
+        <CardContent sx={{ p: 2.5, flexGrow: 1, display: "flex", flexDirection: "column" }}>
+          {/* Room Header */}
+          <Box sx={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", mb: 1.5 }}>
+            <Box>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+                <RoomIcon sx={{ color: isFullyOccupied ? "error.main" : isPartiallyOccupied ? "primary.main" : "success.main", fontSize: 22 }} />
+                <Typography variant="h5" sx={{ fontWeight: 700 }}>
+                  Room {room.number}
+                </Typography>
+                <Tooltip title="Get Invite Link & QR Code">
+                  <IconButton
+                    size="small"
+                    color="primary"
+                    onClick={() => handleRoomInvite(room)}
+                    sx={{ ml: 0.5, p: 0.25 }}
+                  >
+                    <QrCodeIcon sx={{ fontSize: 16 }} />
+                  </IconButton>
+                </Tooltip>
+              </Box>
+              {room.floorNumber && (
+                <Typography variant="caption" color="text.secondary" sx={{ display: "flex", alignItems: "center", gap: 0.5, mt: 0.25, fontWeight: 600 }}>
+                  <FloorIcon sx={{ fontSize: 12 }} /> Floor {room.floorNumber}
+                </Typography>
+              )}
+            </Box>
+            <Box sx={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 0.25 }}>
+              <Chip 
+                label={room.type} 
+                size="small" 
+                color="primary"
+                variant={room.type?.includes("Single") ? "filled" : "outlined"}
+                sx={{ fontWeight: 600, fontSize: "0.7rem", height: 22 }}
+              />
+              <Chip 
+                label={statusBadgeText} 
+                size="small" 
+                color={statusBadgeColor} 
+                sx={{ fontWeight: 700, height: 18, fontSize: "0.65rem", mt: 0.5 }}
+              />
+            </Box>
+          </Box>
+
+          {/* Pricing Info */}
+          <Box sx={{ bgcolor: "action.hover", p: 1.25, borderRadius: 2, mb: 1.5, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <Box>
+              <Typography variant="caption" color="text.secondary" sx={{ display: "block", fontSize: "0.7rem" }}>
+                Monthly Rent
+              </Typography>
+              <Typography variant="body2" sx={{ fontWeight: 700, color: "text.primary" }}>
+                ₹{room.rentAmount}
+              </Typography>
+            </Box>
+            <Box sx={{ textAlign: "right" }}>
+              <Typography variant="caption" color="text.secondary" sx={{ display: "block", fontSize: "0.7rem" }}>
+                Deposit
+              </Typography>
+              <Typography variant="body2" sx={{ fontWeight: 600, color: "text.secondary" }}>
+                ₹{room.depositAmount}
+              </Typography>
+            </Box>
+          </Box>
+
+          {/* Room Bed Occupancy Progress Bar */}
+          <Box sx={{ mb: 2 }}>
+            <Box sx={{ display: "flex", justifyContent: "space-between", mb: 0.5 }}>
+              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, fontSize: "0.75rem" }}>
+                Occupancy: {occupiedBeds} / {totalBeds} Beds
+              </Typography>
+              <Typography variant="caption" sx={{ fontWeight: 700, color: isFullyOccupied ? "error.main" : "text.primary", fontSize: "0.75rem" }}>
+                {roomOccupancyPercent}%
+              </Typography>
+            </Box>
+            <LinearProgress 
+              variant="determinate" 
+              value={roomOccupancyPercent} 
+              color={isFullyOccupied ? "error" : isPartiallyOccupied ? "primary" : "success"}
+              sx={{ height: 6, borderRadius: 3, bgcolor: "action.selected" }}
+            />
+          </Box>
+
+          <Divider sx={{ mb: 1.5 }} />
+
+          {/* Beds list */}
+          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, mb: 1, display: "flex", alignItems: "center", gap: 0.5, textTransform: "uppercase", letterSpacing: 0.5 }}>
+            <BedIcon sx={{ fontSize: 14 }} /> Beds Details
+          </Typography>
+
+          <Box sx={{ display: "flex", flexDirection: "column", gap: 1, flexGrow: 1 }}>
+            {room.beds?.map((bed: any) => {
+              const isVacant = bed.status === "VACANT";
+              const isOccupied = bed.status === "OCCUPIED";
+              
+              let statusBg = "background.paper";
+              let statusBorder = "divider";
+              let statusBadgeColor = "default";
+              let statusLabel = bed.status;
+
+              if (isVacant) {
+                statusBg = "rgba(16, 185, 129, 0.02)";
+                statusBorder = "rgba(16, 185, 129, 0.12)";
+                statusBadgeColor = "success";
+                statusLabel = "Vacant";
+              } else if (isOccupied) {
+                statusBg = "rgba(99, 102, 241, 0.02)";
+                statusBorder = "rgba(99, 102, 241, 0.12)";
+                statusBadgeColor = "primary";
+                statusLabel = "Occupied";
+              } else {
+                statusBg = "rgba(245, 158, 11, 0.02)";
+                statusBorder = "rgba(245, 158, 11, 0.12)";
+                statusBadgeColor = "warning";
+                statusLabel = bed.status;
+              }
+
+              return (
+                <Box
+                  key={bed.id}
+                  sx={{
+                    display: "flex",
+                    flexDirection: "column",
+                    p: 1.25,
+                    borderRadius: 2,
+                    bgcolor: statusBg,
+                    border: "1px solid",
+                    borderColor: statusBorder,
+                    transition: "all 0.2s ease",
+                    "&:hover": {
+                      borderColor: isVacant ? "success.main" : isOccupied ? "primary.main" : "warning.main",
+                    }
+                  }}
+                >
+                  <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                    <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+                      <BedIcon 
+                        fontSize="small" 
+                        color={isVacant ? "success" : isOccupied ? "primary" : "warning"} 
+                        sx={{ fontSize: 16 }}
+                      />
+                      <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                        {bed.number}
+                      </Typography>
+                    </Box>
+                    <Chip
+                      label={statusLabel}
+                      size="small"
+                      color={statusBadgeColor as any}
+                      sx={{ height: 16, fontSize: "0.6rem", fontWeight: 700 }}
+                    />
+                  </Box>
+
+                  {isOccupied && bed.tenant ? (
+                    <Box sx={{ mt: 0.75, pl: 2.5 }}>
+                      <Typography variant="body2" sx={{ fontWeight: 700, fontSize: "0.85rem", color: "text.primary" }}>
+                        {bed.tenant.name}
+                      </Typography>
+                      {bed.tenant.phone && (
+                        <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, mt: 0.25, color: "text.secondary" }}>
+                          <PhoneIcon sx={{ fontSize: 10 }} />
+                          <Typography variant="caption" sx={{ fontSize: "0.75rem", fontWeight: 500 }}>
+                            {bed.tenant.phone}
+                          </Typography>
+                        </Box>
+                      )}
+                      {bed.tenant.email && (
+                        <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, mt: 0.15, color: "text.secondary" }}>
+                          <EmailIcon sx={{ fontSize: 10 }} />
+                          <Typography variant="caption" sx={{ fontSize: "0.75rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: "block", maxWidth: 180, fontWeight: 500 }}>
+                            {bed.tenant.email}
+                          </Typography>
+                        </Box>
+                      )}
+                    </Box>
+                  ) : (
+                    !isVacant && (
+                      <Box sx={{ mt: 0.5, pl: 2.5 }}>
+                        <Typography variant="caption" color="text.secondary" sx={{ fontStyle: "italic", fontSize: "0.75rem" }}>
+                          Under {bed.status.toLowerCase()} status
+                        </Typography>
+                      </Box>
+                    )
+                  )}
+                </Box>
+              );
+            })}
+          </Box>
+        </CardContent>
+      </Card>
+    );
+  };
+
   if (!activePg?.id) {
     return (
       <DashboardLayout>
@@ -139,10 +569,16 @@ export default function RoomsPage() {
 
   return (
     <DashboardLayout>
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 4 }}>
-        <Typography variant="h5" sx={{ fontWeight: 700 }}>
-          Rooms & Beds
-        </Typography>
+      {/* Title Header */}
+      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 3 }}>
+        <Box>
+          <Typography variant="h2" sx={{ fontWeight: 800 }}>
+            Rooms & Beds
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+            Manage room properties, check vacancy metrics, and track tenant allocations.
+          </Typography>
+        </Box>
         <Box sx={{ display: "flex", gap: 1.5 }}>
           <Button variant="outlined" color="primary" startIcon={<ImportIcon />} onClick={() => router.push("/data-hub?tab=rooms")}>
             Import CSV
@@ -162,97 +598,383 @@ export default function RoomsPage() {
         </Alert>
       )}
 
+      {/* Statistics Section */}
+      <Grid container spacing={3} sx={{ mb: 4 }}>
+        {/* Total Rooms Card */}
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+          <Card 
+            sx={{ 
+              borderRadius: 4, 
+              background: "linear-gradient(135deg, #4f46e5 0%, #6366f1 100%)", 
+              color: "#ffffff",
+              boxShadow: "0 10px 20px -10px rgba(79, 70, 229, 0.3)",
+              position: "relative",
+              overflow: "hidden",
+              border: "none",
+              height: "100%"
+            }}
+          >
+            <Box sx={{ position: "absolute", right: -10, top: -10, opacity: 0.15, color: "#ffffff" }}>
+              <RoomIcon sx={{ fontSize: 90 }} />
+            </Box>
+            <CardContent sx={{ p: 2.5 }}>
+              <Typography variant="caption" sx={{ opacity: 0.8, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.5 }}>
+                Total Rooms
+              </Typography>
+              <Typography variant="h3" sx={{ fontWeight: 800, my: 0.5 }}>
+                {stats.totalRooms}
+              </Typography>
+              <Divider sx={{ my: 1, borderColor: "rgba(255,255,255,0.15)" }} />
+              <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 0.5, fontSize: "0.75rem", opacity: 0.9 }}>
+                <Box>1-Share: <strong>{stats.singleSharingRooms}</strong></Box>
+                <Box>2-Share: <strong>{stats.doubleSharingRooms}</strong></Box>
+                <Box>3-Share: <strong>{stats.tripleSharingRooms}</strong></Box>
+                <Box>4-Share: <strong>{stats.fourSharingRooms}</strong></Box>
+              </Box>
+            </CardContent>
+          </Card>
+        </Grid>
+
+        {/* Bed Occupancy Card */}
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+          <Card sx={{ borderRadius: 4, position: "relative", overflow: "hidden", p: 2.5, height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+            <Box sx={{ position: "absolute", right: -10, top: -10, color: "action.disabled", opacity: 0.06 }}>
+              <BedIcon sx={{ fontSize: 90 }} />
+            </Box>
+            <Box>
+              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.5 }}>
+                Bed Occupancy
+              </Typography>
+              <Box sx={{ display: "flex", alignItems: "baseline", gap: 0.5, my: 0.5 }}>
+                <Typography variant="h3" sx={{ fontWeight: 800 }}>
+                  {stats.occupiedBeds}
+                </Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>
+                  / {stats.totalBeds} Beds
+                </Typography>
+              </Box>
+            </Box>
+            <Box sx={{ mt: 1 }}>
+              <Box sx={{ display: "flex", justifyContent: "space-between", mb: 0.5, fontSize: "0.8rem" }}>
+                <Typography variant="caption" sx={{ fontWeight: 700 }} color="primary">Occupancy Rate</Typography>
+                <Typography variant="caption" sx={{ fontWeight: 800 }} color="primary">{stats.occupancyPercentage}%</Typography>
+              </Box>
+              <LinearProgress 
+                variant="determinate" 
+                value={stats.occupancyPercentage} 
+                sx={{ height: 6, borderRadius: 3, bgcolor: "action.hover" }} 
+              />
+            </Box>
+          </Card>
+        </Grid>
+
+        {/* Room Status Card */}
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+          <Card sx={{ borderRadius: 4, position: "relative", overflow: "hidden", p: 2.5, height: "100%" }}>
+            <Box sx={{ position: "absolute", right: -10, top: -10, color: "action.disabled", opacity: 0.06 }}>
+              <DashboardIcon sx={{ fontSize: 90 }} />
+            </Box>
+            <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.5, mb: 1, display: "block" }}>
+              Room Availability
+            </Typography>
+            <Box sx={{ display: "flex", flexDirection: "column", gap: 1, mt: 1 }}>
+              <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                  <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: "error.main" }} />
+                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>Fully Occupied</Typography>
+                </Box>
+                <Typography variant="body2" sx={{ fontWeight: 700 }}>{stats.fullyOccupiedRoomsCount}</Typography>
+              </Box>
+              <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                  <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: "info.main" }} />
+                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>Has Vacancy</Typography>
+                </Box>
+                <Typography variant="body2" sx={{ fontWeight: 700 }}>{stats.partiallyOccupiedRoomsCount}</Typography>
+              </Box>
+              <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                  <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: "success.main" }} />
+                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>Fully Vacant</Typography>
+                </Box>
+                <Typography variant="body2" sx={{ fontWeight: 700 }}>{stats.fullyVacantRoomsCount}</Typography>
+              </Box>
+            </Box>
+          </Card>
+        </Grid>
+
+        {/* Bed Status Distribution Card */}
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+          <Card sx={{ borderRadius: 4, position: "relative", overflow: "hidden", p: 2.5, height: "100%" }}>
+            <Box sx={{ position: "absolute", right: -10, top: -10, color: "action.disabled", opacity: 0.06 }}>
+              <HotelIcon sx={{ fontSize: 90 }} />
+            </Box>
+            <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.5, mb: 1, display: "block" }}>
+              Beds Status
+            </Typography>
+            <Box sx={{ display: "flex", flexDirection: "column", gap: 1, mt: 1 }}>
+              <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                  <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: "success.main" }} />
+                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>Vacant Beds</Typography>
+                </Box>
+                <Typography variant="body2" sx={{ fontWeight: 700 }} color="success.main">{stats.vacantBeds}</Typography>
+              </Box>
+              <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                  <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: "primary.main" }} />
+                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>Occupied Beds</Typography>
+                </Box>
+                <Typography variant="body2" sx={{ fontWeight: 700 }} color="primary.main">{stats.occupiedBeds}</Typography>
+              </Box>
+              <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                  <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: "warning.main" }} />
+                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>Reserved / Maint.</Typography>
+                </Box>
+                <Typography variant="body2" sx={{ fontWeight: 700 }} color="warning.main">{stats.reservedBeds + stats.maintenanceBeds + stats.cleaningBeds}</Typography>
+              </Box>
+            </Box>
+          </Card>
+        </Grid>
+      </Grid>
+
+      {/* Search and Filters Section */}
+      <Paper sx={{ p: 2, mb: 4, borderRadius: 3, display: "flex", flexDirection: "column", gap: 2 }}>
+        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2, alignItems: "center" }}>
+          {/* Search Box */}
+          <TextField
+            size="small"
+            placeholder="Search room number or tenant..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            slotProps={{
+              input: {
+                startAdornment: (
+                  <SearchIcon color="action" sx={{ mr: 1, fontSize: 18 }} />
+                ),
+                endAdornment: searchQuery && (
+                  <IconButton size="small" onClick={() => setSearchQuery("")}>
+                    <ClearIcon sx={{ fontSize: 16 }} />
+                  </IconButton>
+                )
+              }
+            }}
+            sx={{ flexGrow: 1, minWidth: { xs: "100%", sm: 240 } }}
+          />
+
+          {/* Sharing Type Filter */}
+          <TextField
+            select
+            size="small"
+            label="Sharing Type"
+            value={sharingFilter}
+            onChange={(e) => setSharingFilter(e.target.value)}
+            sx={{ minWidth: 150 }}
+          >
+            <MenuItem value="All">All Types</MenuItem>
+            <MenuItem value="Single">Single Sharing</MenuItem>
+            <MenuItem value="Double">Double Sharing</MenuItem>
+            <MenuItem value="Triple">Triple Sharing</MenuItem>
+            <MenuItem value="Four">Four Sharing</MenuItem>
+          </TextField>
+
+          {/* Availability / Occupancy Filter */}
+          <TextField
+            select
+            size="small"
+            label="Occupancy Status"
+            value={occupancyFilter}
+            onChange={(e) => setOccupancyFilter(e.target.value)}
+            sx={{ minWidth: 150 }}
+          >
+            <MenuItem value="All">All Statuses</MenuItem>
+            <MenuItem value="Fully Vacant">Fully Vacant</MenuItem>
+            <MenuItem value="Partially Vacant">Has Vacancy</MenuItem>
+            <MenuItem value="Fully Occupied">Fully Occupied</MenuItem>
+          </TextField>
+
+          {/* Floor Filter */}
+          <TextField
+            select
+            size="small"
+            label="Floor"
+            value={floorFilter}
+            onChange={(e) => setFloorFilter(e.target.value)}
+            sx={{ minWidth: 120 }}
+          >
+            <MenuItem value="All">All Floors</MenuItem>
+            {Array.from(new Set(floors.map((f) => f.number.toString()))).sort().map((floorNum) => (
+              <MenuItem key={floorNum} value={floorNum}>Floor {floorNum}</MenuItem>
+            ))}
+          </TextField>
+
+          {/* View Mode Toggle */}
+          <Box sx={{ ml: "auto", display: "flex", border: 1, borderColor: "divider", borderRadius: 2, overflow: "hidden" }}>
+            <Button
+              size="small"
+              onClick={() => setViewMode("floor")}
+              variant={viewMode === "floor" ? "contained" : "text"}
+              color="primary"
+              sx={{ borderRadius: 0, px: 2, py: 0.5, borderRight: 1, borderColor: "divider" }}
+              startIcon={<FloorIcon sx={{ fontSize: 14 }} />}
+            >
+              Floors
+            </Button>
+            <Button
+              size="small"
+              onClick={() => setViewMode("grid")}
+              variant={viewMode === "grid" ? "contained" : "text"}
+              color="primary"
+              sx={{ borderRadius: 0, px: 2, py: 0.5 }}
+              startIcon={<GridIcon sx={{ fontSize: 14 }} />}
+            >
+              Grid
+            </Button>
+          </Box>
+        </Box>
+        
+        {/* Active Chips */}
+        {(searchQuery || sharingFilter !== "All" || occupancyFilter !== "All" || floorFilter !== "All") && (
+          <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1 }}>
+            <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>
+              Active Filters:
+            </Typography>
+            {searchQuery && (
+              <Chip
+                label={`Search: "${searchQuery}"`}
+                size="small"
+                onDelete={() => setSearchQuery("")}
+                color="primary"
+                variant="outlined"
+              />
+            )}
+            {sharingFilter !== "All" && (
+              <Chip
+                label={`Sharing: ${sharingFilter}`}
+                size="small"
+                onDelete={() => setSharingFilter("All")}
+                color="primary"
+                variant="outlined"
+              />
+            )}
+            {occupancyFilter !== "All" && (
+              <Chip
+                label={`Occupancy: ${occupancyFilter}`}
+                size="small"
+                onDelete={() => setOccupancyFilter("All")}
+                color="primary"
+                variant="outlined"
+              />
+            )}
+            {floorFilter !== "All" && (
+              <Chip
+                label={`Floor: ${floorFilter}`}
+                size="small"
+                onDelete={() => setFloorFilter("All")}
+                color="primary"
+                variant="outlined"
+              />
+            )}
+            <Button 
+              size="small" 
+              variant="text" 
+              color="error" 
+              onClick={() => {
+                setSearchQuery("");
+                setSharingFilter("All");
+                setOccupancyFilter("All");
+                setFloorFilter("All");
+              }}
+              startIcon={<ClearIcon />}
+              sx={{ ml: "auto", fontSize: "0.75rem", py: 0 }}
+            >
+              Reset Filters
+            </Button>
+          </Box>
+        )}
+      </Paper>
+
+      {/* Main room listing render section */}
       {loading ? (
         <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}>
           <CircularProgress />
         </Box>
       ) : floors.length === 0 ? (
         <Box sx={{ textAlign: "center", py: 10 }}>
-          <Typography variant="body1" color="text.secondary">
-            No rooms added yet. Click &quot;Add Room&quot; to set up your PG rooms configuration.
-          </Typography>
+          <Paper sx={{ p: 5, borderRadius: 3, borderStyle: "dashed" }}>
+            <RoomIcon sx={{ fontSize: 60, color: "text.disabled", mb: 2 }} />
+            <Typography variant="h5" sx={{ mb: 1, fontWeight: 600 }}>No Rooms Found</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+              You haven&apos;t added any rooms to this PG yet. Click the Add Room button to set up your PG rooms configuration.
+            </Typography>
+            <Button variant="contained" color="primary" startIcon={<AddIcon />} onClick={handleOpen}>
+              Add Room
+            </Button>
+          </Paper>
+        </Box>
+      ) : filteredFloorsAndRooms.length === 0 && allFilteredRooms.length === 0 ? (
+        <Box sx={{ textAlign: "center", py: 10 }}>
+          <Paper sx={{ p: 5, borderRadius: 3, bgcolor: "background.paper" }}>
+            <FilterIcon sx={{ fontSize: 50, color: "text.disabled", mb: 2 }} />
+            <Typography variant="h6" sx={{ mb: 1, fontWeight: 600 }}>No Matching Rooms</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+              No rooms match your search query or filter criteria. Try resetting your search filters.
+            </Typography>
+            <Button 
+              variant="outlined" 
+              onClick={() => {
+                setSearchQuery("");
+                setSharingFilter("All");
+                setOccupancyFilter("All");
+                setFloorFilter("All");
+              }}
+            >
+              Reset Filters
+            </Button>
+          </Paper>
         </Box>
       ) : (
-        floors.map((floor) => (
-          <Paper key={floor.id} sx={{ p: 3, mb: 4, borderRadius: 3 }}>
-            <Typography variant="h6" sx={{ fontWeight: 700, mb: 3, color: "text.primary" }}>
-              Floor {floor.number}
+        viewMode === "floor" ? (
+          filteredFloorsAndRooms.map((floor) => (
+            <Paper key={floor.id} sx={{ p: 3, mb: 4, borderRadius: 4 }}>
+              <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 3 }}>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                  <FloorIcon color="primary" />
+                  <Typography variant="h3" sx={{ fontWeight: 700, color: "text.primary" }}>
+                    Floor {floor.number}
+                  </Typography>
+                </Box>
+                <Chip 
+                  label={`${floor.rooms.length} ${floor.rooms.length === 1 ? "Room" : "Rooms"}`} 
+                  size="small"
+                  variant="outlined"
+                  sx={{ fontWeight: 600 }}
+                />
+              </Box>
+              <Grid container spacing={3}>
+                {floor.rooms.map((room: any) => (
+                  <Grid size={{ xs: 12, sm: 6, md: 4 }} key={room.id}>
+                    {renderRoomCard({ ...room, floorNumber: floor.number })}
+                  </Grid>
+                ))}
+              </Grid>
+            </Paper>
+          ))
+        ) : (
+          <Paper sx={{ p: 3, borderRadius: 4 }}>
+            <Typography variant="h3" sx={{ fontWeight: 700, mb: 3, display: "flex", alignItems: "center", gap: 1 }}>
+              <GridIcon color="primary" /> All Rooms ({allFilteredRooms.length})
             </Typography>
             <Grid container spacing={3}>
-              {floor.rooms.map((room: any) => (
+              {allFilteredRooms.map((room: any) => (
                 <Grid size={{ xs: 12, sm: 6, md: 4 }} key={room.id}>
-                  <Card sx={{ border: "1px solid #f1f5f9", boxShadow: "none" }}>
-                    <CardContent>
-                      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 1.5 }}>
-                        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                          <RoomIcon color="primary" />
-                          <Typography variant="h6" sx={{ fontWeight: 700 }}>
-                            Room {room.number}
-                          </Typography>
-                          <Tooltip title="Get Invite Link & QR Code">
-                            <IconButton
-                              size="small"
-                              color="primary"
-                              onClick={() => handleRoomInvite(room)}
-                              sx={{ ml: 0.5 }}
-                            >
-                              <QrCodeIcon fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
-                        </Box>
-                        <Chip label={room.type} size="small" variant="outlined" color="primary" />
-                      </Box>
-
-                      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                        Rent: <strong>₹{room.rentAmount}</strong>/mo | Deposit: <strong>₹{room.depositAmount}</strong>
-                      </Typography>
-
-                      <Divider sx={{ mb: 2 }} />
-
-                      <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
-                        Beds Allocation:
-                      </Typography>
-
-                      <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-                        {room.beds.map((bed: any) => {
-                          const isVacant = bed.status === "VACANT";
-                          return (
-                            <Box
-                              key={bed.id}
-                              sx={{
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "space-between",
-                                p: 1,
-                                borderRadius: 1.5,
-                                bgcolor: isVacant ? "#f0fdf4" : "#fef2f2",
-                                border: "1px solid",
-                                borderColor: isVacant ? "#dcfce7" : "#fee2e2",
-                              }}
-                            >
-                              <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                                <BedIcon fontSize="small" color={isVacant ? "success" : "error"} />
-                                <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                                  {bed.number}
-                                </Typography>
-                              </Box>
-                              <Chip
-                                label={isVacant ? "Vacant" : bed.tenant?.name || "Occupied"}
-                                size="small"
-                                color={isVacant ? "success" : "error"}
-                                sx={{ height: 20, fontSize: "0.75rem" }}
-                              />
-                            </Box>
-                          );
-                        })}
-                      </Box>
-                    </CardContent>
-                  </Card>
+                  {renderRoomCard(room)}
                 </Grid>
               ))}
             </Grid>
           </Paper>
-        ))
+        )
       )}
 
       {/* Add Room Dialog */}
