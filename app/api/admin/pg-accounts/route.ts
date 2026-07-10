@@ -196,7 +196,7 @@ export async function POST(request: Request) {
 
       // 4. Save SMTP Settings if provided
       const smtpSettings = [];
-      if (data.smtpHost) {
+      if (data.smtpHost && data.smtpHost.trim() !== "") {
         const keys = [
           { key: "SMTP_HOST", value: data.smtpHost },
           { key: "SMTP_PORT", value: data.smtpPort || "587" },
@@ -247,7 +247,7 @@ export async function POST(request: Request) {
     `;
 
     // Retrieve the SMTP details if inputted to send onboarding
-    const localSmtpConfig = data.smtpHost ? {
+    const localSmtpConfig = (data.smtpHost && data.smtpHost.trim() !== "") ? {
       host: data.smtpHost,
       port: Number(data.smtpPort) || 587,
       user: data.smtpUser || "",

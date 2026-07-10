@@ -142,28 +142,39 @@ export async function PUT(
         },
       });
 
-      // 4. Update or Upsert SMTP configuration settings
-      const smtpKeys = [
-        { key: "SMTP_HOST", value: data.smtpHost || "" },
-        { key: "SMTP_PORT", value: data.smtpPort || "587" },
-        { key: "SMTP_USER", value: data.smtpUser || "" },
-        { key: "SMTP_PASS", value: data.smtpPass || "" },
-        { key: "SMTP_FROM", value: data.smtpFrom || "" },
-      ];
+      // 4. Update, Upsert or Delete SMTP configuration settings
+      const smtpKeys = ["SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS", "SMTP_FROM"];
+      if (data.smtpHost && data.smtpHost.trim() !== "") {
+        const smtpUpserts = [
+          { key: "SMTP_HOST", value: data.smtpHost },
+          { key: "SMTP_PORT", value: data.smtpPort || "587" },
+          { key: "SMTP_USER", value: data.smtpUser || "" },
+          { key: "SMTP_PASS", value: data.smtpPass || "" },
+          { key: "SMTP_FROM", value: data.smtpFrom || "" },
+        ];
 
-      for (const item of smtpKeys) {
-        await tx.settings.upsert({
-          where: {
-            pgId_key: {
+        for (const item of smtpUpserts) {
+          await tx.settings.upsert({
+            where: {
+              pgId_key: {
+                pgId: data.pgId,
+                key: item.key,
+              },
+            },
+            update: { value: item.value },
+            create: {
               pgId: data.pgId,
               key: item.key,
+              value: item.value,
             },
-          },
-          update: { value: item.value },
-          create: {
+          });
+        }
+      } else {
+        // Clear SMTP settings for this PG if host is removed
+        await tx.settings.deleteMany({
+          where: {
             pgId: data.pgId,
-            key: item.key,
-            value: item.value,
+            key: { in: smtpKeys },
           },
         });
       }
