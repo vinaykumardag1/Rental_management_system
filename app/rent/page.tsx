@@ -59,6 +59,7 @@ export default function RentPage() {
   // QR Payment State
   const [qrOpen, setQrOpen] = useState(false);
   const [qrCodeUrl, setQrCodeUrl] = useState<string | null>(null);
+  const [remindLoading, setRemindLoading] = useState<string | null>(null);
 
   const fetchRents = async () => {
     if (!activePg?.id) return;
@@ -78,6 +79,22 @@ export default function RentPage() {
   useEffect(() => {
     fetchRents();
   }, [activePg?.id]);
+
+  const handleSendReminder = async (rent: any) => {
+    if (!activePg?.id) return;
+    setRemindLoading(rent.id);
+    setError(null);
+    setSuccess(null);
+    try {
+      const response = await api.post(`/pg/${activePg.id}/rent/${rent.id}/remind`);
+      setSuccess(response.data.message || "Rent reminder email sent successfully.");
+    } catch (err: any) {
+      console.error(err);
+      setError(err.response?.data?.error || "Failed to send rent reminder email.");
+    } finally {
+      setRemindLoading(null);
+    }
+  };
 
   const handleOpenGen = () => setGenOpen(true);
   const handleCloseGen = () => setGenOpen(false);
@@ -263,15 +280,27 @@ export default function RentPage() {
                             Scan QR
                           </Button>
                           {isManagement && (
-                            <Button
-                              variant="contained"
-                              color="success"
-                              size="small"
-                              startIcon={<PaymentIcon />}
-                              onClick={() => handleOpenPay(rent)}
-                            >
-                              Collect Cash
-                            </Button>
+                            <>
+                              <Button
+                                variant="contained"
+                                color="success"
+                                size="small"
+                                startIcon={<PaymentIcon />}
+                                onClick={() => handleOpenPay(rent)}
+                              >
+                                Collect Cash
+                              </Button>
+                              <Button
+                                variant="contained"
+                                color="info"
+                                size="small"
+                                startIcon={<AlertIcon />}
+                                onClick={() => handleSendReminder(rent)}
+                                disabled={remindLoading === rent.id}
+                              >
+                                {remindLoading === rent.id ? "Sending..." : "Remind"}
+                              </Button>
+                            </>
                           )}
                         </Box>
                       )}
