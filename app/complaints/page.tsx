@@ -55,8 +55,8 @@ export default function ComplaintsPage() {
       const compRes = await api.get(`/pg/${activePg.id}/complaints`);
       setComplaints(compRes.data);
 
-      // 2. Fetch staff list for assignment (only if owner/manager)
-      if (user?.role === "PG_OWNER" || user?.role === "MANAGER") {
+      // 2. Fetch staff list for assignment (only if owner/manager/admin)
+      if (user?.role === "PG_OWNER" || user?.role === "MANAGER" || user?.role === "SUPER_ADMIN") {
         // We will just provide standard options or mock staff details
         setStaffList([
           { id: "staff-1", name: "Ramesh (Electrician)" },
@@ -123,7 +123,7 @@ export default function ComplaintsPage() {
     setError(null);
 
     try {
-      await api.patch(`/pg/${activePg.id}/complaints?complaintId=${selectedComplaint.id}`, {
+      await api.patch(`/pg/${selectedComplaint.pgId}/complaints?complaintId=${selectedComplaint.id}`, {
         assignedStaffId: selectedStaffId || null,
         status: selectedStaffId ? "ASSIGNED" : "OPEN",
       });
@@ -138,10 +138,10 @@ export default function ComplaintsPage() {
     }
   };
 
-  const handleResolveComplaint = async (complaintId: string) => {
+  const handleResolveComplaint = async (complaint: any) => {
     if (!activePg?.id) return;
     try {
-      await api.patch(`/pg/${activePg.id}/complaints?complaintId=${complaintId}`, {
+      await api.patch(`/pg/${complaint.pgId}/complaints?complaintId=${complaint.id}`, {
         status: "RESOLVED",
       });
       fetchData();
@@ -214,7 +214,7 @@ export default function ComplaintsPage() {
                           <Chip label={comp.category} size="small" color="primary" variant="outlined" sx={{ height: 20 }} />
                         </Box>
                         <Typography variant="caption" color="text.secondary">
-                          Raised by: <strong>{comp.tenant?.name}</strong> | Date: {new Date(comp.createdAt).toLocaleDateString()}
+                          Raised by: <strong>{comp.tenant?.name}</strong> {comp.pg?.name && `| Property: ${comp.pg.name}`} | Date: {new Date(comp.createdAt).toLocaleDateString()}
                         </Typography>
                       </Box>
                       <Box sx={{ display: "flex", gap: 1 }}>
@@ -254,7 +254,7 @@ export default function ComplaintsPage() {
                             size="small"
                             color="success"
                             startIcon={<ResolveIcon />}
-                            onClick={() => handleResolveComplaint(comp.id)}
+                            onClick={() => handleResolveComplaint(comp)}
                           >
                             Resolve
                           </Button>

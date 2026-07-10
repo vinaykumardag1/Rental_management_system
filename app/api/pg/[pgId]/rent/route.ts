@@ -33,6 +33,9 @@ export async function GET(
       }
       queryFilter.tenantId = tenant.id;
     } else if (role !== "SUPER_ADMIN") {
+      if (pgId === "all") {
+        return NextResponse.json({ error: "Access denied" }, { status: 403 });
+      }
       // Check owner/manager access to the PG
       const pg = await prisma.pG.findFirst({
         where: {
@@ -50,7 +53,7 @@ export async function GET(
     }
 
     const rents = await prisma.rent.findMany({
-      where: queryFilter,
+      where: pgId === "all" ? {} : { pgId },
       include: {
         tenant: {
           select: {
@@ -67,6 +70,12 @@ export async function GET(
         },
         payments: true,
         invoice: true,
+        pg: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
       },
       orderBy: [
         { year: "desc" },
@@ -90,8 +99,12 @@ export async function POST(
     const userId = request.headers.get("x-user-id");
     const role = request.headers.get("x-user-role");
 
-    if (!userId || (role !== "PG_OWNER" && role !== "MANAGER")) {
-      return NextResponse.json({ error: "Forbidden: Owner or Manager privileges required" }, { status: 403 });
+    if (!userId || (role !== "PG_OWNER" && role !== "MANAGER" && role !== "SUPER_ADMIN")) {
+      return NextResponse.json({ error: "Forbidden: Owner, Manager or Admin privileges required" }, { status: 403 });
+    }
+
+    if (pgId === "all") {
+      return NextResponse.json({ error: "Cannot batch generate rents in system-wide view. Please select a specific property." }, { status: 400 });
     }
 
     const body = await request.json();

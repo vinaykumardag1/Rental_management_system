@@ -27,6 +27,9 @@ export async function GET(
 
     // Verify ownership or access
     if (role !== "SUPER_ADMIN") {
+      if (pgId === "all") {
+        return NextResponse.json({ error: "Access denied" }, { status: 403 });
+      }
       const pg = await prisma.pG.findFirst({
         where: {
           id: pgId,
@@ -45,8 +48,14 @@ export async function GET(
     }
 
     const floors = await prisma.floor.findMany({
-      where: { pgId },
+      where: pgId === "all" ? {} : { pgId },
       include: {
+        pg: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
         rooms: {
           include: {
             beds: {
@@ -86,23 +95,29 @@ export async function POST(
     const userId = request.headers.get("x-user-id");
     const role = request.headers.get("x-user-role");
 
-    if (!userId || (role !== "PG_OWNER" && role !== "MANAGER")) {
+    if (!userId || (role !== "PG_OWNER" && role !== "MANAGER" && role !== "SUPER_ADMIN")) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    // Verify PG belongs to this Owner/Manager
-    const pg = await prisma.pG.findFirst({
-      where: {
-        id: pgId,
-        OR: [
-          { ownerId: userId },
-          { managerId: userId },
-        ],
-      },
-    });
+    if (pgId === "all") {
+      return NextResponse.json({ error: "Cannot create room in system-wide view. Please select a specific property." }, { status: 400 });
+    }
 
-    if (!pg) {
-      return NextResponse.json({ error: "PG property not found or unauthorized" }, { status: 404 });
+    // Verify PG belongs to this Owner/Manager
+    if (role !== "SUPER_ADMIN") {
+      const pg = await prisma.pG.findFirst({
+        where: {
+          id: pgId,
+          OR: [
+            { ownerId: userId },
+            { managerId: userId },
+          ],
+        },
+      });
+
+      if (!pg) {
+        return NextResponse.json({ error: "PG property not found or unauthorized" }, { status: 404 });
+      }
     }
 
     const body = await request.json();

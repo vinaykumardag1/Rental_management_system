@@ -76,17 +76,32 @@ export default function DashboardLayout({ children }: Props) {
         
         // Determine available PGs
         let pgs = [];
-        if (userProfile.role === "PG_OWNER") {
+        if (userProfile.role === "SUPER_ADMIN") {
+          try {
+            const pgsRes = await api.get("/pg");
+            pgs = pgsRes.data || [];
+          } catch (e) {
+            console.error("Failed to fetch PGs for SUPER_ADMIN:", e);
+          }
+        } else if (userProfile.role === "PG_OWNER") {
           pgs = userProfile.ownedPGs || [];
         } else if (userProfile.role === "MANAGER" || userProfile.role === "STAFF") {
           pgs = userProfile.managedPGs || [];
         }
         
-        setAvailablePGs(pgs);
-
-        // If no active PG is set in Zustand, select the first available one
-        if (pgs.length > 0 && !activePg) {
-          setActivePg(pgs[0]);
+        if (userProfile.role === "SUPER_ADMIN") {
+          const allPgsOption = { id: "all", name: "All Properties", address: "System-wide" };
+          const availableList = [allPgsOption, ...pgs];
+          setAvailablePGs(availableList);
+          if (!activePg) {
+            setActivePg(allPgsOption);
+          }
+        } else {
+          setAvailablePGs(pgs);
+          // If no active PG is set in Zustand, select the first available one
+          if (pgs.length > 0 && !activePg) {
+            setActivePg(pgs[0]);
+          }
         }
       } catch (err) {
         console.error("Auth session sync failed:", err);
@@ -158,8 +173,8 @@ export default function DashboardLayout({ children }: Props) {
       </Toolbar>
       <Divider />
       
-      {/* Property Switcher for landlords */}
-      {user?.role !== "SUPER_ADMIN" && user?.role !== "TENANT" && availablePGs.length > 0 && (
+      {/* Property Switcher for landlords & admin */}
+      {user?.role !== "TENANT" && availablePGs.length > 0 && (
         <Box sx={{ p: 2 }}>
           <FormControl fullWidth size="small">
             <InputLabel id="pg-select-label">Active Property</InputLabel>

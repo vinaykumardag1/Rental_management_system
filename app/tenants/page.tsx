@@ -32,7 +32,7 @@ import {
   Divider,
   FormControl,
 } from "@mui/material";
-import { Add as AddIcon, AssignmentTurnedIn as ApproveIcon, Link as LinkIcon, ContentCopy as CopyIcon, CloudUpload as ImportIcon, FileDownload as ExportIcon, Visibility as ViewIcon } from "@mui/icons-material";
+import { Add as AddIcon, AssignmentTurnedIn as ApproveIcon, Link as LinkIcon, ContentCopy as CopyIcon, CloudUpload as ImportIcon, FileDownload as ExportIcon, Visibility as ViewIcon, Edit as EditIcon, Delete as DeleteIcon } from "@mui/icons-material";
 import { useAuthStore } from "@/lib/store";
 import api from "@/lib/api";
 
@@ -45,6 +45,128 @@ export default function TenantsPage() {
   const [pendingRegistrations, setPendingRegistrations] = useState<any[]>([]);
   const [vacantBeds, setVacantBeds] = useState<any[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+
+  // Edit Tenant State
+  const [editOpen, setEditOpen] = useState(false);
+  const [editingTenant, setEditingTenant] = useState<any>(null);
+  const [editForm, setEditForm] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    fatherName: "",
+    dob: "",
+    gender: "Male",
+    address: "",
+    emergencyContact: "",
+    occupation: "",
+    company: "",
+    bloodGroup: "",
+    vehicleNum: "",
+    aadhaarNum: "",
+    panNum: "",
+    passportNum: "",
+    policeVerified: false,
+    status: "ACTIVE",
+    bedId: "",
+  });
+  const [editFormBeds, setEditFormBeds] = useState<any[]>([]);
+  const [editSubmitting, setEditSubmitting] = useState(false);
+
+  const handleOpenEditTenant = async (tenant: any) => {
+    setEditingTenant(tenant);
+    setEditForm({
+      name: tenant.name || "",
+      email: tenant.email || "",
+      phone: tenant.phone || "",
+      fatherName: tenant.fatherName || "",
+      dob: tenant.dob ? new Date(tenant.dob).toISOString().substring(0, 10) : "",
+      gender: tenant.gender || "Male",
+      address: tenant.address || "",
+      emergencyContact: tenant.emergencyContact || "",
+      occupation: tenant.occupation || "",
+      company: tenant.company || "",
+      bloodGroup: tenant.bloodGroup || "",
+      vehicleNum: tenant.vehicleNum || "",
+      aadhaarNum: tenant.aadhaarNum || "",
+      panNum: tenant.panNum || "",
+      passportNum: tenant.passportNum || "",
+      policeVerified: tenant.policeVerified || false,
+      status: tenant.status || "ACTIVE",
+      bedId: tenant.bedId || "",
+    });
+
+    try {
+      const roomsRes = await api.get(`/pg/${tenant.pgId}/rooms`);
+      const vacant: any[] = [];
+      if (tenant.bed) {
+        vacant.push({
+          id: tenant.bed.id,
+          label: `Current: Room ${tenant.bed.room.number} - Bed ${tenant.bed.number} (${tenant.bed.room.type})`,
+        });
+      }
+      roomsRes.data.forEach((floor: any) => {
+        floor.rooms.forEach((room: any) => {
+          room.beds.forEach((bed: any) => {
+            if (bed.status === "VACANT" && bed.id !== tenant.bedId) {
+              vacant.push({
+                id: bed.id,
+                label: `Room ${room.number} - Bed ${bed.number} (${room.type})`,
+              });
+            }
+          });
+        });
+      });
+      setEditFormBeds(vacant);
+    } catch (e) {
+      console.error(e);
+    }
+    setEditOpen(true);
+  };
+
+  const handleCloseEdit = () => {
+    setEditOpen(false);
+    setEditingTenant(null);
+  };
+
+  const handleEditTenantSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingTenant) return;
+    setEditSubmitting(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      await api.put(`/pg/${editingTenant.pgId}/tenants/${editingTenant.id}`, {
+        ...editForm,
+        dob: editForm.dob ? new Date(editForm.dob).toISOString() : null,
+        bedId: editForm.bedId || null,
+      });
+      setSuccess("Tenant profile updated successfully.");
+      handleCloseEdit();
+      fetchData();
+    } catch (err: any) {
+      console.error(err);
+      setError(err.response?.data?.error || "Failed to update tenant details.");
+    } finally {
+      setEditSubmitting(false);
+    }
+  };
+
+  const handleDeleteTenant = async (tenant: any) => {
+    if (!window.confirm(`Are you sure you want to delete resident "${tenant.name}"? This will delete their profile and release their bed.`)) {
+      return;
+    }
+    setError(null);
+    setSuccess(null);
+    try {
+      await api.delete(`/pg/${tenant.pgId}/tenants/${tenant.id}`);
+      setSuccess("Tenant deleted successfully.");
+      fetchData();
+    } catch (err: any) {
+      console.error(err);
+      setError(err.response?.data?.error || "Failed to delete tenant.");
+    }
+  };
 
   // Invite Link Popup State
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
@@ -226,17 +348,23 @@ export default function TenantsPage() {
           Tenants Directory
         </Typography>
         <Box sx={{ display: "flex", gap: 1.5 }}>
-          <Button variant="outlined" color="primary" startIcon={<ImportIcon />} onClick={() => router.push("/data-hub?tab=tenants")}>
+          <Button variant="outlined" color="primary" startIcon={<ImportIcon />} onClick={() => router.push("/data-hub?tab=tenants")} disabled={activePg?.id === "all"}>
             Import CSV
           </Button>
-          <Button variant="outlined" color="secondary" startIcon={<ExportIcon />} onClick={() => router.push("/data-hub?tab=tenants")}>
+          <Button variant="outlined" color="secondary" startIcon={<ExportIcon />} onClick={() => router.push("/data-hub?tab=tenants")} disabled={activePg?.id === "all"}>
             Export CSV
           </Button>
-          <Button variant="contained" color="primary" startIcon={<LinkIcon />} onClick={handleGenerateLink}>
+          <Button variant="contained" color="primary" startIcon={<LinkIcon />} onClick={handleGenerateLink} disabled={activePg?.id === "all"}>
             Invite Link
           </Button>
         </Box>
       </Box>
+
+      {success && (
+        <Alert severity="success" sx={{ mb: 4, borderRadius: 2 }}>
+          {success}
+        </Alert>
+      )}
 
       {error && (
         <Alert severity="error" sx={{ mb: 4, borderRadius: 2 }}>
@@ -283,6 +411,7 @@ export default function TenantsPage() {
               <TableHead>
                 <TableRow>
                   <TableCell>Name</TableCell>
+                  {activePg?.id === "all" && <TableCell>Property</TableCell>}
                   <TableCell>Bed Assigned</TableCell>
                   <TableCell>Phone</TableCell>
                   <TableCell>Email</TableCell>
@@ -295,6 +424,7 @@ export default function TenantsPage() {
                 {tenants.map((tenant) => (
                   <TableRow key={tenant.id}>
                     <TableCell sx={{ fontWeight: 600 }}>{tenant.name}</TableCell>
+                    {activePg?.id === "all" && <TableCell>{tenant.pg?.name || "N/A"}</TableCell>}
                     <TableCell>
                       {tenant.bed ? `${tenant.bed.room.number} - ${tenant.bed.number}` : "Unallocated"}
                     </TableCell>
@@ -303,15 +433,33 @@ export default function TenantsPage() {
                     <TableCell>{tenant.emergencyContact}</TableCell>
                     <TableCell>{new Date(tenant.joiningDate).toLocaleDateString()}</TableCell>
                     <TableCell align="right">
-                      <Button
-                        variant="outlined"
-                        color="primary"
-                        size="small"
-                        startIcon={<ViewIcon />}
-                        onClick={() => handleOpenDocViewerForTenant(tenant)}
-                      >
-                        View Docs
-                      </Button>
+                      <Box sx={{ display: "flex", gap: 1, justifyContent: "flex-end" }}>
+                        <Button
+                          variant="outlined"
+                          color="primary"
+                          size="small"
+                          startIcon={<ViewIcon />}
+                          onClick={() => handleOpenDocViewerForTenant(tenant)}
+                        >
+                          View Docs
+                        </Button>
+                        <IconButton
+                          color="warning"
+                          size="small"
+                          onClick={() => handleOpenEditTenant(tenant)}
+                          title="Edit Profile"
+                        >
+                          <EditIcon fontSize="small" />
+                        </IconButton>
+                        <IconButton
+                          color="error"
+                          size="small"
+                          onClick={() => handleDeleteTenant(tenant)}
+                          title="Delete Resident"
+                        >
+                          <DeleteIcon fontSize="small" />
+                        </IconButton>
+                      </Box>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -562,6 +710,152 @@ export default function TenantsPage() {
             </Grid>
           </Grid>
         </DialogContent>
+      </Dialog>
+
+      {/* Edit Tenant Dialog */}
+      <Dialog open={editOpen} onClose={handleCloseEdit} maxWidth="md" fullWidth>
+        <DialogTitle sx={{ fontWeight: 700 }}>Edit Tenant Details</DialogTitle>
+        <form onSubmit={handleEditTenantSubmit}>
+          <DialogContent dividers>
+            <Grid container spacing={2}>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  label="Full Name"
+                  fullWidth
+                  value={editForm.name}
+                  onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                  required
+                />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  label="Email"
+                  type="email"
+                  fullWidth
+                  value={editForm.email}
+                  onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+                  required
+                />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  label="Phone"
+                  fullWidth
+                  value={editForm.phone}
+                  onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+                  required
+                />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  label="Father's Name"
+                  fullWidth
+                  value={editForm.fatherName}
+                  onChange={(e) => setEditForm({ ...editForm, fatherName: e.target.value })}
+                />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  label="DOB"
+                  type="date"
+                  fullWidth
+                  slotProps={{ inputLabel: { shrink: true } }}
+                  value={editForm.dob}
+                  onChange={(e) => setEditForm({ ...editForm, dob: e.target.value })}
+                />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  select
+                  label="Gender"
+                  fullWidth
+                  value={editForm.gender}
+                  onChange={(e) => setEditForm({ ...editForm, gender: e.target.value })}
+                >
+                  <MenuItem value="Male">Male</MenuItem>
+                  <MenuItem value="Female">Female</MenuItem>
+                  <MenuItem value="Other">Other</MenuItem>
+                </TextField>
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  select
+                  label="Status"
+                  fullWidth
+                  value={editForm.status}
+                  onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
+                >
+                  <MenuItem value="ACTIVE">ACTIVE</MenuItem>
+                  <MenuItem value="INACTIVE">INACTIVE</MenuItem>
+                </TextField>
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  select
+                  label="Bed Assignment"
+                  fullWidth
+                  value={editForm.bedId}
+                  onChange={(e) => setEditForm({ ...editForm, bedId: e.target.value })}
+                >
+                  <MenuItem value="">Unallocated</MenuItem>
+                  {editFormBeds.map((bed) => (
+                    <MenuItem key={bed.id} value={bed.id}>
+                      {bed.label}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  label="Aadhaar Number"
+                  fullWidth
+                  value={editForm.aadhaarNum}
+                  onChange={(e) => setEditForm({ ...editForm, aadhaarNum: e.target.value })}
+                />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  label="PAN Number"
+                  fullWidth
+                  value={editForm.panNum}
+                  onChange={(e) => setEditForm({ ...editForm, panNum: e.target.value })}
+                />
+              </Grid>
+              <Grid size={{ xs: 12 }}>
+                <TextField
+                  label="Address"
+                  fullWidth
+                  multiline
+                  rows={2}
+                  value={editForm.address}
+                  onChange={(e) => setEditForm({ ...editForm, address: e.target.value })}
+                />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  label="Emergency Contact"
+                  fullWidth
+                  value={editForm.emergencyContact}
+                  onChange={(e) => setEditForm({ ...editForm, emergencyContact: e.target.value })}
+                />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  label="Company Name"
+                  fullWidth
+                  value={editForm.company}
+                  onChange={(e) => setEditForm({ ...editForm, company: e.target.value })}
+                />
+              </Grid>
+            </Grid>
+          </DialogContent>
+          <DialogActions sx={{ p: 3 }}>
+            <Button onClick={handleCloseEdit}>Cancel</Button>
+            <Button type="submit" variant="contained" disabled={editSubmitting}>
+              {editSubmitting ? "Saving..." : "Save Changes"}
+            </Button>
+          </DialogActions>
+        </form>
       </Dialog>
 
       {inviteUrl && (

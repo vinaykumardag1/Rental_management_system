@@ -26,7 +26,10 @@ export async function GET(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const queryFilter: any = { pgId };
+    const queryFilter: any = {};
+    if (pgId !== "all") {
+      queryFilter.pgId = pgId;
+    }
 
     if (role === "TENANT") {
       const tenant = await prisma.tenant.findUnique({
@@ -37,6 +40,9 @@ export async function GET(
       }
       queryFilter.tenantId = tenant.id;
     } else if (role !== "SUPER_ADMIN") {
+      if (pgId === "all") {
+        return NextResponse.json({ error: "Access denied" }, { status: 403 });
+      }
       // Check owner/manager/staff access
       const pg = await prisma.pG.findFirst({
         where: {
@@ -69,6 +75,12 @@ export async function GET(
             name: true,
             phone: true,
             role: true,
+          },
+        },
+        pg: {
+          select: {
+            id: true,
+            name: true,
           },
         },
         replies: {
@@ -105,6 +117,10 @@ export async function POST(
 
     if (!userId || role !== "TENANT") {
       return NextResponse.json({ error: "Forbidden: Only tenants can file complaints" }, { status: 403 });
+    }
+
+    if (pgId === "all") {
+      return NextResponse.json({ error: "Cannot create complaint in system-wide view. Please select a specific property." }, { status: 400 });
     }
 
     const tenant = await prisma.tenant.findUnique({
@@ -154,7 +170,7 @@ export async function PATCH(
     const userId = request.headers.get("x-user-id");
     const role = request.headers.get("x-user-role");
 
-    if (!userId || (role !== "PG_OWNER" && role !== "MANAGER" && role !== "STAFF")) {
+    if (!userId || (role !== "PG_OWNER" && role !== "MANAGER" && role !== "STAFF" && role !== "SUPER_ADMIN")) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
@@ -169,7 +185,7 @@ export async function PATCH(
       where: { id: complaintId },
     });
 
-    if (!complaint || complaint.pgId !== pgId) {
+    if (!complaint || (role !== "SUPER_ADMIN" && pgId !== "all" && complaint.pgId !== pgId)) {
       return NextResponse.json({ error: "Complaint not found" }, { status: 404 });
     }
 

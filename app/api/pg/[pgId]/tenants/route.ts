@@ -24,6 +24,9 @@ export async function GET(
 
     // Verify access
     if (role !== "SUPER_ADMIN") {
+      if (pgId === "all") {
+        return NextResponse.json({ error: "Access denied" }, { status: 403 });
+      }
       const pg = await prisma.pG.findFirst({
         where: {
           id: pgId,
@@ -41,7 +44,7 @@ export async function GET(
     }
 
     const tenants = await prisma.tenant.findMany({
-      where: { pgId },
+      where: pgId === "all" ? {} : { pgId },
       include: {
         user: {
           select: {
@@ -60,6 +63,12 @@ export async function GET(
           },
         },
         documents: true,
+        pg: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
       },
       orderBy: { joiningDate: "desc" },
     });
@@ -80,8 +89,12 @@ export async function POST(
     const userId = request.headers.get("x-user-id");
     const role = request.headers.get("x-user-role");
 
-    if (!userId || (role !== "PG_OWNER" && role !== "MANAGER")) {
-      return NextResponse.json({ error: "Forbidden: Owner or Manager privileges required" }, { status: 403 });
+    if (!userId || (role !== "PG_OWNER" && role !== "MANAGER" && role !== "SUPER_ADMIN")) {
+      return NextResponse.json({ error: "Forbidden: Owner, Manager or Admin privileges required" }, { status: 403 });
+    }
+
+    if (pgId === "all") {
+      return NextResponse.json({ error: "Cannot approve registration in system-wide view. Please select a specific property." }, { status: 400 });
     }
 
     const body = await request.json();

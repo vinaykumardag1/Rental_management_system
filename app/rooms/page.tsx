@@ -438,6 +438,7 @@ export default function RoomsPage() {
         list.push({
           ...room,
           floorNumber: floor.number,
+          pgName: floor.pg?.name || "",
         });
       });
     });
@@ -539,7 +540,7 @@ export default function RoomsPage() {
               </Box>
               {room.floorNumber && (
                 <Typography variant="caption" color="text.secondary" sx={{ display: "flex", alignItems: "center", gap: 0.5, mt: 0.25, fontWeight: 600 }}>
-                  <FloorIcon sx={{ fontSize: 12 }} /> Floor {room.floorNumber}
+                  <FloorIcon sx={{ fontSize: 12 }} /> Floor {room.floorNumber} {room.pgName && `| PG: ${room.pgName}`}
                 </Typography>
               )}
             </Box>
@@ -731,13 +732,13 @@ export default function RoomsPage() {
           </Typography>
         </Box>
         <Box sx={{ display: "flex", gap: 1.5 }}>
-          <Button variant="outlined" color="primary" startIcon={<ImportIcon />} onClick={() => router.push("/data-hub?tab=rooms")}>
+          <Button variant="outlined" color="primary" startIcon={<ImportIcon />} onClick={() => router.push("/data-hub?tab=rooms")} disabled={activePg?.id === "all"}>
             Import CSV
           </Button>
-          <Button variant="outlined" color="secondary" startIcon={<ExportIcon />} onClick={() => router.push("/data-hub?tab=rooms")}>
+          <Button variant="outlined" color="secondary" startIcon={<ExportIcon />} onClick={() => router.push("/data-hub?tab=rooms")} disabled={activePg?.id === "all"}>
             Export CSV
           </Button>
-          <Button variant="contained" color="primary" startIcon={<AddIcon />} onClick={handleOpen}>
+          <Button variant="contained" color="primary" startIcon={<AddIcon />} onClick={handleOpen} disabled={activePg?.id === "all"}>
             Add Room
           </Button>
         </Box>
@@ -1106,7 +1107,7 @@ export default function RoomsPage() {
               <Grid container spacing={3}>
                 {floor.rooms.map((room: any) => (
                   <Grid size={{ xs: 12, sm: 6, md: 4 }} key={room.id}>
-                    {renderRoomCard({ ...room, floorNumber: floor.number })}
+                    {renderRoomCard({ ...room, floorNumber: floor.number, pgName: floor.pg?.name || "" })}
                   </Grid>
                 ))}
               </Grid>

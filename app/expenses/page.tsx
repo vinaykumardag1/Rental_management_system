@@ -26,8 +26,9 @@ import {
   Paper,
   Alert,
   Divider,
+  IconButton,
 } from "@mui/material";
-import { Add as AddIcon, ReceiptLong as ExpenseIcon, CloudUpload as ImportIcon, FileDownload as ExportIcon } from "@mui/icons-material";
+import { Add as AddIcon, ReceiptLong as ExpenseIcon, CloudUpload as ImportIcon, FileDownload as ExportIcon, Edit as EditIcon, Delete as DeleteIcon } from "@mui/icons-material";
 import { useAuthStore } from "@/lib/store";
 import api from "@/lib/api";
 
@@ -66,6 +67,82 @@ export default function ExpensesPage() {
   const [reference, setReference] = useState("");
   const [description, setDescription] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  // Edit Expense State
+  const [editOpen, setEditOpen] = useState(false);
+  const [editingExpense, setEditingExpense] = useState<any>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editAmount, setEditAmount] = useState("");
+  const [editCategory, setEditCategory] = useState("Groceries");
+  const [editDate, setEditDate] = useState(new Date().toISOString().substring(0, 10));
+  const [editReference, setEditReference] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [editSubmitting, setEditSubmitting] = useState(false);
+
+  const handleOpenEdit = (expense: any) => {
+    setEditingExpense(expense);
+    setEditTitle(expense.title);
+    setEditAmount(expense.amount.toString());
+    setEditCategory(expense.category);
+    setEditDate(new Date(expense.date).toISOString().substring(0, 10));
+    setEditReference(expense.reference || "");
+    setEditDescription(expense.description || "");
+    setEditOpen(true);
+  };
+
+  const handleCloseEdit = () => {
+    setEditOpen(false);
+    setEditingExpense(null);
+    setEditTitle("");
+    setEditAmount("");
+    setEditCategory("Groceries");
+    setEditDate(new Date().toISOString().substring(0, 10));
+    setEditReference("");
+    setEditDescription("");
+  };
+
+  const handleEditExpenseSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingExpense) return;
+    setEditSubmitting(true);
+    setError(null);
+    setSuccess(null);
+
+    try {
+      await api.put(`/pg/${editingExpense.pgId}/expenses/${editingExpense.id}`, {
+        title: editTitle,
+        amount: Number(editAmount),
+        category: editCategory,
+        date: editDate,
+        reference: editReference,
+        description: editDescription,
+      });
+      handleCloseEdit();
+      fetchExpenses();
+      setSuccess("Expense updated successfully.");
+    } catch (err: any) {
+      console.error(err);
+      setError(err.response?.data?.error || "Failed to update expense.");
+    } finally {
+      setEditSubmitting(false);
+    }
+  };
+
+  const handleDeleteExpense = async (expense: any) => {
+    if (!window.confirm(`Are you sure you want to delete expense "${expense.title}"?`)) {
+      return;
+    }
+    setError(null);
+    setSuccess(null);
+    try {
+      await api.delete(`/pg/${expense.pgId}/expenses/${expense.id}`);
+      setSuccess("Expense deleted successfully.");
+      fetchExpenses();
+    } catch (err: any) {
+      console.error(err);
+      setError(err.response?.data?.error || "Failed to delete expense.");
+    }
+  };
 
   const fetchExpenses = async () => {
     if (!activePg?.id) return;
@@ -150,13 +227,13 @@ export default function ExpensesPage() {
           Expense Management
         </Typography>
         <Box sx={{ display: "flex", gap: 1.5 }}>
-          <Button variant="outlined" color="primary" startIcon={<ImportIcon />} onClick={() => router.push("/data-hub?tab=expenses")}>
+          <Button variant="outlined" color="primary" startIcon={<ImportIcon />} onClick={() => router.push("/data-hub?tab=expenses")} disabled={activePg?.id === "all"}>
             Import CSV
           </Button>
-          <Button variant="outlined" color="secondary" startIcon={<ExportIcon />} onClick={() => router.push("/data-hub?tab=expenses")}>
+          <Button variant="outlined" color="secondary" startIcon={<ExportIcon />} onClick={() => router.push("/data-hub?tab=expenses")} disabled={activePg?.id === "all"}>
             Export CSV
           </Button>
-          <Button variant="contained" color="primary" startIcon={<AddIcon />} onClick={handleOpen}>
+          <Button variant="contained" color="primary" startIcon={<AddIcon />} onClick={handleOpen} disabled={activePg?.id === "all"}>
             Log Expense
           </Button>
         </Box>
@@ -229,20 +306,43 @@ export default function ExpensesPage() {
                   <TableHead>
                     <TableRow>
                       <TableCell>Title</TableCell>
+                      {activePg?.id === "all" && <TableCell>Property</TableCell>}
                       <TableCell>Category</TableCell>
                       <TableCell>Amount</TableCell>
                       <TableCell>Date</TableCell>
                       <TableCell>Reference</TableCell>
+                      <TableCell align="right">Actions</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
                     {expenses.map((exp) => (
                       <TableRow key={exp.id}>
                         <TableCell sx={{ fontWeight: 600 }}>{exp.title}</TableCell>
+                        {activePg?.id === "all" && <TableCell>{exp.pg?.name || "N/A"}</TableCell>}
                         <TableCell>{exp.category}</TableCell>
                         <TableCell sx={{ fontWeight: 700, color: "error.main" }}>₹{exp.amount}</TableCell>
                         <TableCell>{new Date(exp.date).toLocaleDateString()}</TableCell>
                         <TableCell>{exp.reference || "N/A"}</TableCell>
+                        <TableCell align="right">
+                          <Box sx={{ display: "flex", gap: 0.5, justifyContent: "flex-end" }}>
+                            <IconButton
+                              color="warning"
+                              size="small"
+                              onClick={() => handleOpenEdit(exp)}
+                              title="Edit Expense"
+                            >
+                              <EditIcon fontSize="small" />
+                            </IconButton>
+                            <IconButton
+                              color="error"
+                              size="small"
+                              onClick={() => handleDeleteExpense(exp)}
+                              title="Delete Expense"
+                            >
+                              <DeleteIcon fontSize="small" />
+                            </IconButton>
+                          </Box>
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -329,6 +429,86 @@ export default function ExpensesPage() {
             <Button onClick={handleClose}>Cancel</Button>
             <Button type="submit" variant="contained" disabled={submitting}>
               {submitting ? "Logging..." : "Record Outflow"}
+            </Button>
+          </DialogActions>
+        </form>
+      </Dialog>
+      {/* Edit Expense Dialog */}
+      <Dialog open={editOpen} onClose={handleCloseEdit} maxWidth="sm" fullWidth>
+        <DialogTitle sx={{ fontWeight: 700 }}>Edit PG Expense</DialogTitle>
+        <form onSubmit={handleEditExpenseSubmit}>
+          <DialogContent>
+            <Grid container spacing={2}>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  label="Title / Merchant Name"
+                  placeholder="e.g. Milk Supply Mother Dairy"
+                  fullWidth
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  required
+                />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  label="Amount (₹)"
+                  type="number"
+                  fullWidth
+                  value={editAmount}
+                  onChange={(e) => setEditAmount(e.target.value)}
+                  required
+                />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  select
+                  label="Category"
+                  fullWidth
+                  value={editCategory}
+                  onChange={(e) => setEditCategory(e.target.value)}
+                  required
+                >
+                  {categories.map((cat) => (
+                    <MenuItem key={cat} value={cat}>
+                      {cat}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  label="Date"
+                  type="date"
+                  fullWidth
+                  value={editDate}
+                  onChange={(e) => setEditDate(e.target.value)}
+                  required
+                />
+              </Grid>
+              <Grid size={{ xs: 12 }}>
+                <TextField
+                  label="Reference / Invoice ID (Optional)"
+                  fullWidth
+                  value={editReference}
+                  onChange={(e) => setEditReference(e.target.value)}
+                />
+              </Grid>
+              <Grid size={{ xs: 12 }}>
+                <TextField
+                  label="Description / Comments"
+                  fullWidth
+                  multiline
+                  rows={2}
+                  value={editDescription}
+                  onChange={(e) => setEditDescription(e.target.value)}
+                />
+              </Grid>
+            </Grid>
+          </DialogContent>
+          <DialogActions sx={{ p: 3 }}>
+            <Button onClick={handleCloseEdit}>Cancel</Button>
+            <Button type="submit" variant="contained" disabled={editSubmitting}>
+              {editSubmitting ? "Saving..." : "Save Changes"}
             </Button>
           </DialogActions>
         </form>

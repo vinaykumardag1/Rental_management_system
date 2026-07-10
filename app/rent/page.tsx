@@ -31,9 +31,12 @@ import {
   Payment as PaymentIcon,
   QrCode2 as QrIcon,
   NotificationsActive as AlertIcon,
+  Edit as EditIcon,
+  Delete as DeleteIcon,
 } from "@mui/icons-material";
 import { useAuthStore } from "@/lib/store";
 import api from "@/lib/api";
+import { IconButton } from "@mui/material";
 
 export default function RentPage() {
   const { activePg, user } = useAuthStore();
@@ -60,6 +63,97 @@ export default function RentPage() {
   const [qrOpen, setQrOpen] = useState(false);
   const [qrCodeUrl, setQrCodeUrl] = useState<string | null>(null);
   const [remindLoading, setRemindLoading] = useState<string | null>(null);
+
+  // Rent Editing State
+  const [editOpen, setEditOpen] = useState(false);
+  const [editingRent, setEditingRent] = useState<any>(null);
+  const [editForm, setEditForm] = useState({
+    rentAmount: "",
+    foodAmount: "",
+    electricityAmount: "",
+    waterAmount: "",
+    laundryAmount: "",
+    maintenanceAmount: "",
+    parkingAmount: "",
+    lateFee: "",
+    prevBalance: "",
+    status: "UNPAID",
+    dueDate: "",
+  });
+  const [editSubmitting, setEditSubmitting] = useState(false);
+
+  const handleOpenEditRent = (rent: any) => {
+    setEditingRent(rent);
+    setEditForm({
+      rentAmount: rent.rentAmount.toString(),
+      foodAmount: rent.foodAmount.toString(),
+      electricityAmount: rent.electricityAmount.toString(),
+      waterAmount: rent.waterAmount.toString(),
+      laundryAmount: rent.laundryAmount.toString(),
+      maintenanceAmount: rent.maintenanceAmount.toString(),
+      parkingAmount: rent.parkingAmount.toString(),
+      lateFee: rent.lateFee.toString(),
+      prevBalance: rent.prevBalance.toString(),
+      status: rent.status,
+      dueDate: new Date(rent.dueDate).toISOString().substring(0, 10),
+    });
+    setEditOpen(true);
+  };
+
+  const handleCloseEdit = () => {
+    setEditOpen(false);
+    setEditingRent(null);
+  };
+
+  const handleEditRentSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingRent) return;
+    setEditSubmitting(true);
+    setError(null);
+    setSuccess(null);
+
+    const payload = {
+      rentAmount: Number(editForm.rentAmount),
+      foodAmount: Number(editForm.foodAmount),
+      electricityAmount: Number(editForm.electricityAmount),
+      waterAmount: Number(editForm.waterAmount),
+      laundryAmount: Number(editForm.laundryAmount),
+      maintenanceAmount: Number(editForm.maintenanceAmount),
+      parkingAmount: Number(editForm.parkingAmount),
+      lateFee: Number(editForm.lateFee),
+      prevBalance: Number(editForm.prevBalance),
+      status: editForm.status as "PAID" | "UNPAID" | "PARTIAL",
+      dueDate: editForm.dueDate,
+    };
+
+    try {
+      await api.put(`/pg/${editingRent.pgId}/rent/${editingRent.id}`, payload);
+      setSuccess("Rent details updated successfully.");
+      handleCloseEdit();
+      fetchRents();
+    } catch (err: any) {
+      console.error(err);
+      setError(err.response?.data?.error || "Failed to update rent details.");
+    } finally {
+      setEditSubmitting(false);
+    }
+  };
+
+  const handleDeleteRent = async (rent: any) => {
+    if (!window.confirm(`Are you sure you want to delete the rent record for "${rent.tenant?.name}"?`)) {
+      return;
+    }
+    setError(null);
+    setSuccess(null);
+    try {
+      await api.delete(`/pg/${rent.pgId}/rent/${rent.id}`);
+      setSuccess("Rent record deleted successfully.");
+      fetchRents();
+    } catch (err: any) {
+      console.error(err);
+      setError(err.response?.data?.error || "Failed to delete rent record.");
+    }
+  };
 
   const fetchRents = async () => {
     if (!activePg?.id) return;
@@ -205,7 +299,7 @@ export default function RentPage() {
           Rent Ledger
         </Typography>
         {isManagement && (
-          <Button variant="contained" color="primary" startIcon={<GenerateIcon />} onClick={handleOpenGen}>
+          <Button variant="contained" color="primary" startIcon={<GenerateIcon />} onClick={handleOpenGen} disabled={activePg?.id === "all"}>
             Generate Monthly Rent
           </Button>
         )}
@@ -237,6 +331,7 @@ export default function RentPage() {
             <TableHead>
               <TableRow>
                 <TableCell>Tenant</TableCell>
+                {activePg?.id === "all" && <TableCell>Property</TableCell>}
                 <TableCell>Room/Bed</TableCell>
                 <TableCell>Bill Month</TableCell>
                 <TableCell>Total Bill</TableCell>
@@ -251,6 +346,7 @@ export default function RentPage() {
                 return (
                   <TableRow key={rent.id}>
                     <TableCell sx={{ fontWeight: 600 }}>{rent.tenant?.name}</TableCell>
+                    {activePg?.id === "all" && <TableCell>{rent.pg?.name || "N/A"}</TableCell>}
                     <TableCell>
                       {rent.bed ? `${rent.bed.room.number} - ${rent.bed.number}` : "N/A"}
                     </TableCell>
@@ -268,45 +364,67 @@ export default function RentPage() {
                     </TableCell>
                     <TableCell>{new Date(rent.dueDate).toLocaleDateString()}</TableCell>
                     <TableCell align="right">
-                      {!isPaid && (
-                        <Box sx={{ display: "inline-flex", gap: 1 }}>
-                          <Button
-                            variant="outlined"
-                            color="primary"
-                            size="small"
-                            startIcon={<QrIcon />}
-                            onClick={() => handleOpenQr(rent)}
-                          >
-                            Scan QR
-                          </Button>
-                          {isManagement && (
-                            <>
-                              <Button
-                                variant="contained"
-                                color="success"
-                                size="small"
-                                startIcon={<PaymentIcon />}
-                                onClick={() => handleOpenPay(rent)}
-                              >
-                                Collect Cash
-                              </Button>
-                              <Button
-                                variant="contained"
-                                color="info"
-                                size="small"
-                                startIcon={<AlertIcon />}
-                                onClick={() => handleSendReminder(rent)}
-                                disabled={remindLoading === rent.id}
-                              >
-                                {remindLoading === rent.id ? "Sending..." : "Remind"}
-                              </Button>
-                            </>
-                          )}
-                        </Box>
-                      )}
-                      {isPaid && (
-                        <Chip label="Invoice Ready" color="success" size="small" variant="outlined" />
-                      )}
+                      <Box sx={{ display: "inline-flex", gap: 1, alignItems: "center" }}>
+                        {!isPaid && (
+                          <>
+                            <Button
+                              variant="outlined"
+                              color="primary"
+                              size="small"
+                              startIcon={<QrIcon />}
+                              onClick={() => handleOpenQr(rent)}
+                            >
+                              Scan QR
+                            </Button>
+                            {isManagement && (
+                              <>
+                                <Button
+                                  variant="contained"
+                                  color="success"
+                                  size="small"
+                                  startIcon={<PaymentIcon />}
+                                  onClick={() => handleOpenPay(rent)}
+                                >
+                                  Collect Cash
+                                </Button>
+                                <Button
+                                  variant="contained"
+                                  color="info"
+                                  size="small"
+                                  startIcon={<AlertIcon />}
+                                  onClick={() => handleSendReminder(rent)}
+                                  disabled={remindLoading === rent.id}
+                                >
+                                  {remindLoading === rent.id ? "Sending..." : "Remind"}
+                                </Button>
+                              </>
+                            )}
+                          </>
+                        )}
+                        {isPaid && (
+                          <Chip label="Invoice Ready" color="success" size="small" variant="outlined" />
+                        )}
+                        {isManagement && (
+                          <>
+                            <IconButton
+                              color="warning"
+                              size="small"
+                              onClick={() => handleOpenEditRent(rent)}
+                              title="Edit Bill Details"
+                            >
+                              <EditIcon fontSize="small" />
+                            </IconButton>
+                            <IconButton
+                              color="error"
+                              size="small"
+                              onClick={() => handleDeleteRent(rent)}
+                              title="Delete Bill"
+                            >
+                              <DeleteIcon fontSize="small" />
+                            </IconButton>
+                          </>
+                        )}
+                      </Box>
                     </TableCell>
                   </TableRow>
                 );
@@ -451,6 +569,138 @@ export default function RentPage() {
             Done
           </Button>
         </DialogActions>
+      </Dialog>
+
+      {/* Edit Rent Dialog */}
+      <Dialog open={editOpen} onClose={handleCloseEdit} maxWidth="sm" fullWidth>
+        <DialogTitle sx={{ fontWeight: 700 }}>Edit Rent Ledger Details</DialogTitle>
+        <form onSubmit={handleEditRentSubmit}>
+          <DialogContent dividers>
+            <Grid container spacing={2}>
+              <Grid size={{ xs: 6 }}>
+                <TextField
+                  label="Rent Amount (₹)"
+                  type="number"
+                  fullWidth
+                  value={editForm.rentAmount}
+                  onChange={(e) => setEditForm({ ...editForm, rentAmount: e.target.value })}
+                  required
+                />
+              </Grid>
+              <Grid size={{ xs: 6 }}>
+                <TextField
+                  label="Food Charges (₹)"
+                  type="number"
+                  fullWidth
+                  value={editForm.foodAmount}
+                  onChange={(e) => setEditForm({ ...editForm, foodAmount: e.target.value })}
+                  required
+                />
+              </Grid>
+              <Grid size={{ xs: 6 }}>
+                <TextField
+                  label="Electricity Bill (₹)"
+                  type="number"
+                  fullWidth
+                  value={editForm.electricityAmount}
+                  onChange={(e) => setEditForm({ ...editForm, electricityAmount: e.target.value })}
+                  required
+                />
+              </Grid>
+              <Grid size={{ xs: 6 }}>
+                <TextField
+                  label="Water Bill (₹)"
+                  type="number"
+                  fullWidth
+                  value={editForm.waterAmount}
+                  onChange={(e) => setEditForm({ ...editForm, waterAmount: e.target.value })}
+                  required
+                />
+              </Grid>
+              <Grid size={{ xs: 6 }}>
+                <TextField
+                  label="Maintenance (₹)"
+                  type="number"
+                  fullWidth
+                  value={editForm.maintenanceAmount}
+                  onChange={(e) => setEditForm({ ...editForm, maintenanceAmount: e.target.value })}
+                  required
+                />
+              </Grid>
+              <Grid size={{ xs: 6 }}>
+                <TextField
+                  label="Laundry (₹)"
+                  type="number"
+                  fullWidth
+                  value={editForm.laundryAmount}
+                  onChange={(e) => setEditForm({ ...editForm, laundryAmount: e.target.value })}
+                  required
+                />
+              </Grid>
+              <Grid size={{ xs: 6 }}>
+                <TextField
+                  label="Parking (₹)"
+                  type="number"
+                  fullWidth
+                  value={editForm.parkingAmount}
+                  onChange={(e) => setEditForm({ ...editForm, parkingAmount: e.target.value })}
+                  required
+                />
+              </Grid>
+              <Grid size={{ xs: 6 }}>
+                <TextField
+                  label="Late Fee (₹)"
+                  type="number"
+                  fullWidth
+                  value={editForm.lateFee}
+                  onChange={(e) => setEditForm({ ...editForm, lateFee: e.target.value })}
+                  required
+                />
+              </Grid>
+              <Grid size={{ xs: 6 }}>
+                <TextField
+                  label="Previous Balance (₹)"
+                  type="number"
+                  fullWidth
+                  value={editForm.prevBalance}
+                  onChange={(e) => setEditForm({ ...editForm, prevBalance: e.target.value })}
+                  required
+                />
+              </Grid>
+              <Grid size={{ xs: 6 }}>
+                <TextField
+                  label="Due Date"
+                  type="date"
+                  fullWidth
+                  slotProps={{ inputLabel: { shrink: true } }}
+                  value={editForm.dueDate}
+                  onChange={(e) => setEditForm({ ...editForm, dueDate: e.target.value })}
+                  required
+                />
+              </Grid>
+              <Grid size={{ xs: 12 }}>
+                <TextField
+                  select
+                  label="Status"
+                  fullWidth
+                  value={editForm.status}
+                  onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
+                  required
+                >
+                  <MenuItem value="PAID">PAID</MenuItem>
+                  <MenuItem value="PARTIAL">PARTIAL</MenuItem>
+                  <MenuItem value="UNPAID">UNPAID</MenuItem>
+                </TextField>
+              </Grid>
+            </Grid>
+          </DialogContent>
+          <DialogActions sx={{ p: 3 }}>
+            <Button onClick={handleCloseEdit}>Cancel</Button>
+            <Button type="submit" variant="contained" disabled={editSubmitting}>
+              {editSubmitting ? "Saving..." : "Save Changes"}
+            </Button>
+          </DialogActions>
+        </form>
       </Dialog>
     </DashboardLayout>
   );

@@ -24,8 +24,20 @@ export async function GET(
       return NextResponse.json({ error: "Forbidden: Management access required" }, { status: 403 });
     }
 
+    if (pgId === "all" && role !== "SUPER_ADMIN") {
+      return NextResponse.json({ error: "Forbidden: Access denied" }, { status: 403 });
+    }
+
     const expenses = await prisma.expense.findMany({
-      where: { pgId },
+      where: pgId === "all" ? {} : { pgId },
+      include: {
+        pg: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+      },
       orderBy: { date: "desc" },
     });
 
@@ -45,8 +57,12 @@ export async function POST(
     const userId = request.headers.get("x-user-id");
     const role = request.headers.get("x-user-role");
 
-    if (!userId || (role !== "PG_OWNER" && role !== "MANAGER")) {
+    if (!userId || (role !== "PG_OWNER" && role !== "MANAGER" && role !== "SUPER_ADMIN")) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
+    if (pgId === "all") {
+      return NextResponse.json({ error: "Cannot create expense in system-wide view. Please select a specific property." }, { status: 400 });
     }
 
     const body = await request.json();
