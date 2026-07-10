@@ -42,6 +42,8 @@ import {
   Dashboard as DashboardIcon,
   Hotel as HotelIcon,
   FilterList as FilterIcon,
+  Edit as EditIcon,
+  Delete as DeleteIcon,
 } from "@mui/icons-material";
 import { useAuthStore } from "@/lib/store";
 import api from "@/lib/api";
@@ -63,6 +65,24 @@ export default function RoomsPage() {
   const [maintenanceAmount, setMaintenanceAmount] = useState("");
   const [bedCount, setBedCount] = useState(2);
   const [submitting, setSubmitting] = useState(false);
+
+  // Edit Room State
+  const [editOpen, setEditOpen] = useState(false);
+  const [editingRoomId, setEditingRoomId] = useState<string | null>(null);
+  const [editFloorNumber, setEditFloorNumber] = useState(1);
+  const [editRoomNumber, setEditRoomNumber] = useState("");
+  const [editType, setEditType] = useState("Double Sharing");
+  const [editRentAmount, setEditRentAmount] = useState("");
+  const [editDepositAmount, setEditDepositAmount] = useState("");
+  const [editMaintenanceAmount, setEditMaintenanceAmount] = useState("");
+  const [editBedCount, setEditBedCount] = useState(2);
+  const [editBeds, setEditBeds] = useState<any[]>([]);
+  const [updating, setUpdating] = useState(false);
+
+  // Delete Room State
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deletingRoom, setDeletingRoom] = useState<any>(null);
+  const [deleting, setDeleting] = useState(false);
 
   // Room Invite Dialog State
   const [roomInviteOpen, setRoomInviteOpen] = useState(false);
@@ -103,6 +123,117 @@ export default function RoomsPage() {
     setDepositAmount("");
     setMaintenanceAmount("");
     setBedCount(2);
+  };
+
+  const handleEditClick = (room: any) => {
+    setEditingRoomId(room.id);
+    setEditFloorNumber(room.floorNumber || 1);
+    setEditRoomNumber(room.number);
+    setEditType(room.type);
+    setEditRentAmount(room.rentAmount.toString());
+    setEditDepositAmount(room.depositAmount?.toString() || "");
+    setEditMaintenanceAmount(room.maintenanceAmount?.toString() || "");
+    setEditBedCount(room.beds?.length || 0);
+    setEditBeds(room.beds ? room.beds.map((b: any) => ({ ...b })) : []);
+    setEditOpen(true);
+  };
+
+  const handleEditBedCountChange = (newCount: number) => {
+    setEditBedCount(newCount);
+    if (newCount > editBeds.length) {
+      const diff = newCount - editBeds.length;
+      const updatedBeds = [...editBeds];
+      const existingSuffixes = new Set(updatedBeds.map(b => b.number.replace(`${editRoomNumber}-`, "")));
+      let charCode = 65;
+      for (let i = 0; i < diff; i++) {
+        let suffix = "";
+        while (suffix === "") {
+          const letter = String.fromCharCode(charCode);
+          const candidate = `${editRoomNumber}-${letter}`;
+          if (!existingSuffixes.has(letter) && !updatedBeds.some(b => b.number === candidate)) {
+            suffix = letter;
+          }
+          charCode++;
+        }
+        updatedBeds.push({
+          id: `temp-${Date.now()}-${i}`,
+          number: `${editRoomNumber}-${suffix}`,
+          status: "VACANT",
+          isTemp: true,
+        });
+      }
+      setEditBeds(updatedBeds);
+    } else if (newCount < editBeds.length) {
+      const toRemove = editBeds.length - newCount;
+      const updatedBeds = [...editBeds];
+      let removed = 0;
+      for (let i = updatedBeds.length - 1; i >= 0; i--) {
+        if (removed >= toRemove) break;
+        const bed = updatedBeds[i];
+        const isOccupied = bed.status === "OCCUPIED" || bed.tenant;
+        if (!isOccupied) {
+          updatedBeds.splice(i, 1);
+          removed++;
+        }
+      }
+      setEditBeds(updatedBeds);
+      setEditBedCount(updatedBeds.length);
+    }
+  };
+
+  const handleUpdateRoom = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activePg?.id || !editingRoomId) return;
+    setUpdating(true);
+    setError(null);
+
+    try {
+      await api.put(`/pg/${activePg.id}/rooms/${editingRoomId}`, {
+        floorNumber: Number(editFloorNumber),
+        roomNumber: editRoomNumber,
+        type: editType,
+        rentAmount: Number(editRentAmount),
+        depositAmount: Number(editDepositAmount || 0),
+        maintenanceAmount: Number(editMaintenanceAmount || 0),
+        bedCount: Number(editBedCount),
+        beds: editBeds.map(b => ({
+          id: b.id,
+          number: b.number,
+          status: b.status
+        })),
+      });
+      setEditOpen(false);
+      fetchRooms();
+    } catch (err: any) {
+      console.error(err);
+      setError(err.response?.data?.error || "Failed to update room.");
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const handleDeleteClick = (room: any) => {
+    setDeletingRoom(room);
+    setDeleteOpen(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!activePg?.id || !deletingRoom) return;
+    setDeleting(true);
+    setError(null);
+
+    try {
+      await api.delete(`/pg/${activePg.id}/rooms/${deletingRoom.id}`);
+      setDeleteOpen(false);
+      setDeletingRoom(null);
+      fetchRooms();
+    } catch (err: any) {
+      console.error(err);
+      setError(err.response?.data?.error || "Failed to delete room.");
+      setDeleteOpen(false);
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const handleRoomInvite = async (room: any) => {
@@ -383,6 +514,26 @@ export default function RoomsPage() {
                     sx={{ ml: 0.5, p: 0.25 }}
                   >
                     <QrCodeIcon sx={{ fontSize: 16 }} />
+                  </IconButton>
+                </Tooltip>
+                <Tooltip title="Edit Room">
+                  <IconButton
+                    size="small"
+                    color="warning"
+                    onClick={() => handleEditClick(room)}
+                    sx={{ ml: 0.25, p: 0.25 }}
+                  >
+                    <EditIcon sx={{ fontSize: 16 }} />
+                  </IconButton>
+                </Tooltip>
+                <Tooltip title="Delete Room">
+                  <IconButton
+                    size="small"
+                    color="error"
+                    onClick={() => handleDeleteClick(room)}
+                    sx={{ ml: 0.25, p: 0.25 }}
+                  >
+                    <DeleteIcon sx={{ fontSize: 16 }} />
                   </IconButton>
                 </Tooltip>
               </Box>
@@ -1080,6 +1231,188 @@ export default function RoomsPage() {
           pgName={activePg?.name}
         />
       )}
+
+      {/* Edit Room Dialog */}
+      <Dialog open={editOpen} onClose={() => setEditOpen(false)} maxWidth="sm" fullWidth>
+        <DialogTitle sx={{ fontWeight: 700 }}>Edit Room Details</DialogTitle>
+        <form onSubmit={handleUpdateRoom}>
+          <DialogContent>
+            <Grid container spacing={2}>
+              <Grid size={{ xs: 6 }}>
+                <TextField
+                  label="Floor Number"
+                  type="number"
+                  fullWidth
+                  value={editFloorNumber}
+                  onChange={(e) => setEditFloorNumber(Number(e.target.value))}
+                  required
+                />
+              </Grid>
+              <Grid size={{ xs: 6 }}>
+                <TextField
+                  label="Room Number"
+                  placeholder="e.g. 101"
+                  fullWidth
+                  value={editRoomNumber}
+                  onChange={(e) => setEditRoomNumber(e.target.value)}
+                  required
+                />
+              </Grid>
+              <Grid size={{ xs: 6 }}>
+                <TextField
+                  select
+                  label="Sharing Type"
+                  fullWidth
+                  value={editType}
+                  onChange={(e) => setEditType(e.target.value)}
+                  required
+                >
+                  <MenuItem value="Single Sharing">Single Sharing</MenuItem>
+                  <MenuItem value="Double Sharing">Double Sharing</MenuItem>
+                  <MenuItem value="Triple Sharing">Triple Sharing</MenuItem>
+                  <MenuItem value="Four Sharing">Four Sharing</MenuItem>
+                </TextField>
+              </Grid>
+              <Grid size={{ xs: 6 }}>
+                <TextField
+                  label="Bed Count"
+                  type="number"
+                  fullWidth
+                  value={editBedCount}
+                  onChange={(e) => handleEditBedCountChange(Number(e.target.value))}
+                  slotProps={{ htmlInput: { min: 1, max: 10 } }}
+                  required
+                  helperText="Increasing adds vacant beds. Decreasing removes vacant beds."
+                />
+              </Grid>
+              <Grid size={{ xs: 12 }}>
+                <TextField
+                  label="Monthly Rent (₹)"
+                  type="number"
+                  fullWidth
+                  value={editRentAmount}
+                  onChange={(e) => setEditRentAmount(e.target.value)}
+                  required
+                />
+              </Grid>
+              <Grid size={{ xs: 6 }}>
+                <TextField
+                  label="Security Deposit (₹)"
+                  type="number"
+                  fullWidth
+                  value={editDepositAmount}
+                  onChange={(e) => setEditDepositAmount(e.target.value)}
+                />
+              </Grid>
+              <Grid size={{ xs: 6 }}>
+                <TextField
+                  label="Maintenance Rate (₹)"
+                  type="number"
+                  fullWidth
+                  value={editMaintenanceAmount}
+                  onChange={(e) => setEditMaintenanceAmount(e.target.value)}
+                />
+              </Grid>
+
+              {/* Beds list management */}
+              {editBeds.length > 0 && (
+                <Grid size={{ xs: 12 }}>
+                  <Divider sx={{ my: 2 }} />
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
+                    Beds Configuration ({editBeds.length})
+                  </Typography>
+                  <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+                    {editBeds.map((bed, index) => {
+                      const isOccupied = bed.status === "OCCUPIED" || bed.tenant;
+                      return (
+                        <Box
+                          key={bed.id}
+                          sx={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 2,
+                            p: 1.5,
+                            borderRadius: 2,
+                            bgcolor: "action.hover",
+                          }}
+                        >
+                          <TextField
+                            size="small"
+                            label={`Bed ${index + 1} Name`}
+                            value={bed.number}
+                            onChange={(e) => {
+                              const updatedBeds = [...editBeds];
+                              updatedBeds[index].number = e.target.value;
+                              setEditBeds(updatedBeds);
+                            }}
+                            required
+                            sx={{ flexGrow: 1 }}
+                          />
+                          <TextField
+                            select
+                            size="small"
+                            label="Status"
+                            value={bed.status}
+                            disabled={isOccupied}
+                            onChange={(e) => {
+                              const updatedBeds = [...editBeds];
+                              updatedBeds[index].status = e.target.value;
+                              setEditBeds(updatedBeds);
+                            }}
+                            sx={{ width: 150 }}
+                            helperText={isOccupied ? "Occupied by Tenant" : ""}
+                          >
+                            <MenuItem value="VACANT">Vacant</MenuItem>
+                            <MenuItem value="OCCUPIED" disabled>Occupied</MenuItem>
+                            <MenuItem value="RESERVED">Reserved</MenuItem>
+                            <MenuItem value="MAINTENANCE">Maintenance</MenuItem>
+                            <MenuItem value="CLEANING">Cleaning</MenuItem>
+                          </TextField>
+                        </Box>
+                      );
+                    })}
+                  </Box>
+                </Grid>
+              )}
+            </Grid>
+          </DialogContent>
+          <DialogActions sx={{ p: 3 }}>
+            <Button onClick={() => setEditOpen(false)}>Cancel</Button>
+            <Button type="submit" variant="contained" disabled={updating}>
+              {updating ? "Saving..." : "Save Changes"}
+            </Button>
+          </DialogActions>
+        </form>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={deleteOpen} onClose={() => setDeleteOpen(false)}>
+        <DialogTitle sx={{ fontWeight: 700 }}>Delete Room</DialogTitle>
+        <DialogContent>
+          <Typography variant="body1">
+            Are you sure you want to delete <strong>Room {deletingRoom?.number}</strong>?
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+            This action is permanent and cannot be undone. All beds and configurations associated with this room will be deleted.
+          </Typography>
+          {deletingRoom?.beds?.some((b: any) => b.status === "OCCUPIED" || b.tenant) && (
+            <Alert severity="error" sx={{ mt: 2, borderRadius: 2 }}>
+              Warning: This room has active/occupied beds. You must checkout all tenants before deleting.
+            </Alert>
+          )}
+        </DialogContent>
+        <DialogActions sx={{ p: 3 }}>
+          <Button onClick={() => setDeleteOpen(false)}>Cancel</Button>
+          <Button
+            onClick={handleConfirmDelete}
+            color="error"
+            variant="contained"
+            disabled={deleting || deletingRoom?.beds?.some((b: any) => b.status === "OCCUPIED" || b.tenant)}
+          >
+            {deleting ? "Deleting..." : "Delete Room"}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </DashboardLayout>
   );
 }
