@@ -1,0 +1,108 @@
+import React from "react";
+import { Grid, Box, Typography, Paper, List, ListItem, Avatar, ListItemText, Chip, Divider } from "@mui/material";
+import {
+  Business as PropertyIcon,
+  People as PeopleIcon,
+  Bed as BedIcon,
+  MonetizationOn as IncomeIcon,
+  LocalAtm as ExpenseIcon,
+  AdminPanelSettings as AdminIcon,
+  SupervisorAccount as OwnerIcon,
+  Engineering as StaffIcon,
+  DirectionsRun as VisitorIcon,
+  ReportProblem as ComplaintIcon,
+} from "@mui/icons-material";
+import KPIBlock from "./KPIBlock";
+import RevenueChart from "./RevenueChart";
+import PropertyDirectory from "./PropertyDirectory";
+
+interface SuperAdminOverviewProps {
+  adminStats: any;
+  onOpenCreate: () => void;
+  onOpenEdit: (pg: any) => void;
+  onDeleteAccount: (pg: any) => void;
+}
+
+export default function SuperAdminOverview({ adminStats, onOpenCreate, onOpenEdit, onDeleteAccount }: SuperAdminOverviewProps) {
+  const summary = adminStats?.summary || {};
+  const chartData = adminStats?.chartData || [];
+  const pgsList = adminStats?.pgsList || [];
+  const userBreakdown = summary?.userBreakdown || {};
+
+  return (
+    <>
+      <Box sx={{ mb: 4 }}>
+        <Typography variant="h4" sx={{ fontWeight: 700, mb: 1 }}>
+          Executive System Overview
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          Master administrative statistics and property details across the entire system.
+        </Typography>
+      </Box>
+
+      <Grid container spacing={3} sx={{ mb: 4 }}>
+        <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2 }}>
+          <KPIBlock title="Properties (PGs)" value={summary.totalPGs || 0} caption="Registered properties" icon={<PropertyIcon />} iconBg="primary.light" />
+        </Grid>
+        <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2 }}>
+          <KPIBlock title="Active Tenants" value={summary.activeTenants || 0} caption="Residents checked in" icon={<PeopleIcon />} iconBg="success.light" />
+        </Grid>
+        <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2.4 }}>
+          <KPIBlock title="System Occupancy" value={`${summary.occupiedBeds || 0} / ${summary.totalBeds || 0}`} caption={`${summary.occupancyRate || 0}% Occupancy rate`} icon={<BedIcon />} iconBg="info.light" />
+        </Grid>
+        <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2.8 }}>
+          <KPIBlock title="Monthly Revenue" value={`₹${(summary.rent?.collected || 0).toLocaleString()}`} caption={`Invoiced: ₹${(summary.rent?.totalInvoiced || 0).toLocaleString()}`} icon={<IncomeIcon />} iconBg="success.light" valueColor="success.main" />
+        </Grid>
+        <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2.8 }}>
+          <KPIBlock title="System Expenses" value={`₹${(summary.expenses?.monthly || 0).toLocaleString()}`} caption="Operational outflow" icon={<ExpenseIcon />} iconBg="warning.light" valueColor="error.main" />
+        </Grid>
+      </Grid>
+
+      <Grid container spacing={3} sx={{ mb: 4 }}>
+        <Grid size={{ xs: 12, md: 8 }}>
+          <RevenueChart title="Global Revenue vs Expenses (Last 6 Months)" data={chartData} />
+        </Grid>
+
+        <Grid size={{ xs: 12, md: 4 }}>
+          <Paper sx={{ p: 3, height: "100%", borderRadius: 3 }}>
+            <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>System Metrics & Roles</Typography>
+            <Divider sx={{ mb: 2 }} />
+            <List sx={{ mt: 1 }}>
+              <ListItem sx={{ px: 0, py: 1.5 }}>
+                <Avatar sx={{ bgcolor: "primary.main", mr: 2 }}><AdminIcon /></Avatar>
+                <ListItemText primary="Super Admins" secondary="Platform administration" />
+                <Chip label={userBreakdown.SUPER_ADMIN || 0} size="small" color="primary" variant="outlined" />
+              </ListItem>
+              <Divider component="li" />
+              <ListItem sx={{ px: 0, py: 1.5 }}>
+                <Avatar sx={{ bgcolor: "success.main", mr: 2 }}><OwnerIcon /></Avatar>
+                <ListItemText primary="PG Owners" secondary="Landlords & hosts" />
+                <Chip label={userBreakdown.PG_OWNER || 0} size="small" color="success" variant="outlined" />
+              </ListItem>
+              <Divider component="li" />
+              <ListItem sx={{ px: 0, py: 1.5 }}>
+                <Avatar sx={{ bgcolor: "info.main", mr: 2 }}><StaffIcon /></Avatar>
+                <ListItemText primary="Managers & Staff" secondary="Operational handlers" />
+                <Chip label={(userBreakdown.MANAGER || 0) + (userBreakdown.STAFF || 0)} size="small" color="info" variant="outlined" />
+              </ListItem>
+              <Divider component="li" />
+              <ListItem sx={{ px: 0, py: 1.5 }}>
+                <Avatar sx={{ bgcolor: "secondary.main", mr: 2 }}><VisitorIcon /></Avatar>
+                <ListItemText primary="Tenants" secondary="System active residents" />
+                <Chip label={userBreakdown.TENANT || 0} size="small" color="secondary" variant="outlined" />
+              </ListItem>
+              <Divider component="li" />
+              <ListItem sx={{ px: 0, py: 1.5 }}>
+                <Avatar sx={{ bgcolor: "error.main", mr: 2 }}><ComplaintIcon /></Avatar>
+                <ListItemText primary="Active Complaints" secondary="Open system-wide support issues" />
+                <Chip label={summary.complaints?.active || 0} size="small" color="error" />
+              </ListItem>
+            </List>
+          </Paper>
+        </Grid>
+      </Grid>
+
+      <PropertyDirectory pgsList={pgsList} onCreateClick={onOpenCreate} onEditClick={onOpenEdit} onDeleteClick={onDeleteAccount} />
+    </>
+  );
+}

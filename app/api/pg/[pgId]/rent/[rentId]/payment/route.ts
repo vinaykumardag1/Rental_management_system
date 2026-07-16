@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { z } from "zod";
+import { addWhatsAppJob } from "@/lib/whatsappQueue";
+import { buildPaymentConfirmationComponents } from "@/lib/whatsapp";
 
 const paymentSchema = z.object({
   amount: z.number().positive("Amount must be positive"),
@@ -59,7 +61,7 @@ export async function POST(
     // Fetch the rent sheet details
     const rent = await prisma.rent.findUnique({
       where: { id: rentId },
-      include: { tenant: true },
+      include: { tenant: true, pg: true },
     });
 
     if (!rent || rent.pgId !== pgId) {
@@ -125,11 +127,77 @@ export async function POST(
       });
     }
 
+    // Dispatch payment confirmation and PDF receipts if WhatsApp is active
+    const whatsappConfig = await prisma.whatsAppConfig.findUnique({
+      where: { pgId },
+    });
+
+    let waQueued = false;
+    if (whatsappConfig && whatsappConfig.isActive && rent.tenant) {
+      try {
+        const monthNames = [
+          "January", "February", "March", "April", "May", "June",
+          "July", "August", "September", "October", "November", "December"
+        ];
+        const monthName = monthNames[rent.month - 1] || `${rent.month}`;
+
+        // 1. Payment confirmation template message
+        const components = buildPaymentConfirmationComponents(
+          rent.tenant.name,
+          `₹${Number(amount).toLocaleString()}`,
+          method,
+          monthName,
+          rent.year,
+          receiptNum,
+          rent.pg.name
+        );
+
+        await addWhatsAppJob({
+          pgId,
+          tenantId: rent.tenantId,
+          toPhone: rent.tenant.phone,
+          messageType: "TEMPLATE",
+          payload: {
+            templateName: "payment_confirmation",
+            languageCode: "en",
+            components,
+          },
+        });
+
+        // 2. Receipt document PDF sending
+        const receiptUrl = invoice?.url || `/receipts/${receiptNum}.pdf`;
+        await addWhatsAppJob({
+          pgId,
+          tenantId: rent.tenantId,
+          toPhone: rent.tenant.phone,
+          messageType: "RECEIPT",
+          payload: {
+            documentUrl: receiptUrl,
+            filename: `Receipt_${receiptNum}.pdf`,
+          },
+        });
+
+        waQueued = true;
+      } catch (waError) {
+        console.error("Failed to queue WhatsApp payment notifications:", waError);
+      }
+    }
+
+    // Log Activity
+    await prisma.activityLog.create({
+      data: {
+        userId,
+        action: "RECORD_PAYMENT",
+        details: `Recorded payment of ₹${amount} via ${method} for tenant ${rent.tenant.name} (${rent.tenant.email}). Receipt: ${receiptNum}. WhatsApp Queued: ${waQueued}.`,
+      },
+    });
+
     return NextResponse.json({
       message: "Payment recorded successfully",
       payment,
       rentStatus: newStatus,
       invoice,
+      whatsAppQueued: waQueued,
     });
   } catch (error: any) {
     console.error("Record payment error:", error);

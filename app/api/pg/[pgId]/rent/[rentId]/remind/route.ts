@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { sendMail } from "@/lib/mail";
+import { addWhatsAppJob } from "@/lib/whatsappQueue";
+import { buildRentReminderComponents } from "@/lib/whatsapp";
 
 export async function POST(
   request: Request,
@@ -190,37 +192,110 @@ export async function POST(
       </div>
     `;
 
-    // Dispatch email
-    const emailResult = await sendMail({
-      to: tenant.email,
-      subject: `Rent Reminder for ${monthName} ${rent.year} - Room ${rent.bed?.room?.number || "N/A"}`,
-      html: emailHtml,
-      smtpConfig,
+    // Read reminder type from body (email, whatsapp, both)
+    let reminderType = "email";
+    try {
+      const body = await request.clone().json();
+      if (body && body.type) {
+        reminderType = body.type;
+      }
+    } catch (e) {
+      // Body may be empty
+    }
+
+    const whatsappConfig = await prisma.whatsAppConfig.findUnique({
+      where: { pgId },
     });
 
-    if (!emailResult.success) {
+    if ((reminderType === "whatsapp" || reminderType === "both") && (!whatsappConfig || !whatsappConfig.isActive)) {
+      if (reminderType === "whatsapp") {
+        return NextResponse.json(
+          { error: "WhatsApp integration is not active or configured for this property." },
+          { status: 400 }
+        );
+      }
+      // If "both", fallback to email only
+      reminderType = "email";
+    }
+
+    let emailSent = false;
+    let whatsappSent = false;
+    let errorDetails = "";
+
+    // 1. Dispatch Email
+    if (reminderType === "email" || reminderType === "both") {
+      const emailResult = await sendMail({
+        to: tenant.email,
+        subject: `Rent Reminder for ${monthName} ${rent.year} - Room ${rent.bed?.room?.number || "N/A"}`,
+        html: emailHtml,
+        smtpConfig,
+      });
+      if (emailResult.success) {
+        emailSent = true;
+      } else {
+        errorDetails += "Email delivery failed. ";
+      }
+    }
+
+    // 2. Dispatch WhatsApp
+    if ((reminderType === "whatsapp" || reminderType === "both") && whatsappConfig && whatsappConfig.isActive) {
+      try {
+        const components = buildRentReminderComponents(
+          tenant.name,
+          monthName,
+          rent.year,
+          `₹${Number(rent.totalAmount).toLocaleString()}`,
+          dueDateString,
+          rent.pg.name
+        );
+
+        await addWhatsAppJob({
+          pgId,
+          tenantId: tenant.id,
+          toPhone: tenant.phone,
+          messageType: "TEMPLATE",
+          payload: {
+            templateName: "rent_reminder",
+            languageCode: "en",
+            components,
+          },
+        });
+        whatsappSent = true;
+      } catch (err: any) {
+        console.error("WhatsApp queue error:", err);
+        errorDetails += `WhatsApp queuing failed: ${err.message}. `;
+      }
+    }
+
+    if (!emailSent && !whatsappSent) {
       return NextResponse.json({
-        error: "Failed to dispatch email reminder. Ensure SMTP settings are correct.",
-        details: emailResult.error || emailResult.info
+        error: "Failed to dispatch reminder on any requested channels.",
+        details: errorDetails
       }, { status: 502 });
     }
+
+    const channels = [];
+    if (emailSent) channels.push("email");
+    if (whatsappSent) channels.push("whatsapp");
 
     // Log Activity
     await prisma.activityLog.create({
       data: {
         userId,
         action: "SEND_RENT_REMINDER",
-        details: `Sent rent reminder email for ${monthName} ${rent.year} to tenant ${tenant.name} (${tenant.email}). Total: ₹${rent.totalAmount}`,
+        details: `Sent rent reminder (${channels.join("+")}) for ${monthName} ${rent.year} to tenant ${tenant.name} (${tenant.email || ""}/${tenant.phone}). Total: ₹${rent.totalAmount}`,
       },
     });
 
     return NextResponse.json({
-      message: `Rent reminder email dispatched successfully to ${tenant.email}`,
+      message: `Rent reminder dispatched successfully via ${channels.join(" and ")}`,
       success: true,
+      emailSent,
+      whatsappSent,
     });
 
   } catch (error: any) {
-    console.error("Send rent reminder email error:", error);
+    console.error("Send rent reminder error:", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }

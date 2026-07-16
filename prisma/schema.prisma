@@ -159,6 +159,8 @@ model PG {
   waterBills    WaterBill[]
   maintenanceBills MaintenanceBill[]
   settings      Settings[]
+  whatsAppConfig WhatsAppConfig?
+  whatsAppLogs   WhatsAppMessageLog[]
   
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
@@ -265,6 +267,7 @@ model Tenant {
   complaints    Complaint[]
   mealAttendance MealAttendance[]
   attendance    Attendance[]
+  whatsAppLogs  WhatsAppMessageLog[]
   
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
@@ -611,4 +614,37 @@ model Settings {
   updatedAt     DateTime    @updatedAt
   
   @@unique([pgId, key])
+}
+
+model WhatsAppConfig {
+  id                 String   @id @default(uuid())
+  pgId               String   @unique
+  pg                 PG       @relation(fields: [pgId], references: [id], onDelete: Cascade)
+  accessTokenEncrypted String // Encrypted Meta token
+  phoneNumberId      String
+  wabaId             String
+  verifiedNumber     String
+  isActive           Boolean  @default(true)
+  webhookVerifyToken String   @default(uuid())
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model WhatsAppMessageLog {
+  id            String   @id @default(uuid())
+  pgId          String
+  pg            PG       @relation(fields: [pgId], references: [id], onDelete: Cascade)
+  tenantId      String
+  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenantPhone   String
+  messageType   String   // TEXT, TEMPLATE, RECEIPT, IMAGE
+  status        String   // SENT, DELIVERED, READ, FAILED
+  errorMessage  String?
+  metaMessageId String?  @unique
+  retryCount    Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  @@index([pgId])
+  @@index([tenantId])
 }
