@@ -13,6 +13,7 @@ import {
   Select,
   Toolbar,
   Typography,
+  ListSubheader,
 } from "@mui/material";
 
 interface SidebarProps {
@@ -45,27 +46,70 @@ export default function Sidebar({
       </Toolbar>
       <Divider />
 
-      {user?.role !== "TENANT" && availablePGs.length > 0 && (
-        <Box sx={{ p: 2 }}>
-          <FormControl fullWidth size="small">
-            <InputLabel id="pg-select-label">Active Property</InputLabel>
-            <Select
-              labelId="pg-select-label"
-              id="pg-select"
-              value={activePg?.id || ""}
-              label="Active Property"
-              onChange={onPgChange}
-              sx={{ borderRadius: 2 }}
-            >
-              {availablePGs.map((pg) => (
-                <MenuItem key={pg.id} value={pg.id}>
-                  {pg.name}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-        </Box>
-      )}
+      {user?.role !== "TENANT" && availablePGs.length > 0 && (() => {
+        const getGroup = (pg: { id: string; name: string; address?: string }) => {
+          if (pg.id === "all") return "";
+          if (!pg.address) return "Other Locations";
+          
+          const addressUpper = pg.address.toUpperCase();
+          const cities = ["HYDERABAD", "BANGALORE", "BENGALURU", "PUNE", "MUMBAI", "DELHI", "NOIDA", "CHENNAI", "KOLKATA"];
+          for (const city of cities) {
+            if (addressUpper.includes(city)) {
+              return city === "BENGALURU" ? "Bangalore" : city.charAt(0) + city.slice(1).toLowerCase();
+            }
+          }
+          
+          const parts = pg.address.split(",");
+          if (parts.length > 1) {
+            return parts[parts.length - 1].trim();
+          }
+          return "Other Locations";
+        };
+
+        const groups: Record<string, typeof availablePGs> = {};
+        const allOption = availablePGs.find(p => p.id === "all");
+        const regularPgs = availablePGs.filter(p => p.id !== "all");
+
+        regularPgs.forEach(pg => {
+          const groupName = getGroup(pg);
+          if (!groups[groupName]) {
+            groups[groupName] = [];
+          }
+          groups[groupName].push(pg);
+        });
+
+        return (
+          <Box sx={{ p: 2 }}>
+            <FormControl fullWidth size="small">
+              <InputLabel id="pg-select-label">Active Property</InputLabel>
+              <Select
+                labelId="pg-select-label"
+                id="pg-select"
+                value={activePg?.id || ""}
+                label="Active Property"
+                onChange={onPgChange}
+                sx={{ borderRadius: 2 }}
+              >
+                {allOption && (
+                  <MenuItem value="all" sx={{ fontWeight: 600 }}>
+                    All Properties
+                  </MenuItem>
+                )}
+                {Object.entries(groups).map(([groupName, pgs]) => [
+                  <ListSubheader key={groupName} sx={{ fontWeight: 700, color: "primary.main", lineHeight: "36px" }}>
+                    {groupName}
+                  </ListSubheader>,
+                  pgs.map((pg) => (
+                    <MenuItem key={pg.id} value={pg.id} sx={{ pl: 3 }}>
+                      {pg.name}
+                    </MenuItem>
+                  ))
+                ])}
+              </Select>
+            </FormControl>
+          </Box>
+        );
+      })()}
       <Divider />
 
       <List sx={{ px: 1 }}>

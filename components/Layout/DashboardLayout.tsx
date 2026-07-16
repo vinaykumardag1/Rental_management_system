@@ -59,18 +59,11 @@ export default function DashboardLayout({ children }: Props) {
           pgs = userProfile.managedPGs || [];
         }
 
-        if (userProfile.role === "SUPER_ADMIN") {
-          const allPgsOption = { id: "all", name: "All Properties", address: "System-wide" };
-          const availableList = [allPgsOption, ...pgs];
-          setAvailablePGs(availableList);
-          if (!activePg) {
-            setActivePg(allPgsOption);
-          }
-        } else {
-          setAvailablePGs(pgs);
-          if (pgs.length > 0 && !activePg) {
-            setActivePg(pgs[0]);
-          }
+        const allPgsOption = { id: "all", name: "All Properties", address: "Global Portfolio" };
+        const availableList = pgs.length > 1 ? [allPgsOption, ...pgs] : pgs;
+        setAvailablePGs(availableList);
+        if (availableList.length > 0 && !activePg) {
+          setActivePg(availableList[0]);
         }
       } catch (err) {
         console.error("Auth session sync failed:", err);

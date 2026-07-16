@@ -10,6 +10,8 @@ import api from "@/lib/api";
 import SuperAdminOverview from "@/components/dashboard/SuperAdminOverview";
 import RegularUserOverview from "@/components/dashboard/RegularUserOverview";
 import PGAccountDialog from "@/components/dashboard/PGAccountDialog";
+import AddPropertyDialog from "@/components/dashboard/AddPropertyDialog";
+import ManageManagersDialog from "@/components/dashboard/ManageManagersDialog";
 
 const INITIAL_FORM_STATE = {
   ownerName: "", ownerEmail: "", ownerPassword: "", ownerPhone: "",
@@ -39,6 +41,22 @@ export default function DashboardPage() {
   const [editForm, setEditForm] = useState({ ...INITIAL_FORM_STATE, ownerId: "", pgId: "" });
   const [editSubmitting, setEditSubmitting] = useState(false);
 
+  // Add Property State
+  const [addPgOpen, setAddPgOpen] = useState(false);
+  const [addPgTab, setAddPgTab] = useState(0);
+  const [addPgOwnerId, setAddPgOwnerId] = useState("");
+  const [addPgForm, setAddPgForm] = useState({
+    pgName: "", pgPhone: "", pgAddress: "", pgDescription: "",
+    foodCharges: 0, electricityRate: 0, waterRate: 0, maintenanceRate: 0, depositAmount: 0,
+    smtpHost: "", smtpPort: "587", smtpUser: "", smtpPass: "", smtpFrom: "",
+  });
+  const [addPgSubmitting, setAddPgSubmitting] = useState(false);
+
+  // Manage Managers State
+  const [managersOpen, setManagersOpen] = useState(false);
+  const [managers, setManagers] = useState<any[]>([]);
+  const [ownerPgs, setOwnerPgs] = useState<any[]>([]);
+
   const [snackbar, setSnackbar] = useState({ open: false, message: "", severity: "success" as "success" | "error" });
 
   const fetchDashboardData = async () => {
@@ -54,8 +72,15 @@ export default function DashboardPage() {
         setPgAccounts(accountsRes.data);
       } else {
         if (!activePg?.id) return;
-        const response = await api.get(`/pg/${activePg.id}/dashboard`);
-        setStats(response.data);
+        const [dashRes, managersRes] = await Promise.all([
+          api.get(`/pg/${activePg.id}/dashboard`),
+          activePg.id === "all" ? api.get("/owner/managers").catch(() => null) : null,
+        ]);
+        setStats(dashRes.data);
+        if (managersRes && managersRes.data) {
+          setManagers(managersRes.data.managers || []);
+          setOwnerPgs(managersRes.data.pgs || []);
+        }
       }
     } catch (err) {
       setError("Failed to load dashboard statistics.");
@@ -99,6 +124,32 @@ export default function DashboardPage() {
     });
     setEditTab(0);
     setEditOpen(true);
+  };
+
+  const handleOpenAddProperty = (ownerId: string) => {
+    setAddPgOwnerId(ownerId);
+    setAddPgForm({
+      pgName: "", pgPhone: "", pgAddress: "", pgDescription: "",
+      foodCharges: 0, electricityRate: 0, waterRate: 0, maintenanceRate: 0, depositAmount: 0,
+      smtpHost: "", smtpPort: "587", smtpUser: "", smtpPass: "", smtpFrom: "",
+    });
+    setAddPgTab(0);
+    setAddPgOpen(true);
+  };
+
+  const handleAddPgSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAddPgSubmitting(true);
+    try {
+      await api.post(`/admin/pg-accounts/${addPgOwnerId}/pg`, addPgForm);
+      setAddPgOpen(false);
+      setSnackbar({ open: true, message: "Property registered successfully under Owner!", severity: "success" });
+      fetchDashboardData();
+    } catch (err: any) {
+      setSnackbar({ open: true, message: err.response?.data?.error || "Registration failure.", severity: "error" });
+    } finally {
+      setAddPgSubmitting(false);
+    }
   };
 
   const handleCreateSubmit = async (e: React.FormEvent) => {
@@ -145,6 +196,26 @@ export default function DashboardPage() {
     }
   };
 
+  // Landlord Manager actions
+  const handleAddManager = async (form: any) => {
+    await api.post("/owner/managers", form);
+    setSnackbar({ open: true, message: "Manager created and assigned successfully!", severity: "success" });
+    fetchDashboardData();
+  };
+
+  const handleUpdateManager = async (managerId: string, form: any) => {
+    await api.put(`/owner/managers/${managerId}`, form);
+    setSnackbar({ open: true, message: "Manager reassignments saved successfully!", severity: "success" });
+    fetchDashboardData();
+  };
+
+  const handleDeleteManager = async (managerId: string) => {
+    if (!window.confirm("Are you sure you want to delete this manager?")) return;
+    await api.delete(`/owner/managers/${managerId}`);
+    setSnackbar({ open: true, message: "Manager removed successfully.", severity: "success" });
+    fetchDashboardData();
+  };
+
   if (loading) {
     return (
       <DashboardLayout>
@@ -162,9 +233,11 @@ export default function DashboardPage() {
       {isSuperAdmin ? (
         <SuperAdminOverview
           adminStats={adminStats}
+          ownerAccounts={pgAccounts}
           onOpenCreate={() => { setCreateForm(INITIAL_FORM_STATE); setCreateTab(0); setCreateOpen(true); }}
           onOpenEdit={handleOpenEdit}
           onDeleteAccount={handleDeleteAccount}
+          onAddProperty={handleOpenAddProperty}
         />
       ) : !activePg?.id ? (
         <Box sx={{ p: 4, textAlign: "center" }}>
@@ -173,12 +246,29 @@ export default function DashboardPage() {
           </Alert>
         </Box>
       ) : (
-        <RegularUserOverview stats={stats} />
+        <RegularUserOverview
+          stats={stats}
+          managers={managers}
+          pgs={ownerPgs}
+          onManageManagers={() => setManagersOpen(true)}
+        />
       )}
 
       {/* Shared Platform Modals Container Layout */}
       <PGAccountDialog open={createOpen} onClose={() => setCreateOpen(false)} title="Create New PG Account & Owner" tabValue={createTab} onTabChange={setCreateTab} formState={createForm} onFormChange={setCreateForm} onSubmit={handleCreateSubmit} submitting={createSubmitting} />
-      <PGAccountDialog open={editOpen} onClose={() => setEditOpen(false)} title="Manage PG Account & Property" tabValue={editTab} onTabChange={editTab => setEditTab(editTab)} formState={editForm} onFormChange={setEditForm} onSubmit={handleEditSubmit} submitting={editSubmitting} isEditMode={true} />
+      <PGAccountDialog open={editOpen} onClose={() => setEditOpen(false)} title="Manage PG Account & Property" tabValue={editTab} onTabChange={editTab => setEditTab(editTab)} formState={editForm} onFormChange={setEditForm} onSubmit={handleEditSubmit} submitting={editSubmitting} />
+      
+      <AddPropertyDialog open={addPgOpen} onClose={() => setAddPgOpen(false)} title="Add Property to Existing Owner" tabValue={addPgTab} onTabChange={setAddPgTab} formState={addPgForm} onFormChange={setAddPgForm} onSubmit={handleAddPgSubmit} submitting={addPgSubmitting} />
+
+      <ManageManagersDialog
+        open={managersOpen}
+        onClose={() => setManagersOpen(false)}
+        managers={managers}
+        pgs={ownerPgs}
+        onAddManager={handleAddManager}
+        onUpdateManager={handleUpdateManager}
+        onDeleteManager={handleDeleteManager}
+      />
 
       <Snackbar open={snackbar.open} autoHideDuration={6000} onClose={() => setSnackbar({ ...snackbar, open: false })} anchorOrigin={{ vertical: "bottom", horizontal: "right" }}>
         <Alert onClose={() => setSnackbar({ ...snackbar, open: false })} severity={snackbar.severity} variant="filled" sx={{ width: "100%", borderRadius: 2 }}>

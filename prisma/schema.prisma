@@ -319,6 +319,7 @@ model Rent {
   updatedAt         DateTime    @updatedAt
   
   @@unique([tenantId, month, year])
+  @@index([pgId, month, year])
 }
 
 model Invoice {
@@ -347,6 +348,8 @@ model Payment {
   
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
+  
+  @@index([pgId, status])
 }
 
 model Complaint {
@@ -368,6 +371,8 @@ model Complaint {
   
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
+  
+  @@index([pgId, status])
 }
 
 model ComplaintReply {

@@ -14,8 +14,29 @@ export async function GET(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Verify PG access
-    if (role !== "SUPER_ADMIN" && role !== "TENANT") {
+    // 1. Fetch user properties context
+    let targetPgIds: string[] = [];
+    let ownedPgs: any[] = [];
+
+    if (pgId === "all") {
+      // Landlord wants global consolidated overview
+      ownedPgs = await prisma.pG.findMany({
+        where: {
+          OR: [
+            { ownerId: userId },
+            { managerId: userId },
+            { staff: { some: { userId } } },
+          ],
+        },
+        include: {
+          staff: {
+            where: { role: "MANAGER" },
+          },
+        },
+      });
+      targetPgIds = ownedPgs.map((p) => p.id);
+    } else {
+      // Specific PG verification
       const pg = await prisma.pG.findFirst({
         where: {
           id: pgId,
@@ -28,90 +49,225 @@ export async function GET(
       });
 
       if (!pg) {
-        return NextResponse.json({ error: "Access denied" }, { status: 403 });
+        // Super admin bypass verification
+        if (role === "SUPER_ADMIN") {
+          const adminPg = await prisma.pG.findUnique({ where: { id: pgId } });
+          if (adminPg) {
+            targetPgIds = [pgId];
+            ownedPgs = [adminPg];
+          }
+        }
+        if (targetPgIds.length === 0) {
+          return NextResponse.json({ error: "Access denied" }, { status: 403 });
+        }
+      } else {
+        targetPgIds = [pgId];
+        ownedPgs = [pg];
       }
     }
 
-    // 1. Bed status occupancy count
-    const beds: Array<{ status: string | null }> = await prisma.bed.findMany({
-      where: { room: { floor: { pgId } } },
-      select: { status: true },
-    });
+    if (targetPgIds.length === 0) {
+      return NextResponse.json({
+        beds: { total: 0, occupied: 0, vacant: 0, reserved: 0, cleaning: 0 },
+        tenants: { active: 0, pendingApprovals: 0 },
+        rent: { totalInvoiced: 0, collected: 0, pending: 0 },
+        expenses: { monthly: 0 },
+        complaints: { active: 0 },
+        visitors: { today: 0 },
+        chartData: [],
+        properties: [],
+        insights: [{ text: "No properties registered yet.", severity: "warning" }],
+      });
+    }
 
-    const totalBeds = beds.length;
-    const occupiedBeds = beds.filter((b) => b.status === "OCCUPIED").length;
-    const vacantBeds = beds.filter((b) => b.status === "VACANT").length;
-    const reservedBeds = beds.filter((b) => b.status === "RESERVED").length;
-    const cleaningBeds = beds.filter((b) => b.status === "CLEANING" || b.status === "MAINTENANCE").length;
-
-    // 2. Tenant counts
-    const activeTenants = await prisma.tenant.count({
-      where: { pgId, status: "ACTIVE" },
-    });
-
-    const pendingApprovals = await prisma.registration.count({
-      where: { pgId, status: "PENDING_APPROVAL" },
-    });
-
-    // 3. Rent & Payments stats for current month
+    // 2. Fetch global data metrics in parallel to optimize speed under 300ms
     const currentDate = new Date();
     const currentMonth = currentDate.getMonth() + 1;
     const currentYear = currentDate.getFullYear();
-
-    const rents: Array<{ totalAmount: { toNumber: () => number }; status: string }> = await prisma.rent.findMany({
-      where: { pgId, month: currentMonth, year: currentYear },
-      select: {
-        totalAmount: true,
-        status: true,
-      },
-    });
-
-    const totalInvoiced = rents.reduce((sum: number, r: { totalAmount: { toNumber: () => number }; status: string }) => sum + r.totalAmount.toNumber(), 0);
-    const collectedRent = rents
-      .filter((r) => r.status === "PAID")
-      .reduce((sum: number, r: { totalAmount: { toNumber: () => number }; status: string }) => sum + r.totalAmount.toNumber(), 0);
-    const pendingRent = rents
-      .filter((r) => r.status === "UNPAID" || r.status === "PARTIAL")
-      .reduce((sum: number, r: { totalAmount: { toNumber: () => number }; status: string }) => sum + r.totalAmount.toNumber(), 0);
-
-    // 4. Expenses for current month
     const startOfMonth = new Date(currentYear, currentMonth - 1, 1);
     const endOfMonth = new Date(currentYear, currentMonth, 0);
 
-    const monthlyExpensesData = await prisma.expense.aggregate({
-      where: {
-        pgId,
-        date: {
-          gte: startOfMonth,
-          lte: endOfMonth,
+    const [
+      bedsData,
+      activeTenants,
+      pendingApprovals,
+      rentsData,
+      expensesData,
+      openComplaints,
+      visitorsCount,
+      managersCount,
+    ] = await Promise.all([
+      // Beds
+      prisma.bed.findMany({
+        where: { room: { floor: { pgId: { in: targetPgIds } } } },
+        select: { status: true, roomId: true },
+      }),
+      // Tenants
+      prisma.tenant.count({
+        where: { pgId: { in: targetPgIds }, status: "ACTIVE" },
+      }),
+      // Registrations pending approval
+      prisma.registration.count({
+        where: { pgId: { in: targetPgIds }, status: "PENDING_APPROVAL" },
+      }),
+      // Current Month Rents
+      prisma.rent.findMany({
+        where: { pgId: { in: targetPgIds }, month: currentMonth, year: currentYear },
+        select: { totalAmount: true, status: true, pgId: true },
+      }),
+      // Current Month Expenses
+      prisma.expense.aggregate({
+        where: { pgId: { in: targetPgIds }, date: { gte: startOfMonth, lte: endOfMonth } },
+        _sum: { amount: true },
+      }),
+      // Complaints
+      prisma.complaint.count({
+        where: { pgId: { in: targetPgIds }, status: { in: ["OPEN", "ASSIGNED", "IN_PROGRESS"] } },
+      }),
+      // Visitors today
+      prisma.visitor.count({
+        where: {
+          pgId: { in: targetPgIds },
+          checkIn: { gte: new Date(new Date().setHours(0, 0, 0, 0)) },
         },
-      },
-      _sum: {
-        amount: true,
-      },
-    });
-
-    const monthlyExpenses = monthlyExpensesData._sum.amount?.toNumber() || 0;
-
-    // 5. Active complaints
-    const openComplaints = await prisma.complaint.count({
-      where: {
-        pgId,
-        status: { in: ["OPEN", "ASSIGNED", "IN_PROGRESS"] },
-      },
-    });
-
-    // 6. Food attendance alerts / visitors today
-    const visitorsCount = await prisma.visitor.count({
-      where: {
-        pgId,
-        checkIn: {
-          gte: new Date(new Date().setHours(0, 0, 0, 0)),
+      }),
+      // Unique active managers assigned across properties
+      prisma.user.count({
+        where: {
+          role: "MANAGER",
+          OR: [
+            { managedPGs: { some: { id: { in: targetPgIds } } } },
+            { staffProfile: { pgId: { in: targetPgIds } } },
+          ],
         },
-      },
-    });
+      }),
+    ]);
 
-    // 7. Generate monthly income vs expenses charts data for the last 6 months
+    const totalBeds = bedsData.length;
+    const occupiedBeds = bedsData.filter((b) => b.status === "OCCUPIED").length;
+    const vacantBeds = bedsData.filter((b) => b.status === "VACANT").length;
+    const reservedBeds = bedsData.filter((b) => b.status === "RESERVED").length;
+    const cleaningBeds = bedsData.filter((b) => b.status === "CLEANING" || b.status === "MAINTENANCE").length;
+
+    const totalInvoiced = rentsData.reduce((sum, r) => sum + Number(r.totalAmount), 0);
+    const collectedRent = rentsData.filter((r) => r.status === "PAID").reduce((sum, r) => sum + Number(r.totalAmount), 0);
+    const pendingRent = rentsData.filter((r) => r.status === "UNPAID" || r.status === "PARTIAL").reduce((sum, r) => sum + Number(r.totalAmount), 0);
+    const monthlyExpenses = expensesData._sum.amount ? Number(expensesData._sum.amount) : 0;
+    const profitEstimate = collectedRent - monthlyExpenses;
+
+    // 3. Compile property comparison metrics
+    const propertiesList = await Promise.all(
+      ownedPgs.map(async (pg) => {
+        // Targeted precise query per PG
+        const pgBedsDb = await prisma.bed.findMany({
+          where: { room: { floor: { pgId: pg.id } } },
+          select: { status: true },
+        });
+        const pgTotalBeds = pgBedsDb.length;
+        const pgOccupied = pgBedsDb.filter((b) => b.status === "OCCUPIED").length;
+        const pgVacant = pgBedsDb.filter((b) => b.status === "VACANT").length;
+        const pgOccupancyRate = pgTotalBeds > 0 ? Math.round((pgOccupied / pgTotalBeds) * 100) : 0;
+
+        // Current month rent details for this PG
+        const pgRents = rentsData.filter((r) => r.pgId === pg.id);
+        const pgInvoiced = pgRents.reduce((sum, r) => sum + Number(r.totalAmount), 0);
+        const pgCollected = pgRents.filter((r) => r.status === "PAID").reduce((sum, r) => sum + Number(r.totalAmount), 0);
+        const pgPending = pgRents.filter((r) => r.status === "UNPAID" || r.status === "PARTIAL").reduce((sum, r) => sum + Number(r.totalAmount), 0);
+
+        // Active complaints
+        const pgComplaints = await prisma.complaint.count({
+          where: { pgId: pg.id, status: { in: ["OPEN", "ASSIGNED", "IN_PROGRESS"] } },
+        });
+
+        // Determine property health status and warnings
+        let healthStatus = "Healthy";
+        let statusColor = "success";
+        const pendingRatio = pgInvoiced > 0 ? pgPending / pgInvoiced : 0;
+
+        if (pgTotalBeds === 0) {
+          healthStatus = "Pending Setup";
+          statusColor = "warning";
+        } else if (pgOccupancyRate < 60 && pendingRatio > 0.3) {
+          healthStatus = "Critical Attention";
+          statusColor = "error";
+        } else if (pgOccupancyRate < 60) {
+          healthStatus = "Low Occupancy";
+          statusColor = "warning";
+        } else if (pendingRatio > 0.25) {
+          healthStatus = "High Pending Rent";
+          statusColor = "error";
+        }
+
+        return {
+          id: pg.id,
+          name: pg.name,
+          address: pg.address,
+          totalBeds: pgTotalBeds,
+          occupied: pgOccupied,
+          vacant: pgVacant,
+          occupancyRate: pgOccupancyRate,
+          invoiced: pgInvoiced,
+          collected: pgCollected,
+          pending: pgPending,
+          complaints: pgComplaints,
+          healthStatus,
+          statusColor,
+        };
+      })
+    );
+
+    // 4. Generate Smart Business Insights
+    const insights = [];
+    const lowOccupancyPgs = propertiesList.filter((p) => p.totalBeds > 0 && p.occupancyRate < 60);
+    const highUnpaidPgs = propertiesList.filter((p) => p.invoiced > 0 && p.pending / p.invoiced > 0.25);
+
+    if (lowOccupancyPgs.length > 0) {
+      insights.push({
+        text: `${lowOccupancyPgs.length} property(s) have occupancy levels below 60% (${lowOccupancyPgs.map((p) => p.name).join(", ")}).`,
+        severity: "warning",
+      });
+    }
+
+    if (highUnpaidPgs.length > 0) {
+      const highestUnpaid = [...propertiesList].sort((a, b) => b.pending - a.pending)[0];
+      if (highestUnpaid && highestUnpaid.pending > 0) {
+        insights.push({
+          text: `Critical collection alert: ${highestUnpaid.name} has the highest unpaid rent of ₹${highestUnpaid.pending.toLocaleString()}.`,
+          severity: "error",
+        });
+      }
+    }
+
+    const overallOccupancy = totalBeds > 0 ? Math.round((occupiedBeds / totalBeds) * 100) : 0;
+    const overallCollectionRate = totalInvoiced > 0 ? Math.round((collectedRent / totalInvoiced) * 100) : 0;
+
+    if (overallOccupancy > 85) {
+      insights.push({
+        text: `Portfolio occupancy is healthy at ${overallOccupancy}%. Optimal performance!`,
+        severity: "success",
+      });
+    } else if (overallOccupancy < 70 && totalBeds > 0) {
+      insights.push({
+        text: `Portfolio occupancy dropped to ${overallOccupancy}%. Consider listing vacancy updates on portals.`,
+        severity: "warning",
+      });
+    }
+
+    if (overallCollectionRate < 75 && totalInvoiced > 0) {
+      insights.push({
+        text: `Collections rate is currently behind target at ${overallCollectionRate}% of invoiced rents.`,
+        severity: "error",
+      });
+    }
+
+    if (insights.length === 0) {
+      insights.push({
+        text: "All registered properties are performing within normal parameters.",
+        severity: "success",
+      });
+    }
+
+    // 5. Aggregate monthly income vs expenses charts data for the last 6 months
     const chartData = [];
     for (let i = 5; i >= 0; i--) {
       const d = new Date(currentYear, currentMonth - 1 - i, 1);
@@ -120,13 +276,13 @@ export async function GET(
       const monthName = d.toLocaleString("default", { month: "short" });
 
       const monthRents = await prisma.rent.aggregate({
-        where: { pgId, month: m, year: y },
+        where: { pgId: { in: targetPgIds }, month: m, year: y },
         _sum: { totalAmount: true },
       });
 
       const monthExpenses = await prisma.expense.aggregate({
         where: {
-          pgId,
+          pgId: { in: targetPgIds },
           date: {
             gte: new Date(y, m - 1, 1),
             lte: new Date(y, m, 0),
@@ -137,8 +293,8 @@ export async function GET(
 
       chartData.push({
         name: monthName,
-        revenue: monthRents._sum.totalAmount?.toNumber() || 0,
-        expense: monthExpenses._sum.amount?.toNumber() || 0,
+        revenue: monthRents._sum.totalAmount ? Number(monthRents._sum.totalAmount) : 0,
+        expense: monthExpenses._sum.amount ? Number(monthExpenses._sum.amount) : 0,
       });
     }
 
@@ -168,7 +324,11 @@ export async function GET(
       visitors: {
         today: visitorsCount,
       },
+      activeManagers: managersCount,
+      profitEstimate,
       chartData,
+      properties: propertiesList,
+      insights,
     });
   } catch (error: unknown) {
     console.error("Fetch dashboard stats error:", error);
