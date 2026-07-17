@@ -1,4 +1,7 @@
+"use client";
+
 import React from "react";
+import { useRouter } from "next/navigation";
 import {
   AppBar,
   Avatar,
@@ -20,6 +23,7 @@ import {
   LightMode as LightIcon,
   DarkMode as DarkIcon,
   SettingsBrightness as AutoIcon,
+  Person as PersonIcon,
 } from "@mui/icons-material";
 import type { ThemeMode, ThemePreset } from "@/lib/themeStore";
 
@@ -62,8 +66,10 @@ export default function Header({
   onThemeModeChange,
   onThemePresetChange,
 }: HeaderProps) {
+  const router = useRouter();
   const isProfileOpen = Boolean(profileAnchorEl);
   const isThemeOpen = Boolean(themeAnchorEl);
+  const showProfileOption = user?.role === "SUPER_ADMIN" || user?.role === "PG_OWNER" || user?.role === "MANAGER";
 
   return (
     <>
@@ -135,6 +141,21 @@ export default function Header({
                 </Typography>
               </Box>
               <Divider />
+              {showProfileOption && (
+                <>
+                  <MenuItem onClick={() => {
+                    onProfileMenuClose();
+                    const slug = user?.name ? encodeURIComponent(user.name.toLowerCase().replace(/\s+/g, "-")) : "";
+                    router.push(`/profile/${slug}`);
+                  }}>
+                    <ListItemIcon>
+                      <PersonIcon fontSize="small" />
+                    </ListItemIcon>
+                    My Profile
+                  </MenuItem>
+                  <Divider />
+                </>
+              )}
               <MenuItem onClick={onLogout}>
                 <ListItemIcon>
                   <LogoutIcon fontSize="small" />

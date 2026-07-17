@@ -8,6 +8,10 @@ export interface User {
   status: string;
   isEmailVerified: boolean;
   pgId?: string | null;
+  phone?: string | null;
+  createdAt?: string | null;
+  ownedPGs?: PGInfo[];
+  managedPGs?: PGInfo[];
 }
 
 export interface PGInfo {
