@@ -22,6 +22,7 @@ import {
 import { Visibility, VisibilityOff, LockOutlined } from "@mui/icons-material";
 import axios from "axios";
 import { useAuthStore } from "@/lib/store";
+import { useLanguage, LANGUAGE_OPTIONS } from "@/components/LanguageProvider";
 
 const loginSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -32,6 +33,7 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 
 export default function LoginPage() {
   const router = useRouter();
+  const { language, setLanguage, t } = useLanguage();
   const setAuth = useAuthStore((state) => state.setAuth);
   
   const [showPassword, setShowPassword] = useState(false);
@@ -102,10 +104,10 @@ export default function LoginPage() {
             <LockOutlined />
           </Box>
           <Typography variant="h4" sx={{ fontWeight: 800, color: "text.primary", mb: 0.5 }}>
-            StayHub CRM
+            {t.stayHubCrm}
           </Typography>
           <Typography variant="body2" sx={{ color: "text.secondary" }}>
-            Sign in to manage your PG properties
+            {t.signInToManage}
           </Typography>
         </Box>
 
@@ -117,10 +119,25 @@ export default function LoginPage() {
               </Alert>
             )}
 
+            <Box sx={{ display: "flex", justifyContent: "flex-end", mb: 2 }}>
+              <select
+                aria-label={t.language}
+                value={language}
+                onChange={(event) => setLanguage(event.target.value as typeof language)}
+                className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700"
+              >
+                {LANGUAGE_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </Box>
+
             <form onSubmit={handleSubmit(onSubmit)}>
               <TextField
                 {...register("email")}
-                label="Email Address"
+                label={t.emailAddress}
                 fullWidth
                 margin="normal"
                 error={Boolean(errors.email)}
@@ -131,7 +148,7 @@ export default function LoginPage() {
 
               <TextField
                 {...register("password")}
-                label="Password"
+                label={t.password}
                 type={showPassword ? "text" : "password"}
                 fullWidth
                 margin="normal"
@@ -165,16 +182,16 @@ export default function LoginPage() {
                 disabled={submitting}
                 sx={{ py: 1.5, mb: 2 }}
               >
-                {submitting ? <CircularProgress size={24} color="inherit" /> : "Sign In"}
+                {submitting ? <CircularProgress size={24} color="inherit" /> : t.signIn}
               </Button>
             </form>
 
             <Box sx={{ display: "flex", justifyContent: "space-between", mt: 1 }}>
               <Link href="#" variant="body2" color="primary" sx={{ fontWeight: 500, textDecoration: "none" }}>
-                Forgot Password?
+                {t.forgotPassword}
               </Link>
               <Link href="/register" variant="body2" color="primary" sx={{ fontWeight: 600, textDecoration: "none" }}>
-                Register PG Owner
+                {t.registerPgOwner}
               </Link>
             </Box>
           </CardContent>

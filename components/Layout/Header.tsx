@@ -12,6 +12,7 @@ import {
   ListItemIcon,
   Menu,
   MenuItem,
+  Select,
   Toolbar,
   Typography,
 } from "@mui/material";
@@ -26,6 +27,7 @@ import {
   Person as PersonIcon,
 } from "@mui/icons-material";
 import type { ThemeMode, ThemePreset } from "@/lib/themeStore";
+import { LANGUAGE_OPTIONS, useLanguage } from "@/components/LanguageProvider";
 
 interface HeaderProps {
   drawerWidth: number;
@@ -67,6 +69,7 @@ export default function Header({
   onThemePresetChange,
 }: HeaderProps) {
   const router = useRouter();
+  const { language, setLanguage, t } = useLanguage();
   const isProfileOpen = Boolean(profileAnchorEl);
   const isThemeOpen = Boolean(themeAnchorEl);
   const showProfileOption = user?.role === "SUPER_ADMIN" || user?.role === "PG_OWNER" || user?.role === "MANAGER";
@@ -98,18 +101,32 @@ export default function Header({
 
           <Typography variant="h6" noWrap component="div" sx={{ fontWeight: 600 }}>
             {pathname === "/dashboard"
-              ? "Dashboard Overview"
-              : menuItems.find((item) => pathname.startsWith(item.path))?.text || "StayHub CRM"}
+              ? t.dashboardOverview
+              : menuItems.find((item) => pathname.startsWith(item.path))?.text || t.stayHubCrm}
           </Typography>
 
           <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
             {activePg && user?.role === "TENANT" && (
               <Typography variant="body2" sx={{ color: "text.secondary", display: { xs: "none", md: "block" } }}>
-                Resident at: <strong>{activePg.name}</strong>
+                {t.residentAt} <strong>{activePg.name}</strong>
               </Typography>
             )}
 
-            <IconButton onClick={onThemeMenuOpen} color="inherit" title="Theme Settings">
+            <Select
+              value={language}
+              onChange={(event) => setLanguage(event.target.value as typeof language)}
+              size="small"
+              sx={{ minWidth: 110, fontSize: 14, borderRadius: 2 }}
+              aria-label={t.language}
+            >
+              {LANGUAGE_OPTIONS.map((option) => (
+                <MenuItem key={option.value} value={option.value}>
+                  {option.label}
+                </MenuItem>
+              ))}
+            </Select>
+
+            <IconButton onClick={onThemeMenuOpen} color="inherit" title={t.themeSettings}>
               <PaletteIcon />
             </IconButton>
 
@@ -151,7 +168,7 @@ export default function Header({
                     <ListItemIcon>
                       <PersonIcon fontSize="small" />
                     </ListItemIcon>
-                    My Profile
+                    {t.myProfile}
                   </MenuItem>
                   <Divider />
                 </>
@@ -160,7 +177,7 @@ export default function Header({
                 <ListItemIcon>
                   <LogoutIcon fontSize="small" />
                 </ListItemIcon>
-                Logout
+                {t.logout}
               </MenuItem>
             </Menu>
 
@@ -173,7 +190,7 @@ export default function Header({
               slotProps={{ paper: { sx: { width: 220, p: 1 } } }}
             >
               <Typography variant="subtitle2" sx={{ px: 2, py: 1, fontWeight: 600 }}>
-                Appearance
+                {t.appearance}
               </Typography>
 
               <Divider sx={{ my: 0.5 }} />
@@ -184,7 +201,7 @@ export default function Header({
                   onClick={() => onThemeModeChange("light")}
                   color={themeMode === "light" ? "primary" : "default"}
                   sx={{ bgcolor: themeMode === "light" ? "action.selected" : "transparent" }}
-                  title="Light Mode"
+                  title={t.lightMode}
                 >
                   <LightIcon fontSize="small" />
                 </IconButton>
@@ -193,7 +210,7 @@ export default function Header({
                   onClick={() => onThemeModeChange("dark")}
                   color={themeMode === "dark" ? "primary" : "default"}
                   sx={{ bgcolor: themeMode === "dark" ? "action.selected" : "transparent" }}
-                  title="Dark Mode"
+                  title={t.darkMode}
                 >
                   <DarkIcon fontSize="small" />
                 </IconButton>
@@ -202,7 +219,7 @@ export default function Header({
                   onClick={() => onThemeModeChange("system")}
                   color={themeMode === "system" ? "primary" : "default"}
                   sx={{ bgcolor: themeMode === "system" ? "action.selected" : "transparent" }}
-                  title="System Theme"
+                  title={t.systemTheme}
                 >
                   <AutoIcon fontSize="small" />
                 </IconButton>
@@ -211,7 +228,7 @@ export default function Header({
               <Divider sx={{ my: 1 }} />
 
               <Typography variant="subtitle2" sx={{ px: 2, py: 0.5, fontWeight: 600 }}>
-                Accent Color
+                {t.accentColor}
               </Typography>
 
               <MenuItem onClick={() => onThemePresetChange("indigo")} selected={themePreset === "indigo"}>

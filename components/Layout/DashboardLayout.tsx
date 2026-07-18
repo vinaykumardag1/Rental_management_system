@@ -19,6 +19,7 @@ import api from "@/lib/api";
 import Loader from "@/components/loader/PGLoader";
 import Header from "@/components/Layout/Header";
 import Sidebar from "@/components/Layout/Sidebar";
+import { useLanguage } from "@/components/LanguageProvider";
 
 const drawerWidth = 240;
 
@@ -31,6 +32,7 @@ export default function DashboardLayout({ children }: Props) {
   const pathname = usePathname();
   const { user, token, activePg, availablePGs, setAuth, setActivePg, setAvailablePGs, logout } = useAuthStore();
   const { themeMode, themePreset, setThemeMode, setThemePreset } = useThemeStore();
+  const { t } = useLanguage();
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileAnchorEl, setProfileAnchorEl] = useState<null | HTMLElement>(null);
@@ -116,14 +118,14 @@ export default function DashboardLayout({ children }: Props) {
   };
 
   const menuItems = [
-    { text: "Dashboard", icon: <DashboardIcon />, path: "/dashboard", roles: ["SUPER_ADMIN", "PG_OWNER", "MANAGER", "STAFF", "TENANT"] },
-    { text: "Rooms & Beds", icon: <RoomIcon />, path: "/rooms", roles: ["SUPER_ADMIN", "PG_OWNER", "MANAGER", "STAFF"] },
-    { text: "Tenants", icon: <PeopleIcon />, path: "/tenants", roles: ["SUPER_ADMIN", "PG_OWNER", "MANAGER", "STAFF"] },
-    { text: "Rent Ledger", icon: <RentIcon />, path: "/rent", roles: ["SUPER_ADMIN", "PG_OWNER", "MANAGER", "STAFF", "TENANT"] },
-    { text: "Complaints", icon: <ComplaintIcon />, path: "/complaints", roles: ["SUPER_ADMIN", "PG_OWNER", "MANAGER", "STAFF", "TENANT"] },
-    { text: "Expenses", icon: <ExpenseIcon />, path: "/expenses", roles: ["SUPER_ADMIN", "PG_OWNER", "MANAGER"] },
-    { text: "WhatsApp", icon: <WhatsAppIcon />, path: "/whatsapp", roles: ["SUPER_ADMIN", "PG_OWNER", "MANAGER"] },
-    { text: "Data Hub", icon: <ImportExportIcon />, path: "/data-hub", roles: ["SUPER_ADMIN", "PG_OWNER", "MANAGER", "STAFF"] },
+    { text: t.dashboard, icon: <DashboardIcon />, path: "/dashboard", roles: ["SUPER_ADMIN", "PG_OWNER", "MANAGER", "STAFF", "TENANT"] },
+    { text: t.roomsAndBeds, icon: <RoomIcon />, path: "/rooms", roles: ["SUPER_ADMIN", "PG_OWNER", "MANAGER", "STAFF"] },
+    { text: t.tenants, icon: <PeopleIcon />, path: "/tenants", roles: ["SUPER_ADMIN", "PG_OWNER", "MANAGER", "STAFF"] },
+    { text: t.rentLedger, icon: <RentIcon />, path: "/rent", roles: ["SUPER_ADMIN", "PG_OWNER", "MANAGER", "STAFF", "TENANT"] },
+    { text: t.complaints, icon: <ComplaintIcon />, path: "/complaints", roles: ["SUPER_ADMIN", "PG_OWNER", "MANAGER", "STAFF", "TENANT"] },
+    { text: t.expenses, icon: <ExpenseIcon />, path: "/expenses", roles: ["SUPER_ADMIN", "PG_OWNER", "MANAGER"] },
+    { text: t.whatsapp, icon: <WhatsAppIcon />, path: "/whatsapp", roles: ["SUPER_ADMIN", "PG_OWNER", "MANAGER"] },
+    { text: t.dataHub, icon: <ImportExportIcon />, path: "/data-hub", roles: ["SUPER_ADMIN", "PG_OWNER", "MANAGER", "STAFF"] },
   ];
 
   if (loading) {

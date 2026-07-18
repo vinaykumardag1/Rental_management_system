@@ -1,4 +1,5 @@
 import React from "react";
+import { useLanguage } from "@/components/LanguageProvider";
 import {
   Box,
   Divider,
@@ -37,11 +38,13 @@ export default function Sidebar({
   onNavigate,
   menuItems,
 }: SidebarProps) {
+  const { t } = useLanguage();
+
   return (
     <Box sx={{ bgcolor: "background.paper", height: "100%" }}>
       <Toolbar sx={{ display: "flex", alignItems: "center", justifyContent: "center", py: 2 }}>
         <Typography variant="h5" sx={{ fontWeight: 700, color: "primary.main", letterSpacing: "-0.5px" }}>
-          StayHub CRM
+          {t.stayHubCrm}
         </Typography>
       </Toolbar>
       <Divider />
@@ -49,7 +52,7 @@ export default function Sidebar({
       {user?.role !== "TENANT" && availablePGs.length > 0 && (() => {
         const getGroup = (pg: { id: string; name: string; address?: string }) => {
           if (pg.id === "all") return "";
-          if (!pg.address) return "Other Locations";
+          if (!pg.address) return t.otherLocations;
           
           const addressUpper = pg.address.toUpperCase();
           const cities = ["HYDERABAD", "BANGALORE", "BENGALURU", "PUNE", "MUMBAI", "DELHI", "NOIDA", "CHENNAI", "KOLKATA"];
@@ -63,7 +66,7 @@ export default function Sidebar({
           if (parts.length > 1) {
             return parts[parts.length - 1].trim();
           }
-          return "Other Locations";
+          return t.otherLocations;
         };
 
         const groups: Record<string, typeof availablePGs> = {};
@@ -81,18 +84,18 @@ export default function Sidebar({
         return (
           <Box sx={{ p: 2 }}>
             <FormControl fullWidth size="small">
-              <InputLabel id="pg-select-label">Active Property</InputLabel>
+              <InputLabel id="pg-select-label">{t.activeProperty}</InputLabel>
               <Select
                 labelId="pg-select-label"
                 id="pg-select"
                 value={activePg?.id || ""}
-                label="Active Property"
+                label={t.activeProperty}
                 onChange={onPgChange}
                 sx={{ borderRadius: 2 }}
               >
                 {allOption && (
                   <MenuItem value="all" sx={{ fontWeight: 600 }}>
-                    All Properties
+                    {t.allProperties}
                   </MenuItem>
                 )}
                 {Object.entries(groups).map(([groupName, pgs]) => [

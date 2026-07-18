@@ -19,6 +19,7 @@ import {
 } from "@mui/material";
 import { AppRegistrationOutlined } from "@mui/icons-material";
 import axios from "axios";
+import { useLanguage, LANGUAGE_OPTIONS } from "@/components/LanguageProvider";
 
 const registerSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
@@ -31,6 +32,7 @@ type RegisterFormValues = z.infer<typeof registerSchema>;
 
 export default function RegisterOwnerPage() {
   const router = useRouter();
+  const { language, setLanguage, t } = useLanguage();
   
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -103,10 +105,10 @@ export default function RegisterOwnerPage() {
             <AppRegistrationOutlined />
           </Box>
           <Typography variant="h4" sx={{ fontWeight: 800, color: "text.primary", mb: 0.5 }}>
-            Owner Signup
+            {t.ownerSignup}
           </Typography>
           <Typography variant="body2" sx={{ color: "text.secondary" }}>
-            Get started with your trial plan on StayHub CRM
+            {t.signupSubtitle}
           </Typography>
         </Box>
 
@@ -124,10 +126,25 @@ export default function RegisterOwnerPage() {
               </Alert>
             )}
 
+            <Box sx={{ display: "flex", justifyContent: "flex-end", mb: 2 }}>
+              <select
+                aria-label={t.language}
+                value={language}
+                onChange={(event) => setLanguage(event.target.value as typeof language)}
+                className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700"
+              >
+                {LANGUAGE_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </Box>
+
             <form onSubmit={handleSubmit(onSubmit)}>
               <TextField
                 {...register("name")}
-                label="Full Name"
+                label={t.fullName}
                 fullWidth
                 margin="normal"
                 error={Boolean(errors.name)}
@@ -138,7 +155,7 @@ export default function RegisterOwnerPage() {
 
               <TextField
                 {...register("email")}
-                label="Email Address"
+                label={t.emailAddress}
                 fullWidth
                 margin="normal"
                 error={Boolean(errors.email)}
@@ -149,7 +166,7 @@ export default function RegisterOwnerPage() {
 
               <TextField
                 {...register("phone")}
-                label="Phone Number"
+                label={t.phoneNumber}
                 fullWidth
                 margin="normal"
                 error={Boolean(errors.phone)}
@@ -160,7 +177,7 @@ export default function RegisterOwnerPage() {
 
               <TextField
                 {...register("password")}
-                label="Password"
+                label={t.password}
                 type="password"
                 fullWidth
                 margin="normal"
@@ -179,15 +196,15 @@ export default function RegisterOwnerPage() {
                 disabled={submitting}
                 sx={{ py: 1.5, mb: 2 }}
               >
-                {submitting ? <CircularProgress size={24} color="inherit" /> : "Sign Up"}
+                {submitting ? <CircularProgress size={24} color="inherit" /> : t.signUp}
               </Button>
             </form>
 
             <Box sx={{ display: "flex", justifyContent: "center", mt: 1 }}>
               <Typography variant="body2" sx={{ color: "text.secondary" }}>
-                Already have an account?{" "}
+                {t.alreadyHaveAccount}{" "}
                 <Link href="/login" sx={{ fontWeight: 600, textDecoration: "none" }}>
-                  Sign In
+                  {t.signIn}
                 </Link>
               </Typography>
             </Box>

@@ -62,7 +62,8 @@ export async function sendWhatsAppMessage(
   tenantId: string,
   toPhone: string,
   messageType: string,
-  payload: any
+  payload: any,
+  options?: { existingLogId?: string }
 ) {
   // Fetch WhatsApp settings configuration
   const config = await prisma.whatsAppConfig.findUnique({
@@ -85,16 +86,31 @@ export async function sendWhatsAppMessage(
     ...payload,
   };
 
-  // Create PENDING/SENT log entry
-  const log = await prisma.whatsAppMessageLog.create({
-    data: {
-      pgId,
-      tenantId,
-      tenantPhone: normalizedPhone,
-      messageType,
-      status: "SENT",
-    },
-  });
+  let log;
+
+  if (options?.existingLogId) {
+    log = await prisma.whatsAppMessageLog.update({
+      where: { id: options.existingLogId },
+      data: {
+        pgId,
+        tenantId,
+        tenantPhone: normalizedPhone,
+        messageType,
+        status: "SENT",
+        errorMessage: null,
+      },
+    });
+  } else {
+    log = await prisma.whatsAppMessageLog.create({
+      data: {
+        pgId,
+        tenantId,
+        tenantPhone: normalizedPhone,
+        messageType,
+        status: "SENT",
+      },
+    });
+  }
 
   try {
     const response = await axios.post(url, body, {
@@ -133,11 +149,17 @@ export async function sendWhatsAppMessage(
   }
 }
 
-export async function sendText(pgId: string, tenantId: string, toPhone: string, text: string) {
+export async function sendText(
+  pgId: string,
+  tenantId: string,
+  toPhone: string,
+  text: string,
+  options?: { existingLogId?: string }
+) {
   return await sendWhatsAppMessage(pgId, tenantId, toPhone, "TEXT", {
     type: "text",
     text: { body: text },
-  });
+  }, options);
 }
 
 export async function sendTemplate(
@@ -146,7 +168,8 @@ export async function sendTemplate(
   toPhone: string,
   templateName: string,
   languageCode: string = "en",
-  components: any[] = []
+  components: any[] = [],
+  options?: { existingLogId?: string }
 ) {
   return await sendWhatsAppMessage(pgId, tenantId, toPhone, "TEMPLATE", {
     type: "template",
@@ -155,7 +178,7 @@ export async function sendTemplate(
       language: { code: languageCode },
       components,
     },
-  });
+  }, options);
 }
 
 export async function sendDocument(
@@ -163,7 +186,8 @@ export async function sendDocument(
   tenantId: string,
   toPhone: string,
   documentUrl: string,
-  filename: string
+  filename: string,
+  options?: { existingLogId?: string }
 ) {
   // Ensure the document URL is fully qualified for Meta Cloud API access
   let fullUrl = documentUrl;
@@ -177,7 +201,7 @@ export async function sendDocument(
   if (fullUrl.includes("localhost") || fullUrl.includes("127.0.0.1") || fullUrl.includes("receipts/")) {
     console.warn(`Local mock PDF link detected: ${fullUrl}. Meta API requires public URL.`);
     // We send a text message with the direct download link as fallback for testing.
-    return await sendText(pgId, tenantId, toPhone, `Hello! Please download your payment receipt here: ${fullUrl}`);
+    return await sendText(pgId, tenantId, toPhone, `Hello! Please download your payment receipt here: ${fullUrl}`, options);
   }
 
   return await sendWhatsAppMessage(pgId, tenantId, toPhone, "RECEIPT", {
@@ -186,7 +210,7 @@ export async function sendDocument(
       link: fullUrl,
       filename: filename,
     },
-  });
+  }, options);
 }
 
 export async function sendImage(
@@ -194,7 +218,8 @@ export async function sendImage(
   tenantId: string,
   toPhone: string,
   imageUrl: string,
-  caption?: string
+  caption?: string,
+  options?: { existingLogId?: string }
 ) {
   let fullUrl = imageUrl;
   if (imageUrl.startsWith("/")) {
@@ -204,7 +229,7 @@ export async function sendImage(
 
   if (fullUrl.includes("localhost") || fullUrl.includes("127.0.0.1")) {
     console.warn(`Local mock image link detected: ${fullUrl}. Meta API requires public URL.`);
-    return await sendText(pgId, tenantId, toPhone, `Hello! View your receipt image here: ${fullUrl}${caption ? ` - ${caption}` : ""}`);
+    return await sendText(pgId, tenantId, toPhone, `Hello! View your receipt image here: ${fullUrl}${caption ? ` - ${caption}` : ""}`, options);
   }
 
   return await sendWhatsAppMessage(pgId, tenantId, toPhone, "IMAGE", {
@@ -213,7 +238,7 @@ export async function sendImage(
       link: fullUrl,
       caption: caption,
     },
-  });
+  }, options);
 }
 
 // Template Builders

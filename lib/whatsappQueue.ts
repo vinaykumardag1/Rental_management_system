@@ -1,11 +1,14 @@
 import { Queue, Worker, Job } from "bullmq";
 import IORedis from "ioredis";
 import * as whatsappService from "./whatsapp";
+import prisma from "./prisma";
 
 const REDIS_URL = process.env.REDIS_URL;
 let queue: Queue | null = null;
 let worker: Worker | null = null;
 let isQueueEnabled = false;
+let dbQueueTimer: NodeJS.Timeout | null = null;
+let isDbQueueProcessing = false;
 
 interface WhatsAppJobData {
   pgId: string;
@@ -13,6 +16,92 @@ interface WhatsAppJobData {
   toPhone: string;
   messageType: "TEXT" | "TEMPLATE" | "RECEIPT" | "IMAGE";
   payload: any;
+}
+
+function serializeQueuePayload(data: WhatsAppJobData) {
+  return JSON.stringify({
+    pgId: data.pgId,
+    tenantId: data.tenantId,
+    toPhone: data.toPhone,
+    messageType: data.messageType,
+    payload: data.payload,
+  });
+}
+
+async function processPendingDbJobs() {
+  if (isDbQueueProcessing) {
+    return;
+  }
+
+  isDbQueueProcessing = true;
+
+  try {
+    const pendingJobs = await prisma.whatsAppMessageLog.findMany({
+      where: { status: "QUEUED" },
+      orderBy: { createdAt: "asc" },
+      take: 10,
+    });
+
+    for (const job of pendingJobs) {
+      try {
+        const payload = JSON.parse(job.errorMessage || "{}");
+        if (!payload || !payload.messageType) {
+          continue;
+        }
+
+        if (payload.messageType === "TEXT") {
+          await whatsappService.sendText(payload.pgId, payload.tenantId, payload.toPhone, payload.payload?.text, {
+            existingLogId: job.id,
+          });
+        } else if (payload.messageType === "TEMPLATE") {
+          await whatsappService.sendTemplate(
+            payload.pgId,
+            payload.tenantId,
+            payload.toPhone,
+            payload.payload?.templateName,
+            payload.payload?.languageCode,
+            payload.payload?.components,
+            { existingLogId: job.id }
+          );
+        } else if (payload.messageType === "RECEIPT") {
+          await whatsappService.sendDocument(
+            payload.pgId,
+            payload.tenantId,
+            payload.toPhone,
+            payload.payload?.documentUrl,
+            payload.payload?.filename,
+            { existingLogId: job.id }
+          );
+        } else if (payload.messageType === "IMAGE") {
+          await whatsappService.sendImage(
+            payload.pgId,
+            payload.tenantId,
+            payload.toPhone,
+            payload.payload?.imageUrl,
+            payload.payload?.caption,
+            { existingLogId: job.id }
+          );
+        }
+      } catch (error: any) {
+        await prisma.whatsAppMessageLog.update({
+          where: { id: job.id },
+          data: {
+            status: "FAILED",
+            errorMessage: error.message || "Unknown queue processing error",
+            retryCount: { increment: 1 },
+          },
+        });
+      }
+    }
+  } finally {
+    isDbQueueProcessing = false;
+  }
+}
+
+if (!dbQueueTimer) {
+  dbQueueTimer = setInterval(() => {
+    void processPendingDbJobs();
+  }, 3000);
 }
 
 // Initialize BullMQ if REDIS_URL environment variable is provided
@@ -85,24 +174,25 @@ if (REDIS_URL) {
 }
 
 export async function addWhatsAppJob(data: WhatsAppJobData) {
-  if (isQueueEnabled && queue) {
-    try {
-      await queue.add(`msg-${Date.now()}`, data, {
-        attempts: 3,
-        backoff: {
-          type: "exponential",
-          delay: 5000,
-        },
-      });
-      console.log(`WhatsApp message queued successfully via BullMQ for ${data.toPhone}`);
-      return { status: "queued" };
-    } catch (err) {
-      console.error("BullMQ add failed, falling back to sync execution:", err);
-    }
+  try {
+    const log = await prisma.whatsAppMessageLog.create({
+      data: {
+        pgId: data.pgId,
+        tenantId: data.tenantId,
+        tenantPhone: data.toPhone,
+        messageType: data.messageType,
+        status: "QUEUED",
+        errorMessage: serializeQueuePayload(data),
+      },
+    });
+
+    console.log(`WhatsApp message queued in DB for ${data.toPhone} (job ${log.id})`);
+    return { status: "queued_db", jobId: log.id };
+  } catch (error: any) {
+    console.error("Database queue add failed, falling back to sync execution:", error.message);
   }
 
-  // Synchronous fallback
-  console.log(`Executing WhatsApp dispatch synchronously for ${data.toPhone} (Queue disabled/fallback)`);
+  console.log(`Executing WhatsApp dispatch synchronously for ${data.toPhone} (DB queue fallback)`);
   try {
     if (data.messageType === "TEXT") {
       await whatsappService.sendText(data.pgId, data.tenantId, data.toPhone, data.payload.text);
