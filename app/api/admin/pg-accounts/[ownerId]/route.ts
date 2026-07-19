@@ -242,3 +242,51 @@ export async function DELETE(
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
+
+export async function PATCH(
+  request: Request,
+  { params }: { params: Promise<{ ownerId: string }> }
+) {
+  try {
+    const { ownerId } = await params;
+    const userId = request.headers.get("x-user-id");
+    const role = request.headers.get("x-user-role");
+
+    if (!userId || role !== "SUPER_ADMIN") {
+      return NextResponse.json({ error: "Forbidden: Super Admin only" }, { status: 403 });
+    }
+
+    const body = await request.json();
+    const { status } = body;
+
+    if (!status || (status !== "ACTIVE" && status !== "SUSPENDED")) {
+      return NextResponse.json({ error: "Invalid status value. Must be ACTIVE or SUSPENDED." }, { status: 400 });
+    }
+
+    // Verify user exists and is a PG_OWNER
+    const userToUpdate = await prisma.user.findUnique({
+      where: { id: ownerId },
+    });
+
+    if (!userToUpdate) {
+      return NextResponse.json({ error: "PG Owner not found" }, { status: 404 });
+    }
+
+    if (userToUpdate.role !== "PG_OWNER") {
+      return NextResponse.json({ error: "User is not a PG Owner" }, { status: 400 });
+    }
+
+    const updatedUser = await prisma.user.update({
+      where: { id: ownerId },
+      data: { status },
+    });
+
+    return NextResponse.json({
+      message: `PG Owner account ${status === "ACTIVE" ? "activated" : "suspended"} successfully`,
+      status: updatedUser.status,
+    });
+  } catch (error: any) {
+    console.error("Patch PG account status error:", error);
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+  }
+}

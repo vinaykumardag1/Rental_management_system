@@ -196,6 +196,17 @@ export default function DashboardPage() {
     }
   };
 
+  const handleToggleAccountStatus = async (ownerId: string, currentStatus: string) => {
+    const nextStatus = currentStatus === "ACTIVE" ? "SUSPENDED" : "ACTIVE";
+    try {
+      const response = await api.patch(`/admin/pg-accounts/${ownerId}`, { status: nextStatus });
+      setSnackbar({ open: true, message: response.data.message, severity: "success" });
+      fetchDashboardData();
+    } catch (err: any) {
+      setSnackbar({ open: true, message: err.response?.data?.error || "Status update failed.", severity: "error" });
+    }
+  };
+
   // Landlord Manager actions
   const handleAddManager = async (form: any) => {
     await api.post("/owner/managers", form);
@@ -238,6 +249,7 @@ export default function DashboardPage() {
           onOpenEdit={handleOpenEdit}
           onDeleteAccount={handleDeleteAccount}
           onAddProperty={handleOpenAddProperty}
+          onToggleAccountStatus={handleToggleAccountStatus}
         />
       ) : !activePg?.id ? (
         <Box sx={{ p: 4, textAlign: "center" }}>

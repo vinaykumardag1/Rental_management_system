@@ -42,6 +42,7 @@ interface SuperAdminOverviewProps {
   onOpenEdit: (pg: any) => void;
   onDeleteAccount: (pg: any) => void;
   onAddProperty: (ownerId: string) => void;
+  onToggleAccountStatus: (ownerId: string, currentStatus: string) => void;
 }
 
 export default function SuperAdminOverview({
@@ -51,6 +52,7 @@ export default function SuperAdminOverview({
   onOpenEdit,
   onDeleteAccount,
   onAddProperty,
+  onToggleAccountStatus,
 }: SuperAdminOverviewProps) {
   const summary = adminStats?.summary || {};
   const chartData = adminStats?.chartData || [];
@@ -147,12 +149,14 @@ export default function SuperAdminOverview({
                 <TableCell sx={{ fontWeight: 700 }}>Subscription Plan</TableCell>
                 <TableCell align="center" sx={{ fontWeight: 700 }}>PG Properties</TableCell>
                 <TableCell align="center" sx={{ fontWeight: 700 }}>Tenants Limit</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 700 }}>Status</TableCell>
                 <TableCell align="center" sx={{ fontWeight: 700 }}>Actions</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
               {ownerAccounts.map((owner) => {
                 const limitReached = owner.pgs.length >= (owner.subscription?.maxPGs || 2);
+                const isActive = owner.status === "ACTIVE";
                 return (
                   <TableRow key={owner.id} hover>
                     <TableCell sx={{ fontWeight: 600 }}>{owner.name}</TableCell>
@@ -179,16 +183,35 @@ export default function SuperAdminOverview({
                       </Typography>
                     </TableCell>
                     <TableCell align="center">
-                      <Button
+                      <Chip
+                        label={owner.status}
+                        color={isActive ? "success" : "error"}
                         size="small"
-                        variant="outlined"
-                        startIcon={<AddIcon />}
-                        onClick={() => onAddProperty(owner.id)}
-                        disabled={limitReached}
-                        sx={{ borderRadius: 1.5, textTransform: "none", fontWeight: 700 }}
-                      >
-                        {limitReached ? "Max PGs Reached" : "Add Location"}
-                      </Button>
+                        sx={{ fontWeight: 700, borderRadius: 1 }}
+                      />
+                    </TableCell>
+                    <TableCell align="center">
+                      <Box sx={{ display: "inline-flex", gap: 1 }}>
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          startIcon={<AddIcon />}
+                          onClick={() => onAddProperty(owner.id)}
+                          disabled={limitReached}
+                          sx={{ borderRadius: 1.5, textTransform: "none", fontWeight: 700 }}
+                        >
+                          {limitReached ? "Max PGs Reached" : "Add Location"}
+                        </Button>
+                        <Button
+                          size="small"
+                          variant="contained"
+                          color={isActive ? "error" : "success"}
+                          onClick={() => onToggleAccountStatus(owner.id, owner.status)}
+                          sx={{ borderRadius: 1.5, textTransform: "none", fontWeight: 700, minWidth: 100 }}
+                        >
+                          {isActive ? "Deactivate" : "Activate"}
+                        </Button>
+                      </Box>
                     </TableCell>
                   </TableRow>
                 );
