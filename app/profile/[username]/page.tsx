@@ -17,6 +17,10 @@ import {
   CircularProgress,
   Chip,
   InputAdornment,
+  MenuItem,
+  FormControl,
+  InputLabel,
+  Select,
 } from "@mui/material";
 import {
   Person as PersonIcon,
@@ -26,6 +30,7 @@ import {
   Shield as ShieldIcon,
   CalendarToday as CalendarIcon,
   Business as BusinessIcon,
+  QrCode2 as QrIcon,
 } from "@mui/icons-material";
 import { motion } from "framer-motion";
 import { useAuthStore } from "@/lib/store";
@@ -66,6 +71,18 @@ export default function ProfilePage({ params }: ProfilePageProps) {
     confirmPassword: "",
   });
 
+  // Property UPI settings state
+  const [properties, setProperties] = useState<any[]>([]);
+  const [selectedPgId, setSelectedPgId] = useState<string>("");
+  const [upiForm, setUpiForm] = useState({
+    upiId: "",
+    upiPayeeName: "",
+  });
+  const [settingsLoading, setSettingsLoading] = useState(false);
+  const [settingsSubmitting, setSettingsSubmitting] = useState(false);
+  const [settingsError, setSettingsError] = useState<string | null>(null);
+  const [settingsSuccess, setSettingsSuccess] = useState<string | null>(null);
+
   useEffect(() => {
     const fetchLatestDetails = async () => {
       try {
@@ -96,6 +113,69 @@ export default function ProfilePage({ params }: ProfilePageProps) {
 
     fetchLatestDetails();
   }, [router]);
+
+  useEffect(() => {
+    const fetchProperties = async () => {
+      try {
+        const res = await api.get("/pg");
+        setProperties(res.data || []);
+        if (res.data && res.data.length > 0) {
+          setSelectedPgId(res.data[0].id);
+        }
+      } catch (err) {
+        console.error("Failed to load properties for UPI settings:", err);
+      }
+    };
+    fetchProperties();
+  }, []);
+
+  useEffect(() => {
+    if (!selectedPgId) return;
+    const fetchPgSettings = async () => {
+      setSettingsLoading(true);
+      setSettingsError(null);
+      try {
+        const res = await api.get(`/pg/${selectedPgId}/settings`);
+        setUpiForm({
+          upiId: res.data.UPI_ID || "",
+          upiPayeeName: res.data.UPI_PAYEE_NAME || "",
+        });
+      } catch (err: any) {
+        console.error("Failed to load PG settings:", err);
+        setSettingsError("Failed to load settings for this property.");
+      } finally {
+        setSettingsLoading(false);
+      }
+    };
+    fetchPgSettings();
+  }, [selectedPgId]);
+
+  const handleUpiChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setUpiForm((prev) => ({
+      ...prev,
+      [e.target.name]: e.target.value,
+    }));
+  };
+
+  const handleUpiSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedPgId) return;
+    setSettingsSubmitting(true);
+    setSettingsError(null);
+    setSettingsSuccess(null);
+    try {
+      await api.put(`/pg/${selectedPgId}/settings`, {
+        UPI_ID: upiForm.upiId,
+        UPI_PAYEE_NAME: upiForm.upiPayeeName,
+      });
+      setSettingsSuccess("UPI Payment settings saved successfully.");
+    } catch (err: any) {
+      console.error("Failed to save UPI settings:", err);
+      setSettingsError(err.response?.data?.error || "Failed to save settings.");
+    } finally {
+      setSettingsSubmitting(false);
+    }
+  };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm((prev) => ({
@@ -498,6 +578,96 @@ export default function ProfilePage({ params }: ProfilePageProps) {
                 </Box>
               </CardContent>
             </Card>
+
+            {/* New UPI Payment Settings Card */}
+            {properties.length > 0 && (
+              <Card sx={{ mt: 4, borderRadius: 3, border: "1px solid", borderColor: "divider" }}>
+                <CardContent sx={{ p: 4 }}>
+                  <Box component="form" onSubmit={handleUpiSubmit} noValidate>
+                    <Typography variant="h5" sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2, fontWeight: 700 }}>
+                      <QrIcon color="primary" /> Property UPI & Payments Settings
+                    </Typography>
+                    
+                    <Typography variant="body2" sx={{ color: "text.secondary", mb: 3 }}>
+                      Configure standard Indian UPI payment deep-links for your tenant rent ledgers. Each property can have a unique UPI ID.
+                    </Typography>
+
+                    {settingsError && (
+                      <Alert severity="error" sx={{ mb: 3, borderRadius: 2 }}>
+                        {settingsError}
+                      </Alert>
+                    )}
+
+                    {settingsSuccess && (
+                      <Alert severity="success" sx={{ mb: 3, borderRadius: 2 }}>
+                        {settingsSuccess}
+                      </Alert>
+                    )}
+
+                    <Grid container spacing={3}>
+                      <Grid size={{ xs: 12, sm: 6 }}>
+                        <FormControl fullWidth>
+                          <InputLabel id="property-select-label">Select Property</InputLabel>
+                          <Select
+                            labelId="property-select-label"
+                            id="property-select"
+                            value={selectedPgId}
+                            label="Select Property"
+                            onChange={(e) => setSelectedPgId(e.target.value as string)}
+                          >
+                            {properties.map((pg) => (
+                              <MenuItem key={pg.id} value={pg.id}>
+                                {pg.name}
+                              </MenuItem>
+                            ))}
+                          </Select>
+                        </FormControl>
+                      </Grid>
+
+                      <Grid size={{ xs: 12, sm: 6 }}>
+                        <TextField
+                          required
+                          fullWidth
+                          label="UPI ID / VPA"
+                          name="upiId"
+                          value={upiForm.upiId}
+                          onChange={handleUpiChange}
+                          placeholder="e.g. name@upi or stayhub@ybl"
+                          disabled={settingsLoading}
+                          helperText="The UPI VPA address to receive tenant payments"
+                        />
+                      </Grid>
+
+                      <Grid size={{ xs: 12 }}>
+                        <TextField
+                          required
+                          fullWidth
+                          label="UPI Payee Name / Merchant Name"
+                          name="upiPayeeName"
+                          value={upiForm.upiPayeeName}
+                          onChange={handleUpiChange}
+                          placeholder="e.g. Royal PG Accommodations"
+                          disabled={settingsLoading}
+                          helperText="Name displayed on the tenant's payment app during verification"
+                        />
+                      </Grid>
+                    </Grid>
+
+                    <Box sx={{ mt: 4, display: "flex", gap: 2, justifyContent: "flex-end" }}>
+                      <Button
+                        type="submit"
+                        variant="contained"
+                        color="primary"
+                        disabled={settingsSubmitting || settingsLoading}
+                        sx={{ minWidth: 160 }}
+                      >
+                        {settingsSubmitting ? <CircularProgress size={24} color="inherit" /> : "Save Payment Settings"}
+                      </Button>
+                    </Box>
+                  </Box>
+                </CardContent>
+              </Card>
+            )}
           </Grid>
         </Grid>
       </motion.div>

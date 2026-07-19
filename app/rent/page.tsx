@@ -257,8 +257,11 @@ export default function RentPage() {
     
     // Build standard Indian UPI payment deep-link
     // upi://pay?pa=UPILinkMerchant&pn=MerchantName&am=Amount&cu=INR&tn=Note
-    const upiId = "stayhub@ybl"; // Replace with owner's registered UPI ID in production settings
-    const payeeName = "StayHub CRM PG";
+    const upiIdSetting = rent.pg?.settings?.find((s: any) => s.key === "UPI_ID")?.value;
+    const payeeNameSetting = rent.pg?.settings?.find((s: any) => s.key === "UPI_PAYEE_NAME")?.value;
+
+    const upiId = upiIdSetting || "stayhub@ybl";
+    const payeeName = payeeNameSetting || rent.pg?.name || "StayHub CRM PG";
     const note = `Rent-Room-${rent.bed?.room?.number}-${rent.month}-${rent.year}`;
     const amount = rent.totalAmount.toString();
 

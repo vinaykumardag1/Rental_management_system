@@ -59,6 +59,13 @@ export default function DashboardLayout({ children }: Props) {
           pgs = userProfile.ownedPGs || [];
         } else if (userProfile.role === "MANAGER" || userProfile.role === "STAFF") {
           pgs = userProfile.managedPGs || [];
+        } else if (userProfile.role === "TENANT") {
+          try {
+            const pgsRes = await api.get("/pg");
+            pgs = pgsRes.data || [];
+          } catch (e) {
+            console.error("Failed to fetch PGs for TENANT:", e);
+          }
         }
 
         const allPgsOption = { id: "all", name: "All Properties", address: "Global Portfolio" };
