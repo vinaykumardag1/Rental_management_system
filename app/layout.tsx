@@ -7,12 +7,15 @@ const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://rentpgms.com";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
+
   title: {
     default: "RentPGMS - Enterprise PG & Co-Living Management System",
     template: "%s | RentPGMS",
   },
+
   description:
     "RentPGMS is the all-in-one PG & Co-Living Management System. Streamline room allocations, tenant onboarding, automated WhatsApp billing, and real-time expense tracking.",
+
   keywords: [
     "RentPGMS",
     "PG Management System",
@@ -23,22 +26,29 @@ export const metadata: Metadata = {
     "Tenant Onboarding Portal",
     "PG Automation",
   ],
+
   authors: [{ name: "RentPGMS Team" }],
   creator: "RentPGMS",
   publisher: "RentPGMS",
+
   formatDetection: {
     email: false,
     address: false,
     telephone: false,
   },
+
   icons: {
     icon: [
-      { url: "/favicon.ico", sizes: "any" },
-      { url: "/favicon.svg", type: "image/svg+xml" },
+      {
+        url: "/favicon.ico",
+        sizes: "any",
+        type: "image/x-icon",
+      },
     ],
     shortcut: "/favicon.ico",
-    apple: "/favicon.svg",
+    apple: "/favicon.ico",
   },
+
   openGraph: {
     title: "RentPGMS - Enterprise PG & Co-Living Management System",
     description:
@@ -62,6 +72,7 @@ export const metadata: Metadata = {
     locale: "en_US",
     type: "website",
   },
+
   twitter: {
     card: "summary_large_image",
     title: "RentPGMS - Enterprise PG & Co-Living Management System",
@@ -70,6 +81,7 @@ export const metadata: Metadata = {
     images: ["/og-image.svg"],
     creator: "@RentPGMS",
   },
+
   robots: {
     index: true,
     follow: true,
@@ -85,9 +97,9 @@ export const metadata: Metadata = {
 
 export default function RootLayout({
   children,
-}: Readonly<{
+}: {
   children: React.ReactNode;
-}>) {
+}) {
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
@@ -105,16 +117,14 @@ export default function RootLayout({
 
   return (
     <html lang="en">
-      <head>
-        <link rel="icon" href="/favicon.ico" sizes="any" />
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-        <link rel="apple-touch-icon" href="/favicon.svg" />
+      <body>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(jsonLd),
+          }}
         />
-      </head>
-      <body>
+
         <ThemeRegistry>
           <LanguageProvider>{children}</LanguageProvider>
         </ThemeRegistry>

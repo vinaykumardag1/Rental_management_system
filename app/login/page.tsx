@@ -54,7 +54,7 @@ export default function LoginPage() {
       setAuth(res.data.user, res.data.token);
       if (res.data.activePg) useAuthStore.getState().setActivePg(res.data.activePg);
       if (res.data.availablePGs) useAuthStore.getState().setAvailablePGs(res.data.availablePGs);
-      
+
       router.push("/dashboard");
     } catch (err: any) {
       setError(err.response?.data?.message || "Failed to login. Please check your credentials.");
@@ -165,9 +165,7 @@ export default function LoginPage() {
               <Link href="#" variant="body2" color="primary" sx={{ fontWeight: 500, textDecoration: "none" }}>
                 {t.forgotPassword}
               </Link>
-              <Link href="/register" variant="body2" color="primary" sx={{ fontWeight: 600, textDecoration: "none" }}>
-                {t.registerPgOwner}
-              </Link>
+
             </Box>
           </CardContent>
         </Card>
