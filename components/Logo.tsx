@@ -46,11 +46,12 @@ export default function Logo({
 
       {variant !== "iconOnly" && (
         <div className="flex flex-col leading-none">
-          <div className={`font-black tracking-tight ${currentSize.text} ${light ? "text-white" : "text-slate-900"}`}>
-            Rent<span className="bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 bg-clip-text text-transparent">PGMS</span>
+          <div className={`font-black tracking-tight ${currentSize.text}`}>
+            <span className={light ? "text-amber-400" : "text-amber-500 dark:text-amber-400"}>Rent</span>
+            <span className="bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 bg-clip-text text-transparent">PGMS</span>
           </div>
-          <span className={`font-extrabold uppercase tracking-widest ${currentSize.sub} ${light ? "text-amber-400" : "text-amber-600"}`}>
-            AI HOUSING &amp; RENT CRM
+          <span className={`font-extrabold uppercase tracking-widest ${currentSize.sub} ${light ? "text-emerald-400" : "text-emerald-600 dark:text-emerald-400"}`}>
+            SIMPLIFYING PG &amp; RENT MANAGEMENT
           </span>
         </div>
       )}
