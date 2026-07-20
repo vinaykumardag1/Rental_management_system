@@ -82,7 +82,11 @@ export default function RegisterOwnerPage() {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        background: "linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)",
+        bgcolor: "background.default",
+        background: (theme) =>
+          theme.palette.mode === "dark"
+            ? "radial-gradient(circle at top, #162032 0%, #0b0f19 100%)"
+            : "linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)",
         py: 4,
       }}
     >
@@ -112,7 +116,7 @@ export default function RegisterOwnerPage() {
           </Typography>
         </Box>
 
-        <Card sx={{ border: "1px solid #f1f5f9", boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.05)" }}>
+        <Card sx={{ borderRadius: 3 }}>
           <CardContent sx={{ p: 4 }}>
             {error && (
               <Alert severity="error" sx={{ mb: 3, borderRadius: 2 }}>

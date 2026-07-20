@@ -115,19 +115,19 @@ export default function PremiumSaaSLandingPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#fcfcfd] text-slate-900 font-sans selection:bg-indigo-100 antialiased">
+    <div className="min-h-screen bg-[#fcfcfd] dark:bg-[#0b0f19] text-slate-900 dark:text-slate-100 font-sans selection:bg-indigo-100 antialiased transition-colors duration-200">
       
       {/* Dynamic Header Component */}
-      <header className="sticky top-0 z-50 border-b border-slate-100 bg-[#fcfcfd]/80 backdrop-blur-md">
+      <header className="sticky top-0 z-50 border-b border-slate-100 dark:border-slate-800/80 bg-[#fcfcfd]/80 dark:bg-[#0b0f19]/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
           <Logo size="md" />
           
-          <nav className="hidden md:flex items-center gap-8 text-sm font-semibold text-slate-600">
-            <a href="#super-admin" className="hover:text-slate-950 transition">Super Admin</a>
-            <a href="#owner-dashboard" className="hover:text-slate-950 transition">Owner Suite</a>
-            <a href="#whatsapp-features" className="hover:text-slate-950 transition">Automation</a>
-            <a href="#all-features" className="hover:text-slate-950 transition">Features</a>
-            <a href="#pricing" className="hover:text-slate-950 transition">Pricing</a>
+          <nav className="hidden md:flex items-center gap-8 text-sm font-semibold text-slate-600 dark:text-slate-300">
+            <a href="#super-admin" className="hover:text-slate-950 dark:hover:text-white transition">Super Admin</a>
+            <a href="#owner-dashboard" className="hover:text-slate-950 dark:hover:text-white transition">Owner Suite</a>
+            <a href="#whatsapp-features" className="hover:text-slate-950 dark:hover:text-white transition">Automation</a>
+            <a href="#all-features" className="hover:text-slate-950 dark:hover:text-white transition">Features</a>
+            <a href="#pricing" className="hover:text-slate-950 dark:hover:text-white transition">Pricing</a>
           </nav>
 
           <div className="hidden md:flex items-center gap-3">
@@ -135,7 +135,7 @@ export default function PremiumSaaSLandingPage() {
               aria-label={t.language}
               value={language}
               onChange={(event) => setLanguage(event.target.value as typeof language)}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm"
+              className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-sm font-semibold text-slate-700 dark:text-slate-200 shadow-sm"
             >
               {LANGUAGE_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -143,36 +143,36 @@ export default function PremiumSaaSLandingPage() {
                 </option>
               ))}
             </select>
-            <button className="text-sm font-semibold text-slate-600 hover:text-slate-950 transition px-3 py-2">
+            <button className="text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white transition px-3 py-2">
               {t.signIn}
             </button>
-            <button className="rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 transition shadow-sm">
+            <button className="rounded-xl bg-slate-950 dark:bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 dark:hover:bg-indigo-500 transition shadow-sm">
               {t.getStarted}
             </button>
           </div>
 
           {/* Mobile Menu Button Trigger */}
-          <button className="md:hidden p-2 text-slate-600 hover:text-slate-950 focus:outline-none" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
+          <button className="md:hidden p-2 text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white focus:outline-none" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
             {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
           </button>
         </div>
 
         {/* Mobile Navigation Dropdown Tray */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-t border-slate-100 bg-[#fcfcfd] px-6 py-4 space-y-4 shadow-inner">
-            <nav className="flex flex-col gap-3 text-sm font-semibold text-slate-600">
-              <a href="#super-admin" onClick={() => setMobileMenuOpen(false)} className="py-2 hover:text-slate-950">Super Admin</a>
-              <a href="#owner-dashboard" onClick={() => setMobileMenuOpen(false)} className="py-2 hover:text-slate-950">Owner Suite</a>
-              <a href="#whatsapp-features" onClick={() => setMobileMenuOpen(false)} className="py-2 hover:text-slate-950">Automation</a>
-              <a href="#all-features" onClick={() => setMobileMenuOpen(false)} className="py-2 hover:text-slate-950">Features</a>
-              <a href="#pricing" onClick={() => setMobileMenuOpen(false)} className="py-2 hover:text-slate-950">Pricing</a>
+          <div className="md:hidden border-t border-slate-100 dark:border-slate-800 bg-[#fcfcfd] dark:bg-[#0b0f19] px-6 py-4 space-y-4 shadow-inner">
+            <nav className="flex flex-col gap-3 text-sm font-semibold text-slate-600 dark:text-slate-300">
+              <a href="#super-admin" onClick={() => setMobileMenuOpen(false)} className="py-2 hover:text-slate-950 dark:hover:text-white">Super Admin</a>
+              <a href="#owner-dashboard" onClick={() => setMobileMenuOpen(false)} className="py-2 hover:text-slate-950 dark:hover:text-white">Owner Suite</a>
+              <a href="#whatsapp-features" onClick={() => setMobileMenuOpen(false)} className="py-2 hover:text-slate-950 dark:hover:text-white">Automation</a>
+              <a href="#all-features" onClick={() => setMobileMenuOpen(false)} className="py-2 hover:text-slate-950 dark:hover:text-white">Features</a>
+              <a href="#pricing" onClick={() => setMobileMenuOpen(false)} className="py-2 hover:text-slate-950 dark:hover:text-white">Pricing</a>
             </nav>
-            <div className="pt-4 border-t border-slate-100 flex flex-col gap-3">
+            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-col gap-3">
               <select
                 aria-label={t.language}
                 value={language}
                 onChange={(event) => setLanguage(event.target.value as typeof language)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200"
               >
                 {LANGUAGE_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>

@@ -6,7 +6,7 @@ import CssBaseline from "@mui/material/CssBaseline";
 import { AppRouterCacheProvider } from "@mui/material-nextjs/v15-appRouter";
 import { Inter } from "next/font/google";
 import useMediaQuery from "@mui/material/useMediaQuery";
-import { useThemeStore, ThemePreset } from "@/lib/themeStore";
+import { useThemeStore, PRESET_COLORS, ThemePreset } from "@/lib/themeStore";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -16,75 +16,21 @@ const inter = Inter({
 
 const getPalette = (mode: "light" | "dark", preset: ThemePreset) => {
   const isDark = mode === "dark";
-  
-  const presets = {
-    indigo: {
-      primary: {
-        main: "#6366f1", // Indigo
-        light: "#818cf8",
-        dark: "#4f46e5",
-        contrastText: "#ffffff",
-      },
-      secondary: {
-        main: "#ec4899", // Pink
-        light: "#f472b6",
-        dark: "#db2777",
-        contrastText: "#ffffff",
-      },
-    },
-    teal: {
-      primary: {
-        main: "#0d9488", // Teal
-        light: "#2dd4bf",
-        dark: "#0f766e",
-        contrastText: "#ffffff",
-      },
-      secondary: {
-        main: "#10b981", // Emerald
-        light: "#34d399",
-        dark: "#059669",
-        contrastText: "#ffffff",
-      },
-    },
-    violet: {
-      primary: {
-        main: "#8b5cf6", // Violet
-        light: "#a78bfa",
-        dark: "#6d28d9",
-        contrastText: "#ffffff",
-      },
-      secondary: {
-        main: "#f59e0b", // Amber
-        light: "#fbbf24",
-        dark: "#d97706",
-        contrastText: "#ffffff",
-      },
-    },
-    amber: {
-      primary: {
-        main: "#d97706", // Amber
-        light: "#fbbf24",
-        dark: "#b45309",
-        contrastText: "#ffffff",
-      },
-      secondary: {
-        main: "#ea580c", // Orange
-        light: "#f97316",
-        dark: "#c2410c",
-        contrastText: "#ffffff",
-      },
-    },
-  };
-
-  const selectedPreset = presets[preset] || presets.indigo;
+  const selectedPreset = PRESET_COLORS[preset] || PRESET_COLORS.indigo;
 
   return {
     mode,
-    primary: selectedPreset.primary,
-    secondary: selectedPreset.secondary,
+    primary: {
+      ...selectedPreset.primary,
+      contrastText: "#ffffff",
+    },
+    secondary: {
+      ...selectedPreset.secondary,
+      contrastText: "#ffffff",
+    },
     background: {
-      default: isDark ? "#0f172a" : "#f8fafc",
-      paper: isDark ? "#1e293b" : "#ffffff",
+      default: isDark ? "#0b0f19" : "#f8fafc",
+      paper: isDark ? "#111827" : "#ffffff",
     },
     text: {
       primary: isDark ? "#f8fafc" : "#0f172a",
@@ -105,7 +51,7 @@ const getPalette = (mode: "light" | "dark", preset: ThemePreset) => {
       light: "#f87171",
       dark: "#dc2626",
     },
-    divider: isDark ? "#334155" : "#e2e8f0",
+    divider: isDark ? "rgba(255, 255, 255, 0.08)" : "#e2e8f0",
   };
 };
 
@@ -118,15 +64,46 @@ export default function ThemeRegistry({ children }: { children: React.ReactNode 
     setMounted(true);
   }, []);
 
-  // SSR fallback values to prevent hydration errors
   const activeMode = mounted
-    ? (themeMode === "system" ? (prefersDarkMode ? "dark" : "light") : themeMode)
+    ? themeMode === "system"
+      ? prefersDarkMode
+        ? "dark"
+        : "light"
+      : themeMode
     : "light";
   const activePreset = mounted ? themePreset : "indigo";
 
+  // Sync mode and colors to DOM HTML attributes and CSS Root variables
+  React.useEffect(() => {
+    if (!mounted) return;
+
+    const root = document.documentElement;
+    const isDark = activeMode === "dark";
+
+    if (isDark) {
+      root.classList.add("dark");
+    } else {
+      root.classList.remove("dark");
+    }
+    root.setAttribute("data-theme", activeMode);
+    root.style.colorScheme = activeMode;
+
+    const preset = PRESET_COLORS[activePreset] || PRESET_COLORS.indigo;
+    root.style.setProperty("--color-primary-main", preset.primary.main);
+    root.style.setProperty("--color-primary-light", preset.primary.light);
+    root.style.setProperty("--color-primary-dark", preset.primary.dark);
+    root.style.setProperty("--color-secondary-main", preset.secondary.main);
+    root.style.setProperty("--bg-default", isDark ? "#0b0f19" : "#f8fafc");
+    root.style.setProperty("--bg-paper", isDark ? "#111827" : "#ffffff");
+    root.style.setProperty("--text-primary", isDark ? "#f8fafc" : "#0f172a");
+    root.style.setProperty("--text-secondary", isDark ? "#94a3b8" : "#475569");
+    root.style.setProperty("--border-color", isDark ? "rgba(255, 255, 255, 0.08)" : "#e2e8f0");
+  }, [activeMode, activePreset, mounted]);
+
   const theme = React.useMemo(() => {
     const palette = getPalette(activeMode, activePreset);
-    
+    const isDark = activeMode === "dark";
+
     return createTheme({
       palette,
       typography: {
@@ -175,6 +152,15 @@ export default function ThemeRegistry({ children }: { children: React.ReactNode 
         borderRadius: 12,
       },
       components: {
+        MuiCssBaseline: {
+          styleOverrides: {
+            body: {
+              backgroundColor: isDark ? "#0b0f19" : "#f8fafc",
+              color: isDark ? "#f8fafc" : "#0f172a",
+              transition: "background-color 0.2s ease, color 0.2s ease",
+            },
+          },
+        },
         MuiButton: {
           styleOverrides: {
             root: ({ ownerState, theme }: any) => ({
@@ -194,9 +180,12 @@ export default function ThemeRegistry({ children }: { children: React.ReactNode 
         MuiPaper: {
           styleOverrides: {
             root: ({ theme }: any) => ({
-              boxShadow: "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)",
+              boxShadow: isDark
+                ? "0 4px 20px 0 rgba(0, 0, 0, 0.4)"
+                : "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)",
               border: `1px solid ${theme.palette.divider}`,
               backgroundImage: "none",
+              backgroundColor: theme.palette.background.paper,
             }),
           },
         },
@@ -204,9 +193,12 @@ export default function ThemeRegistry({ children }: { children: React.ReactNode 
           styleOverrides: {
             root: ({ theme }: any) => ({
               borderRadius: 12,
-              boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05)",
+              boxShadow: isDark
+                ? "0 4px 20px 0 rgba(0, 0, 0, 0.35)"
+                : "0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05)",
               border: `1px solid ${theme.palette.divider}`,
               backgroundImage: "none",
+              backgroundColor: theme.palette.background.paper,
             }),
           },
         },
@@ -214,12 +206,41 @@ export default function ThemeRegistry({ children }: { children: React.ReactNode 
           styleOverrides: {
             head: ({ theme }: any) => ({
               fontWeight: 600,
-              backgroundColor: theme.palette.mode === "dark" ? "#1e293b" : "#f8fafc",
+              backgroundColor: theme.palette.mode === "dark" ? "#162032" : "#f8fafc",
               color: theme.palette.text.secondary,
               borderBottom: `1px solid ${theme.palette.divider}`,
             }),
             root: ({ theme }: any) => ({
               borderBottom: `1px solid ${theme.palette.divider}`,
+            }),
+          },
+        },
+        MuiOutlinedInput: {
+          styleOverrides: {
+            root: ({ theme }: any) => ({
+              backgroundColor: theme.palette.mode === "dark" ? "rgba(11, 15, 25, 0.6)" : "#ffffff",
+              "& .MuiOutlinedInput-notchedOutline": {
+                borderColor: theme.palette.divider,
+              },
+              "&:hover .MuiOutlinedInput-notchedOutline": {
+                borderColor: theme.palette.primary.light,
+              },
+            }),
+          },
+        },
+        MuiDialog: {
+          styleOverrides: {
+            paper: ({ theme }: any) => ({
+              backgroundColor: theme.palette.mode === "dark" ? "#111827" : "#ffffff",
+              border: `1px solid ${theme.palette.divider}`,
+            }),
+          },
+        },
+        MuiMenu: {
+          styleOverrides: {
+            paper: ({ theme }: any) => ({
+              backgroundColor: theme.palette.mode === "dark" ? "#111827" : "#ffffff",
+              border: `1px solid ${theme.palette.divider}`,
             }),
           },
         },

@@ -474,7 +474,7 @@ export default function PublicTenantRegistrationPage() {
                   <TextField {...register("fatherName")} label="Father's / Guardian Name" fullWidth error={Boolean(errors.fatherName)} helperText={errors.fatherName?.message} />
                 </Grid>
                 <Grid size={{ xs: 12, sm: 6 }}>
-                   <TextField {...register("dob")} label="Date of Birth" type="date" fullWidth slotProps={{ inputLabel: { shrink: true } }} error={Boolean(errors.dob)} helperText={errors.dob?.message} />
+                  <TextField {...register("dob")} label="Date of Birth" type="date" fullWidth slotProps={{ inputLabel: { shrink: true } }} error={Boolean(errors.dob)} helperText={errors.dob?.message} />
                 </Grid>
                 <Grid size={{ xs: 12, sm: 6 }}>
                   <TextField {...register("gender")} label="Gender" fullWidth error={Boolean(errors.gender)} helperText={errors.gender?.message} />
@@ -539,7 +539,7 @@ export default function PublicTenantRegistrationPage() {
                     <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 2 }}>
                       Passport Size Photo *
                     </Typography>
-                    
+
                     {cameraActive ? (
                       <Box sx={{ width: "100%", maxWidth: 320, position: "relative", mb: 2 }}>
                         <video ref={videoRef} style={{ width: "100%", borderRadius: 12, transform: "scaleX(-1)" }} playsInline muted />
@@ -557,9 +557,9 @@ export default function PublicTenantRegistrationPage() {
                         {photo ? (
                           <Box sx={{ position: "relative", width: 120, height: 120, mx: "auto" }}>
                             <img src={photo} alt="Profile preview" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%", border: "3px solid #3b82f6" }} />
-                            <IconButton 
-                              size="small" 
-                              color="error" 
+                            <IconButton
+                              size="small"
+                              color="error"
                               onClick={() => setPhoto(null)}
                               sx={{ position: "absolute", top: 0, right: 0, bgcolor: "white", boxShadow: 1, '&:hover': { bgcolor: "#fee2e2" } }}
                             >
@@ -571,7 +571,7 @@ export default function PublicTenantRegistrationPage() {
                             <CameraIcon sx={{ fontSize: 40, color: "text.secondary" }} />
                           </Box>
                         )}
-                        
+
                         {!photo && (
                           <Box sx={{ display: "flex", gap: 1, justifyContent: "center", mt: 2 }}>
                             <Button variant="contained" color="primary" size="small" startIcon={<CameraIcon />} onClick={startCamera}>
@@ -597,7 +597,7 @@ export default function PublicTenantRegistrationPage() {
                     <Typography variant="subtitle2" sx={{ fontWeight: 600, textAlign: "center" }}>
                       Identity Proof (Aadhaar Front & Back)
                     </Typography>
-                    
+
                     {/* Aadhaar Front */}
                     <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", p: 1.5, border: "1px solid #e2e8f0", borderRadius: 2, bgcolor: aadhaarFront ? "#f0fdf4" : "transparent" }}>
                       <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
@@ -690,9 +690,9 @@ export default function PublicTenantRegistrationPage() {
                       <Box sx={{ mt: 3 }}>
                         <FormControlLabel
                           control={
-                            <Checkbox 
-                              checked={consentChecked} 
-                              onChange={(e) => setConsentChecked(e.target.checked)} 
+                            <Checkbox
+                              checked={consentChecked}
+                              onChange={(e) => setConsentChecked(e.target.checked)}
                               color="primary"
                             />
                           }
