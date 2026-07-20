@@ -34,6 +34,8 @@ import {
 import KPIBlock from "./KPIBlock";
 import RevenueChart from "./RevenueChart";
 import PropertyDirectory from "./PropertyDirectory";
+import ClientLeadsManager from "./ClientLeadsManager";
+
 
 interface SuperAdminOverviewProps {
   adminStats: any;
@@ -134,7 +136,11 @@ export default function SuperAdminOverview({
         </Grid>
       </Grid>
 
+      {/* Client Call Requests & Landing Page Leads */}
+      <ClientLeadsManager />
+
       {/* Owners and Subscriptions Directory Card */}
+
       <Paper sx={{ p: 3, borderRadius: 3, mb: 4, border: "1px solid", borderColor: "divider" }}>
         <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>
           PG Owners & Subscription Plans

@@ -3,14 +3,15 @@
 import React, { useState } from "react";
 import { useLanguage, LANGUAGE_OPTIONS } from "@/components/LanguageProvider";
 import Logo from "@/components/Logo";
-import { 
-  Building2, 
-  Users, 
-  QrCode, 
-  FileText, 
-  ShieldCheck, 
-  Wrench, 
-  Check, 
+import Link from "next/link";
+import {
+  Building2,
+  Users,
+  QrCode,
+  FileText,
+  ShieldCheck,
+  Wrench,
+  Check,
   ChevronDown,
   ArrowRight,
   TrendingUp,
@@ -32,7 +33,56 @@ export default function PremiumSaaSLandingPage() {
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  // Lead capture form state
+  const [formData, setFormData] = useState({
+    name: "",
+    phone: "",
+    email: "",
+    propertyName: "",
+    city: "",
+    planInterest: "Growth Suite",
+    message: "",
+  });
+  const [formSubmitting, setFormSubmitting] = useState(false);
+  const [formSubmitted, setFormSubmitted] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const handleSelectPlan = (planTitle: string) => {
+    setFormData((prev) => ({ ...prev, planInterest: planTitle }));
+    const contactElem = document.getElementById("contact-section");
+    if (contactElem) {
+      contactElem.scrollIntoView({ behavior: "smooth" });
+    }
+  };
+
+  const handleContactSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+    if (!formData.name || !formData.phone || !formData.email) {
+      setFormError("Please fill in all required fields (Name, Phone, and Email).");
+      return;
+    }
+    setFormSubmitting(true);
+    try {
+      const res = await fetch("/api/public/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to submit request.");
+      }
+      setFormSubmitted(true);
+    } catch (err: any) {
+      setFormError(err.message || "Something went wrong. Please try again.");
+    } finally {
+      setFormSubmitting(false);
+    }
+  };
+
   const plans = [
+
     {
       title: "Starter Pack",
       desc: "Perfect for landlords managing independent buildings or small properties.",
@@ -116,12 +166,12 @@ export default function PremiumSaaSLandingPage() {
 
   return (
     <div className="min-h-screen bg-[#fcfcfd] dark:bg-[#0b0f19] text-slate-900 dark:text-slate-100 font-sans selection:bg-indigo-100 antialiased transition-colors duration-200">
-      
+
       {/* Dynamic Header Component */}
       <header className="sticky top-0 z-50 border-b border-slate-100 dark:border-slate-800/80 bg-[#fcfcfd]/80 dark:bg-[#0b0f19]/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
           <Logo size="md" />
-          
+
           <nav className="hidden md:flex items-center gap-8 text-sm font-semibold text-slate-600 dark:text-slate-300">
             <a href="#super-admin" className="hover:text-slate-950 dark:hover:text-white transition">Super Admin</a>
             <a href="#owner-dashboard" className="hover:text-slate-950 dark:hover:text-white transition">Owner Suite</a>
@@ -144,7 +194,7 @@ export default function PremiumSaaSLandingPage() {
               ))}
             </select>
             <button className="text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white transition px-3 py-2">
-              {t.signIn}
+              <a href="/login">{t.signIn}</a>
             </button>
             <button className="rounded-xl bg-slate-950 dark:bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 dark:hover:bg-indigo-500 transition shadow-sm">
               {t.getStarted}
@@ -180,7 +230,9 @@ export default function PremiumSaaSLandingPage() {
                   </option>
                 ))}
               </select>
-              <button className="w-full text-center py-2.5 text-sm font-semibold text-slate-600 border border-slate-200 rounded-xl bg-white">{t.signIn}</button>
+
+              <Link href="/login" className="block w-full text-center py-2.5 text-sm font-semibold text-slate-600 border border-slate-200 rounded-xl bg-white">{t.signIn}</Link>
+
               <button className="w-full text-center py-2.5 text-sm font-semibold text-white bg-indigo-600 rounded-xl shadow-md">{t.getStarted}</button>
             </div>
           </div>
@@ -213,7 +265,7 @@ export default function PremiumSaaSLandingPage() {
               </button>
             </div>
           </div>
-          
+
           {/* Asymmetric System Mockup Presentation */}
           <div className="lg:col-span-5 relative mt-8 lg:mt-0 w-full max-w-md mx-auto lg:max-w-none">
             <div className="absolute -inset-4 rounded-3xl bg-emerald-100/60 blur-xl -z-10 transform rotate-3" />
@@ -227,7 +279,7 @@ export default function PremiumSaaSLandingPage() {
                   <TrendingUp className="h-3 w-3" /> 94% Occupied
                 </span>
               </div>
-              
+
               <div className="grid grid-cols-2 gap-4 text-center">
                 <div className="p-3 bg-slate-50 border border-slate-100 rounded-xl">
                   <p className="text-[10px] font-bold text-slate-400 uppercase">Rent Ratio</p>
@@ -342,7 +394,7 @@ export default function PremiumSaaSLandingPage() {
               ))}
             </div>
           </div>
-          
+
           <div className="lg:order-1 bg-white border border-slate-200 rounded-3xl p-6 space-y-6 shadow-md">
             <div className="flex justify-between items-center bg-slate-50 p-3 rounded-xl border border-slate-100">
               <span className="text-xs font-bold text-slate-600">Select Portfolio Scope:</span>
@@ -458,7 +510,7 @@ export default function PremiumSaaSLandingPage() {
       {/* Pricing Configuration Layout */}
       <section id="pricing" className="bg-slate-950 text-white py-20 sm:py-28 rounded-[2rem] sm:rounded-[3rem] mx-4 my-8 px-6 overflow-hidden relative">
         <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-600/10 rounded-full blur-3xl pointer-events-none" />
-        
+
         <div className="mx-auto max-w-7xl">
           <div className="mx-auto max-w-3xl text-center space-y-4">
             <h2 className="text-3xl font-black tracking-tight sm:text-4xl">
@@ -471,7 +523,7 @@ export default function PremiumSaaSLandingPage() {
 
           <div className="mt-10 flex justify-center items-center gap-4">
             <span className={`text-sm font-semibold ${!isAnnual ? 'text-white' : 'text-slate-500'}`}>Monthly billing</span>
-            <button 
+            <button
               onClick={() => setIsAnnual(!isAnnual)}
               className="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-indigo-600 transition-colors ease-in-out focus:outline-none"
             >
@@ -487,13 +539,12 @@ export default function PremiumSaaSLandingPage() {
             {plans.map((plan, index) => {
               const currentPrice = isAnnual ? plan.priceAnnual : plan.priceMonthly;
               return (
-                <div 
-                  key={index} 
-                  className={`relative flex flex-col justify-between rounded-2xl bg-slate-900 border p-6 sm:p-8 transition-all ${
-                    plan.popular 
-                      ? 'border-indigo-500 shadow-2xl lg:scale-105 bg-slate-900/90' 
-                      : 'border-slate-800 shadow-sm'
-                  }`}
+                <div
+                  key={index}
+                  className={`relative flex flex-col justify-between rounded-2xl bg-slate-900 border p-6 sm:p-8 transition-all ${plan.popular
+                    ? 'border-indigo-500 shadow-2xl lg:scale-105 bg-slate-900/90'
+                    : 'border-slate-800 shadow-sm'
+                    }`}
                 >
                   {plan.popular && (
                     <div className="absolute -top-3 left-6 rounded-full bg-indigo-600 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
@@ -510,7 +561,7 @@ export default function PremiumSaaSLandingPage() {
                       <div>🏢 Max Properties: <span className="text-white font-bold">{plan.limits.pgs}</span></div>
                       <div>👥 Max Residents: <span className="text-white font-bold">{plan.limits.tenants}</span></div>
                     </div>
-                    
+
                     <div className="flex items-baseline gap-x-1 border-t border-slate-800/60 pt-4">
                       <span className="text-4xl font-black tracking-tight text-white">
                         ₹{currentPrice.toLocaleString("en-IN")}
@@ -527,13 +578,13 @@ export default function PremiumSaaSLandingPage() {
                       ))}
                     </ul>
                   </div>
-                  
-                  <button 
-                    className={`mt-8 block w-full rounded-xl py-3 text-center text-sm font-bold transition-all ${
-                      plan.popular 
-                        ? 'bg-indigo-600 text-white hover:bg-indigo-500 shadow-lg shadow-indigo-600/20' 
-                        : 'bg-slate-800 text-white hover:bg-slate-700'
-                    }`}
+
+                  <button
+                    onClick={() => handleSelectPlan(plan.title)}
+                    className={`mt-8 block w-full rounded-xl py-3 text-center text-sm font-bold transition-all ${plan.popular
+                      ? 'bg-indigo-600 text-white hover:bg-indigo-500 shadow-lg shadow-indigo-600/20'
+                      : 'bg-slate-800 text-white hover:bg-slate-700'
+                      }`}
                   >
                     {plan.cta}
                   </button>
@@ -544,7 +595,173 @@ export default function PremiumSaaSLandingPage() {
         </div>
       </section>
 
+      {/* Contact & Demo Lead Form Section */}
+      <section id="contact-section" className="mx-auto max-w-5xl px-6 py-16 sm:py-24">
+        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-8 sm:p-12 shadow-2xl relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-600/10 rounded-full blur-3xl pointer-events-none" />
+
+          <div className="text-center max-w-2xl mx-auto space-y-3 mb-10">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-bold uppercase tracking-wider">
+              <Sparkles className="w-3.5 h-3.5" /> Instant Call Request & Demo Setup
+            </div>
+            <h2 className="text-3xl font-black text-white sm:text-4xl tracking-tight">
+              Request a Callback or Free Demo
+            </h2>
+            <p className="text-sm text-slate-400">
+              Leave your details below. Our sales & setup executive will review your request and call you back directly.
+            </p>
+          </div>
+
+          {formSubmitted ? (
+            <div className="bg-emerald-950/60 border border-emerald-500/30 rounded-2xl p-8 text-center space-y-4 max-w-xl mx-auto">
+              <div className="w-14 h-14 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center mx-auto border border-emerald-500/30">
+                <CheckCircle2 className="w-8 h-8" />
+              </div>
+              <h3 className="text-2xl font-bold text-white">Thank You, {formData.name}!</h3>
+              <p className="text-sm text-slate-300 leading-relaxed">
+                Your request for <strong className="text-emerald-400">{formData.planInterest}</strong> has been successfully submitted. Our team has received your information and an admin will call you shortly on <strong className="text-white">{formData.phone}</strong>.
+              </p>
+              <div className="pt-2">
+                <button
+                  onClick={() => {
+                    setFormSubmitted(false);
+                    setFormData({ name: "", phone: "", email: "", propertyName: "", city: "", planInterest: "Growth Suite", message: "" });
+                  }}
+                  className="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-xl transition-colors"
+                >
+                  Submit Another Inquiry
+                </button>
+              </div>
+            </div>
+          ) : (
+            <form onSubmit={handleContactSubmit} className="space-y-6 max-w-3xl mx-auto">
+              {formError && (
+                <div className="p-4 bg-red-950/80 border border-red-500/40 rounded-xl text-red-200 text-xs font-medium">
+                  ⚠️ {formError}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
+                    Full Name <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Ramesh Kumar"
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    className="w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-colors"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
+                    Phone Number <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    placeholder="e.g. +91 98765 43210"
+                    value={formData.phone}
+                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                    className="w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-colors"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
+                    Email Address <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    placeholder="e.g. ramesh@gmail.com"
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    className="w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-colors"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
+                    Interested Plan
+                  </label>
+                  <select
+                    value={formData.planInterest}
+                    onChange={(e) => setFormData({ ...formData, planInterest: e.target.value })}
+                    className="w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:outline-none focus:border-indigo-500 transition-colors"
+                  >
+                    <option value="Starter Pack">Starter Pack (Up to 2 PGs)</option>
+                    <option value="Growth Suite">Growth Suite (Up to 10 PGs)</option>
+                    <option value="Scale Ecosystem">Scale Ecosystem (Unlimited PGs)</option>
+                    <option value="Custom Enterprise">Custom Enterprise / Franchises</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
+                    Property Name (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Sri Lakshmi PG"
+                    value={formData.propertyName}
+                    onChange={(e) => setFormData({ ...formData, propertyName: e.target.value })}
+                    className="w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-colors"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
+                    City / Location (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Bangalore, Hyderabad, Chennai"
+                    value={formData.city}
+                    onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                    className="w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-colors"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
+                  Additional Notes or Questions
+                </label>
+                <textarea
+                  rows={3}
+                  placeholder="Tell us how many beds/rooms you manage or specific features you need..."
+                  value={formData.message}
+                  onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                  className="w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-colors resize-none"
+                />
+              </div>
+
+              <div className="text-center pt-2">
+                <button
+                  type="submit"
+                  disabled={formSubmitting}
+                  className="w-full sm:w-auto px-8 py-4 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm rounded-xl shadow-lg shadow-indigo-600/30 transition-all flex items-center justify-center gap-2 mx-auto disabled:opacity-50"
+                >
+                  {formSubmitting ? (
+                    "Sending Request..."
+                  ) : (
+                    <>
+                      Submit Request & Call Client <ArrowRight className="w-4 h-4" />
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      </section>
+
       {/* FAQ Accordion Component */}
+
       <section className="mx-auto max-w-3xl px-6 py-16 sm:py-24">
         <h2 className="text-3xl font-black tracking-tight text-slate-950 text-center mb-2">
           Frequently Answered Queries
@@ -552,11 +769,11 @@ export default function PremiumSaaSLandingPage() {
         <p className="text-xs sm:text-sm text-slate-500 text-center mb-12 max-w-sm mx-auto">
           Review core details about operational integrations and system performance metrics.
         </p>
-        
+
         <div className="space-y-3">
           {faqs.map((faq, index) => (
             <div key={index} className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-              <button 
+              <button
                 onClick={() => setOpenFaq(openFaq === index ? null : index)}
                 className="flex w-full items-center justify-between p-5 text-left font-bold text-slate-900 hover:bg-slate-50/40 transition-colors"
               >

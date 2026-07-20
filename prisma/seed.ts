@@ -47,8 +47,8 @@ async function main() {
   // 3. Create Super Admin
   const superAdmin = await prisma.user.create({
     data: {
-      email: "admin@stayhub.com",
-      name: "StayHub Super Admin",
+      email: "admin@rentpgms.com",
+      name: "RentPGMS Super Admin",
       passwordHash: adminPasswordHash,
       role: "SUPER_ADMIN",
       status: "ACTIVE",

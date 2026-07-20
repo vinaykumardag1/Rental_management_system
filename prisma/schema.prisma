@@ -653,3 +653,29 @@ model WhatsAppMessageLog {
   @@index([pgId])
   @@index([tenantId])
 }
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  CALL_SCHEDULED
+  CONVERTED
+  REJECTED
+}
+
+model ClientInquiry {
+  id           String     @id @default(uuid())
+  name         String
+  email        String
+  phone        String
+  propertyName String?
+  city         String?
+  planInterest String?
+  message      String?
+  status       LeadStatus @default(NEW)
+  notes        String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@index([status])
+}
+
