@@ -191,12 +191,12 @@ export default function PremiumSaaSLandingPage() {
       <section className="relative pt-12 pb-20 lg:pt-24 lg:pb-32 overflow-hidden px-6">
         <div className="mx-auto max-w-7xl grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-7 space-y-6 text-left">
-            <div className="inline-flex items-center gap-2 rounded-full border border-indigo-100 bg-indigo-50/60 px-3 py-1 text-xs font-bold text-indigo-700">
-              <Sparkles className="h-3.5 w-3.5" /> {t.heroEyebrow}
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50/80 px-3 py-1 text-xs font-extrabold text-emerald-800 shadow-sm">
+              <Sparkles className="h-3.5 w-3.5 text-amber-500" /> {t.heroEyebrow}
             </div>
             <h1 className="text-4xl font-black tracking-tight text-slate-950 sm:text-5xl md:text-6xl leading-[1.1]">
               {t.heroTitleLine1} <br />{t.heroTitleLine2} <br />
-              <span className="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-emerald-600 via-teal-600 to-amber-500 bg-clip-text text-transparent">
                 {t.heroTitleLine3}
               </span>
             </h1>
@@ -204,7 +204,7 @@ export default function PremiumSaaSLandingPage() {
               {t.heroDescription}
             </p>
             <div className="pt-2 flex flex-col sm:flex-row gap-4">
-              <button className="rounded-xl bg-indigo-600 px-6 py-4 text-base font-bold text-white shadow-xl shadow-indigo-600/20 hover:bg-indigo-500 transition-all flex items-center justify-center gap-2">
+              <button className="rounded-xl bg-emerald-600 px-6 py-4 text-base font-bold text-white shadow-xl shadow-emerald-600/25 hover:bg-emerald-500 transition-all flex items-center justify-center gap-2">
                 {t.registerProperties}
                 <ArrowRight className="h-4 w-4" />
               </button>
@@ -216,11 +216,11 @@ export default function PremiumSaaSLandingPage() {
           
           {/* Asymmetric System Mockup Presentation */}
           <div className="lg:col-span-5 relative mt-8 lg:mt-0 w-full max-w-md mx-auto lg:max-w-none">
-            <div className="absolute -inset-4 rounded-3xl bg-indigo-100/50 blur-xl -z-10 transform rotate-3" />
+            <div className="absolute -inset-4 rounded-3xl bg-emerald-100/60 blur-xl -z-10 transform rotate-3" />
             <div className="bg-white border border-slate-200 rounded-2xl shadow-xl p-5 sm:p-6 space-y-6">
               <div className="flex justify-between items-center border-b border-slate-100 pb-4">
                 <div className="flex items-center gap-2">
-                  <MapPin className="h-4 w-4 text-indigo-600" />
+                  <MapPin className="h-4 w-4 text-emerald-600" />
                   <span className="text-xs font-bold text-slate-500 uppercase tracking-wide">All Locations (Unified View)</span>
                 </div>
                 <span className="bg-emerald-50 text-emerald-700 text-xs px-2 py-0.5 rounded-full font-bold flex items-center gap-1">

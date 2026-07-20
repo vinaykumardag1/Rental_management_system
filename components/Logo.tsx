@@ -30,16 +30,16 @@ export default function Logo({
   const logoContent = (
     <div className={`inline-flex items-center gap-2.5 select-none ${className}`}>
       {variant !== "textOnly" && (
-        <div className={`relative flex items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 via-violet-600 to-blue-600 shadow-md shadow-indigo-500/20 ${currentSize.icon}`}>
+        <div className={`relative flex items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 via-teal-600 to-cyan-600 shadow-md shadow-emerald-500/25 ${currentSize.icon}`}>
           <svg viewBox="0 0 100 100" className="w-3/4 h-3/4 fill-none" stroke="currentColor">
             <path
-              d="M50 22 L76 42 V78 C76 81.3 73.3 84 70 84 H30 C26.7 84 24 81.3 24 78 V42 L50 22 Z"
+              d="M50 20 L78 42 V78 C78 81.5 75.2 84 71.5 84 H28.5 C24.8 84 22 81.5 22 78 V42 L50 20 Z"
               className="fill-white/20 stroke-white stroke-[4.5]"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
-            <rect x="42" y="54" width="16" height="24" rx="3" className="fill-white" />
-            <circle cx="50" cy="42" r="5" className="fill-sky-400" />
+            <rect x="42" y="52" width="16" height="26" rx="3" className="fill-amber-400" />
+            <circle cx="50" cy="40" r="5" className="fill-amber-200" />
           </svg>
         </div>
       )}
@@ -47,10 +47,10 @@ export default function Logo({
       {variant !== "iconOnly" && (
         <div className="flex flex-col leading-none">
           <div className={`font-black tracking-tight ${currentSize.text} ${light ? "text-white" : "text-slate-900"}`}>
-            Rent<span className="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">PGMS</span>
+            Rent<span className="bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 bg-clip-text text-transparent">PGMS</span>
           </div>
-          <span className={`font-bold uppercase tracking-widest ${currentSize.sub} ${light ? "text-slate-400" : "text-slate-500"}`}>
-            PG &amp; Co-Living CRM
+          <span className={`font-extrabold uppercase tracking-widest ${currentSize.sub} ${light ? "text-amber-400" : "text-amber-600"}`}>
+            AI HOUSING &amp; RENT CRM
           </span>
         </div>
       )}
@@ -59,7 +59,7 @@ export default function Logo({
 
   if (href) {
     return (
-      <Link href={href} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-lg">
+      <Link href={href} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-lg">
         {logoContent}
       </Link>
     );
