@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useLanguage, LANGUAGE_OPTIONS } from "@/components/LanguageProvider";
+import Logo from "@/components/Logo";
 import { 
   Building2, 
   Users, 
@@ -119,10 +120,7 @@ export default function PremiumSaaSLandingPage() {
       {/* Dynamic Header Component */}
       <header className="sticky top-0 z-50 border-b border-slate-100 bg-[#fcfcfd]/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
-          <div className="text-xl font-black tracking-tight text-slate-950 flex items-center gap-2">
-            <span className="h-7 w-7 rounded-xl bg-indigo-600 flex items-center justify-center text-white text-xs font-bold">SH</span>
-            [SaaS Name]
-          </div>
+          <Logo size="md" />
           
           <nav className="hidden md:flex items-center gap-8 text-sm font-semibold text-slate-600">
             <a href="#super-admin" className="hover:text-slate-950 transition">Super Admin</a>
@@ -594,7 +592,10 @@ export default function PremiumSaaSLandingPage() {
       {/* Clean Compact Footer Component */}
       <footer className="border-t border-slate-100 bg-white py-8 text-xs text-slate-500 px-6">
         <div className="mx-auto max-w-7xl flex flex-col sm:flex-row justify-between items-center gap-4 text-center sm:text-left">
-          <div>© {new Date().getFullYear()} [SaaS Name]. All rights reserved.</div>
+          <div className="flex items-center gap-3">
+            <Logo size="sm" />
+            <span>© {new Date().getFullYear()} RentPGMS. All rights reserved.</span>
+          </div>
           <div className="font-bold tracking-wide uppercase text-[10px] text-slate-400">Enterprise PG & Co-Living Suite</div>
         </div>
       </footer>

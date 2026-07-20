@@ -261,7 +261,7 @@ export default function RentPage() {
     const payeeNameSetting = rent.pg?.settings?.find((s: any) => s.key === "UPI_PAYEE_NAME")?.value;
 
     const upiId = upiIdSetting;
-    const payeeName = payeeNameSetting || rent.pg?.name || "StayHub CRM PG";
+    const payeeName = payeeNameSetting || rent.pg?.name || "RentPGMS PG";
     const note = `Rent-Room-${rent.bed?.room?.number}-${rent.month}-${rent.year}`;
     const amount = rent.totalAmount.toString();
 

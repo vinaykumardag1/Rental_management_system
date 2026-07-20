@@ -226,7 +226,7 @@ export async function POST(request: Request) {
 
     const emailHtml = `
       <div style="font-family: sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 8px;">
-        <h2 style="color: #6366f1;">Welcome to StayHub CRM!</h2>
+        <h2 style="color: #6366f1;">Welcome to RentPGMS!</h2>
         <p>Hi ${data.ownerName},</p>
         <p>Your platform administrator has created a PG Management account for you.</p>
         <div style="background-color: #f8fafc; padding: 15px; border-radius: 6px; margin: 20px 0; border-left: 4px solid #6366f1;">
@@ -252,12 +252,12 @@ export async function POST(request: Request) {
       port: Number(data.smtpPort) || 587,
       user: data.smtpUser || "",
       pass: data.smtpPass || "",
-      from: data.smtpFrom || `"StayHub CRM" <${data.smtpUser}>`,
+      from: data.smtpFrom || `"RentPGMS" <${data.smtpUser}>`,
     } : null;
 
     const emailResult = await sendMail({
       to: data.ownerEmail,
-      subject: "Welcome to StayHub CRM - Your PG Account is Ready",
+      subject: "Welcome to RentPGMS - Your PG Account is Ready",
       html: emailHtml,
       smtpConfig: localSmtpConfig,
     });

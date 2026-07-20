@@ -626,7 +626,7 @@ export default function TenantsPage() {
               <Paper variant="outlined" sx={{ p: 2.5, bgcolor: "#f8fafc", borderRadius: 3 }}>
                 <Box sx={{ mb: 2 }}>
                   <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
-                    "I confirm that the above registration details are accurate. I acknowledge that StayHub and the property management may run background verification checks as required."
+                    "I confirm that the above registration details are accurate. I acknowledge that RentPGMS and the property management may run background verification checks as required."
                   </Typography>
                 </Box>
 

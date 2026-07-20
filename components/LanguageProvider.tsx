@@ -13,7 +13,7 @@ export const LANGUAGE_OPTIONS: Array<{ value: AppLanguage; label: string }> = [
 export const translations = {
   en: {
     dashboardOverview: "Dashboard Overview",
-    stayHubCrm: "StayHub CRM",
+    stayHubCrm: "RentPGMS",
     themeSettings: "Theme Settings",
     myProfile: "My Profile",
     logout: "Logout",
@@ -55,7 +55,7 @@ export const translations = {
     forgotPassword: "Forgot Password?",
     registerPgOwner: "Register PG Owner",
     ownerSignup: "Owner Signup",
-    signupSubtitle: "Get started with your trial plan on StayHub CRM",
+    signupSubtitle: "Get started with your trial plan on RentPGMS",
     fullName: "Full Name",
     phoneNumber: "Phone Number",
     signUp: "Sign Up",
@@ -63,7 +63,7 @@ export const translations = {
   },
   hi: {
     dashboardOverview: "डैशबोर्ड अवलोकन",
-    stayHubCrm: "स्टेहब CRM",
+    stayHubCrm: "RentPGMS",
     themeSettings: "थीम सेटिंग्स",
     myProfile: "मेरा प्रोफ़ाइल",
     logout: "लॉग आउट",
@@ -105,7 +105,7 @@ export const translations = {
     forgotPassword: "पासवर्ड भूल गए?",
     registerPgOwner: "PG मालिक पंजीकरण",
     ownerSignup: "मालिक साइनअप",
-    signupSubtitle: "StayHub CRM पर अपने ट्रायल प्लान के साथ शुरुआत करें",
+    signupSubtitle: "RentPGMS पर अपने ट्रायल प्लान के साथ शुरुआत करें",
     fullName: "पूरा नाम",
     phoneNumber: "फोन नंबर",
     signUp: "साइन अप",
@@ -113,7 +113,7 @@ export const translations = {
   },
   te: {
     dashboardOverview: "డాష్‌బోర్డ్ అవలోకనం",
-    stayHubCrm: "స్టేహబ్ CRM",
+    stayHubCrm: "RentPGMS",
     themeSettings: "థీమ్ సెట్టింగ్స్",
     myProfile: "నా ప్రొఫైల్",
     logout: "లాగ్ అవుట్",
@@ -155,7 +155,7 @@ export const translations = {
     forgotPassword: "పాస్వర్డ్ మర్చిపోయారా?",
     registerPgOwner: "PG ఆన్లైన్ మాలిక్ నమోదు",
     ownerSignup: "మాలిక్ సైన్ అప్",
-    signupSubtitle: "StayHub CRM‌లో మీ ట్రయల్ ప్లాన్‌తో ప్రారంభించండి",
+    signupSubtitle: "RentPGMS‌లో మీ ట్రయల్ ప్లాన్‌తో ప్రారంభించండి",
     fullName: "పూర్తి పేరు",
     phoneNumber: "ఫోన్ నంబర్",
     signUp: "సైన్ అప్",

@@ -181,14 +181,14 @@ export async function POST(
           </p>
         </div>
         
-        <p>Please clear the due amount using any of the available payment options on your StayHub CRM portal, or contact the PG counter directly to pay via UPI/Cash.</p>
+        <p>Please clear the due amount using any of the available payment options on your RentPGMS portal, or contact the PG counter directly to pay via UPI/Cash.</p>
         
         <p style="margin-top: 30px;">Thank you for choosing to stay with us!</p>
         <p style="margin-bottom: 0;">Warm regards,</p>
         <p style="margin-top: 5px; font-weight: bold; color: #6366f1;">Management, ${rent.pg.name}</p>
         
-        <hr style="border: 0; border-top: 1px solid #e2e8f0; margin-top: 30px;" />
-        <p style="font-size: 11px; color: #94a3b8; text-align: center; margin: 0;">This is an automated notification dispatched via StayHub CRM on behalf of ${rent.pg.name}. Do not reply directly to this email.</p>
+        <hr style="border: 0; border-top: 1px solid #e2e8f0; margin-top: 30px;" stroke-linecap="round" />
+        <p style="font-size: 11px; color: #94a3b8; text-align: center; margin: 0;">This is an automated notification dispatched via RentPGMS on behalf of ${rent.pg.name}. Do not reply directly to this email.</p>
       </div>
     `;
 

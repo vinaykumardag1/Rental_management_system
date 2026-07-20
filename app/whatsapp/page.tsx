@@ -414,7 +414,7 @@ export default function WhatsAppSettingsPage() {
                                       </Typography>
                                     </Box>
                                     <Typography variant="body2" color="text.secondary" sx={{ mb: 3, lineHeight: 1.6 }}>
-                                      The easiest way to connect. Authenticate with Facebook, select your WhatsApp Business portfolio, verify your phone number and allow StayHub CRM access permission.
+                                      The easiest way to connect. Authenticate with Facebook, select your WhatsApp Business portfolio, verify your phone number and allow RentPGMS access permission.
                                     </Typography>
                                   </Box>
                                   <Button
@@ -750,10 +750,10 @@ export default function WhatsAppSettingsPage() {
           {signupStep === 0 && (
             <Box sx={{ textAlign: "center", py: 2 }}>
               <Typography variant="h5" sx={{ fontWeight: 800, mb: 2 }}>
-                Connect StayHub to Facebook
+                Connect RentPGMS to Facebook
               </Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 4, px: 2, lineHeight: 1.6 }}>
-                Log in to Facebook to connect your business accounts. By connecting, you permit StayHub CRM to send notifications on your behalf.
+                Log in to Facebook to connect your business accounts. By connecting, you permit RentPGMS to send notifications on your behalf.
               </Typography>
               <Button
                 variant="contained"

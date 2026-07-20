@@ -23,7 +23,7 @@ export async function sendMail({
   const port = smtpConfig?.port || Number(process.env.SMTP_PORT) || 587;
   const user = smtpConfig?.user || process.env.SMTP_USER;
   const pass = smtpConfig?.pass || process.env.SMTP_PASS;
-  const from = smtpConfig?.from || process.env.SMTP_FROM || `"StayHub CRM" <noreply@stayhub.com>`;
+  const from = smtpConfig?.from || process.env.SMTP_FROM || `"RentPGMS" <noreply@rentpgms.com>`;
 
   if (!host || !user || !pass) {
     console.warn(

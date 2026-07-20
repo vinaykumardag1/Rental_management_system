@@ -646,7 +646,7 @@ export default function PublicTenantRegistrationPage() {
                           Tenant Declaration & Consent:
                         </Typography>
                         <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
-                          I confirm that the above registration details are accurate. I acknowledge that StayHub and the property management may run background verification checks as required.
+                          I confirm that the above registration details are accurate. I acknowledge that RentPGMS and the property management may run background verification checks as required.
                         </Typography>
                         <Typography variant="caption" sx={{ fontWeight: 600, mt: 1, display: "block" }}>
                           Applicant Name: {tenantName || "(Please fill name above first)"}

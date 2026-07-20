@@ -1,5 +1,6 @@
 import React from "react";
 import { useLanguage } from "@/components/LanguageProvider";
+import Logo from "@/components/Logo";
 import {
   Box,
   Divider,
@@ -43,9 +44,7 @@ export default function Sidebar({
   return (
     <Box sx={{ bgcolor: "background.paper", height: "100%" }}>
       <Toolbar sx={{ display: "flex", alignItems: "center", justifyContent: "center", py: 2 }}>
-        <Typography variant="h5" sx={{ fontWeight: 700, color: "primary.main", letterSpacing: "-0.5px" }}>
-          {t.stayHubCrm}
-        </Typography>
+        <Logo href="/dashboard" size="md" />
       </Toolbar>
       <Divider />
 

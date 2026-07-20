@@ -19,58 +19,45 @@ import {
   IconButton,
   Link,
 } from "@mui/material";
-import { Visibility, VisibilityOff, LockOutlined } from "@mui/icons-material";
+import { Visibility, VisibilityOff } from "@mui/icons-material";
 import axios from "axios";
 import { useAuthStore } from "@/lib/store";
 import { useLanguage, LANGUAGE_OPTIONS } from "@/components/LanguageProvider";
+import Logo from "@/components/Logo";
 
 const loginSchema = z.object({
-  email: z.string().email("Please enter a valid email address"),
+  email: z.string().email("Invalid email address"),
   password: z.string().min(1, "Password is required"),
 });
 
-type LoginFormValues = z.infer<typeof loginSchema>;
+type LoginFormData = z.infer<typeof loginSchema>;
 
 export default function LoginPage() {
   const router = useRouter();
-  const { language, setLanguage, t } = useLanguage();
   const setAuth = useAuthStore((state) => state.setAuth);
-  
+  const { language, setLanguage, t } = useLanguage();
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
 
   const {
     register,
     handleSubmit,
-    formState: { errors },
-  } = useForm<LoginFormValues>({
+    formState: { errors, isSubmitting },
+  } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
-    defaultValues: {
-      email: "",
-      password: "",
-    },
   });
 
-  const onSubmit = async (data: LoginFormValues) => {
-    setError(null);
-    setSubmitting(true);
+  const onSubmit = async (data: LoginFormData) => {
     try {
-      const response = await axios.post("/api/auth/login", data);
-      const { user, accessToken } = response.data;
+      setError(null);
+      const res = await axios.post("/api/auth/login", data);
+      setAuth(res.data.user, res.data.token);
+      if (res.data.activePg) useAuthStore.getState().setActivePg(res.data.activePg);
+      if (res.data.availablePGs) useAuthStore.getState().setAvailablePGs(res.data.availablePGs);
       
-      // Update global auth store
-      setAuth(user, accessToken);
-      
-      // Redirect to dashboard
       router.push("/dashboard");
     } catch (err: any) {
-      console.error(err);
-      setError(
-        err.response?.data?.error || "Login failed. Please check your credentials."
-      );
-    } finally {
-      setSubmitting(false);
+      setError(err.response?.data?.message || "Failed to login. Please check your credentials.");
     }
   };
 
@@ -87,25 +74,9 @@ export default function LoginPage() {
     >
       <Container maxWidth="xs">
         <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", mb: 3 }}>
-          <Box
-            sx={{
-              width: 48,
-              height: 48,
-              borderRadius: "50%",
-              bgcolor: "primary.main",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              color: "white",
-              mb: 1.5,
-              boxShadow: "0 4px 10px rgba(99, 102, 241, 0.4)",
-            }}
-          >
-            <LockOutlined />
+          <Box sx={{ mb: 2 }}>
+            <Logo size="lg" />
           </Box>
-          <Typography variant="h4" sx={{ fontWeight: 800, color: "text.primary", mb: 0.5 }}>
-            {t.stayHubCrm}
-          </Typography>
           <Typography variant="body2" sx={{ color: "text.secondary" }}>
             {t.signInToManage}
           </Typography>
@@ -142,7 +113,7 @@ export default function LoginPage() {
                 margin="normal"
                 error={Boolean(errors.email)}
                 helperText={errors.email?.message}
-                disabled={submitting}
+                disabled={isSubmitting}
                 sx={{ mb: 2 }}
               />
 
@@ -154,7 +125,7 @@ export default function LoginPage() {
                 margin="normal"
                 error={Boolean(errors.password)}
                 helperText={errors.password?.message}
-                disabled={submitting}
+                disabled={isSubmitting}
                 slotProps={{
                   input: {
                     endAdornment: (
@@ -179,10 +150,10 @@ export default function LoginPage() {
                 color="primary"
                 fullWidth
                 size="large"
-                disabled={submitting}
+                disabled={isSubmitting}
                 sx={{ py: 1.5, mb: 2 }}
               >
-                {submitting ? <CircularProgress size={24} color="inherit" /> : t.signIn}
+                {isSubmitting ? <CircularProgress size={24} color="inherit" /> : t.signIn}
               </Button>
             </form>
 

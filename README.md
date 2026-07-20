@@ -1,6 +1,6 @@
 # Premium PG & Co-Living Management CRM SaaS
 
-StayHub is a modern, enterprise-grade multi-tenant PG (Paying Guest) and Co-Living Management CRM. Built with **Next.js (App Router)**, **Material UI (MUI)**, **Prisma**, and **PostgreSQL**, it provides complete operational control for Super Admins, Property Owners, Managers, and Tenants.
+RentPGMS is a modern, enterprise-grade multi-tenant PG (Paying Guest) and Co-Living Management CRM. Built with **Next.js (App Router)**, **Material UI (MUI)**, **Prisma**, and **PostgreSQL**, it provides complete operational control for Super Admins, Property Owners, Managers, and Tenants.
 
 ---
 
