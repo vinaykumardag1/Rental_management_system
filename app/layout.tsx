@@ -3,116 +3,149 @@ import ThemeRegistry from "@/components/ThemeRegistry/ThemeRegistry";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import "./globals.css";
 
-const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://rentpgms.com";
+const siteUrl =
+  process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ||
+  "https://rentpgms.com";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
 
   title: {
-    default: "RentPGMS - Enterprise PG & Co-Living Management System",
+    default: "RentPGMS | PG & Co-Living Management Software",
     template: "%s | RentPGMS",
   },
 
   description:
-    "RentPGMS is the all-in-one PG & Co-Living Management System. Streamline room allocations, tenant onboarding, automated WhatsApp billing, and real-time expense tracking.",
+    "Manage PGs and Co-Living spaces with automated rent collection, tenant onboarding, WhatsApp reminders, room allocation, expenses, analytics, and owner dashboards.",
 
   keywords: [
     "RentPGMS",
+    "PG Management Software",
     "PG Management System",
     "Hostel Management Software",
-    "Co-living Management CRM",
-    "Rent Collection App",
-    "WhatsApp Rent Reminders",
-    "Tenant Onboarding Portal",
-    "PG Automation",
+    "Co-Living Software",
+    "Property Management Software",
+    "Tenant Management",
+    "Rent Collection",
+    "WhatsApp Billing",
+    "Room Allocation",
+    "PG CRM",
   ],
 
-  authors: [{ name: "RentPGMS Team" }],
+  authors: [
+    {
+      name: "RentPGMS Team",
+    },
+  ],
+
   creator: "RentPGMS",
   publisher: "RentPGMS",
 
+  alternates: {
+    canonical: siteUrl,
+  },
+
   formatDetection: {
+    telephone: false,
     email: false,
     address: false,
-    telephone: false,
-  },
-
-  icons: {
-    icon: [
-      {
-        url: "/favicon.ico",
-        sizes: "any",
-        type: "image/x-icon",
-      },
-    ],
-    shortcut: "/favicon.ico",
-    apple: "/favicon.ico",
-  },
-
-  openGraph: {
-    title: "RentPGMS - Enterprise PG & Co-Living Management System",
-    description:
-      "Automate room allocations, tenant onboarding, WhatsApp billing reminders, and financial ledgers effortlessly with RentPGMS.",
-    url: siteUrl,
-    siteName: "RentPGMS",
-    images: [
-      {
-        url: "/og-image.svg",
-        width: 1200,
-        height: 630,
-        alt: "RentPGMS Enterprise PG Management Platform",
-      },
-      {
-        url: "/RentPGMS.webp",
-        width: 1200,
-        height: 630,
-        alt: "RentPGMS Logo and Platform Preview",
-      },
-    ],
-    locale: "en_US",
-    type: "website",
-  },
-
-  twitter: {
-    card: "summary_large_image",
-    title: "RentPGMS - Enterprise PG & Co-Living Management System",
-    description:
-      "Automate room allocations, tenant onboarding, WhatsApp billing reminders, and financial ledgers effortlessly with RentPGMS.",
-    images: ["/og-image.svg"],
-    creator: "@RentPGMS",
   },
 
   robots: {
     index: true,
     follow: true,
+    nocache: false,
     googleBot: {
       index: true,
       follow: true,
-      "max-video-preview": -1,
       "max-image-preview": "large",
       "max-snippet": -1,
+      "max-video-preview": -1,
     },
   },
+
+  icons: {
+    icon: "/favicon.ico",
+    shortcut: "/favicon.ico",
+    apple: "/favicon.ico",
+  },
+
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    url: siteUrl,
+    siteName: "RentPGMS",
+
+    title: "RentPGMS | PG & Co-Living Management Software",
+
+    description:
+      "Automate rent collection, WhatsApp reminders, room allocation, tenant onboarding, and analytics with RentPGMS.",
+
+    images: [
+      {
+        url: `${siteUrl}/og-image.png`,
+        width: 1200,
+        height: 630,
+        alt: "RentPGMS Dashboard Preview",
+      },
+    ],
+  },
+
+  twitter: {
+    card: "summary_large_image",
+
+    title: "RentPGMS | PG & Co-Living Management Software",
+
+    description:
+      "Modern PG & Co-Living Management Software with automated rent collection, tenant onboarding and WhatsApp reminders.",
+
+    creator: "@RentPGMS",
+
+    images: [`${siteUrl}/og-image.png`],
+  },
+
+  applicationName: "RentPGMS",
+
+  category: "Business",
+
+  themeColor: "#16a34a",
 };
 
 export default function RootLayout({
   children,
-}: {
+}: Readonly<{
   children: React.ReactNode;
-}) {
+}>) {
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
+
     name: "RentPGMS",
-    operatingSystem: "Web",
+
     applicationCategory: "BusinessApplication",
+
+    operatingSystem: "Web",
+
+    url: siteUrl,
+
+    image: `${siteUrl}/og-image.png`,
+
+    logo: `${siteUrl}/logo.png`,
+
+    description:
+      "RentPGMS helps PG owners automate rent collection, tenant onboarding, WhatsApp reminders, room allocation, accounting and analytics.",
+
     offers: {
       "@type": "Offer",
       price: "0",
       priceCurrency: "INR",
     },
-    description:
-      "Full-scale CRM for modern Co-Living and PG networks, featuring automated WhatsApp billing, room allocation, and tenant ledger management.",
+
+    provider: {
+      "@type": "Organization",
+      name: "RentPGMS",
+      url: siteUrl,
+    },
   };
 
   return (
@@ -126,7 +159,9 @@ export default function RootLayout({
         />
 
         <ThemeRegistry>
-          <LanguageProvider>{children}</LanguageProvider>
+          <LanguageProvider>
+            {children}
+          </LanguageProvider>
         </ThemeRegistry>
       </body>
     </html>
