@@ -78,10 +78,11 @@ export async function POST(request: Request) {
       }
     }
 
-    // 3. Generate sequential Complaint Number (CMP-2026-000001)
+    // 3. Generate collision-resistant unique Complaint Number (CMP-2026-XXXXXX)
     const currentYear = new Date().getFullYear();
     const count = await prisma.complaint.count();
-    const complaintNumber = `CMP-${currentYear}-${String(count + 1).padStart(6, "0")}`;
+    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+    const complaintNumber = `CMP-${currentYear}-${String(count + 1).padStart(4, "0")}-${randomSuffix}`;
 
     // 4. Create Complaint Record
     const complaint = await prisma.complaint.create({

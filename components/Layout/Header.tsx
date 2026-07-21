@@ -1,6 +1,5 @@
 "use client";
-
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AppBar,
@@ -25,6 +24,8 @@ import {
   DarkMode as DarkIcon,
   SettingsBrightness as AutoIcon,
   Person as PersonIcon,
+  Fullscreen as FullscreenIcon,
+  FullscreenExit as FullscreenExitIcon,
 } from "@mui/icons-material";
 import type { ThemeMode, ThemePreset } from "@/lib/themeStore";
 import { LANGUAGE_OPTIONS, useLanguage } from "@/components/LanguageProvider";
@@ -72,8 +73,33 @@ export default function Header({
   const { language, setLanguage, t } = useLanguage();
   const isProfileOpen = Boolean(profileAnchorEl);
   const isThemeOpen = Boolean(themeAnchorEl);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const showProfileOption = user?.role === "SUPER_ADMIN" || user?.role === "PG_OWNER" || user?.role === "MANAGER";
+const toggleFullscreen = async () => {
+  try {
+    if (!document.fullscreenElement) {
+      await document.documentElement.requestFullscreen();
+    } else {
+      await document.exitFullscreen();
+    }
+  } catch (err) {
+    console.error("Fullscreen error:", err);
+  }
+};
+useEffect(() => {
+  const handleFullscreenChange = () => {
+    setIsFullscreen(Boolean(document.fullscreenElement));
+  };
 
+  document.addEventListener("fullscreenchange", handleFullscreenChange);
+
+  return () => {
+    document.removeEventListener(
+      "fullscreenchange",
+      handleFullscreenChange
+    );
+  };
+}, []);
   return (
     <>
       <AppBar
@@ -125,7 +151,17 @@ export default function Header({
                 </MenuItem>
               ))}
             </Select>
-
+            <IconButton
+  onClick={toggleFullscreen}
+  color="inherit"
+  title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
+>
+  {isFullscreen ? (
+    <FullscreenExitIcon />
+  ) : (
+    <FullscreenIcon />
+  )}
+</IconButton>
             <IconButton onClick={onThemeMenuOpen} color="inherit" title={t.themeSettings}>
               <PaletteIcon />
             </IconButton>

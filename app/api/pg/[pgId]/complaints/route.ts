@@ -89,22 +89,33 @@ export async function GET(
       orderBy: { createdAt: "desc" },
     });
 
-    // Compute metrics breakdown
+    // Compute metrics breakdown concurrently
     const allPgFilter = pgId === "all" ? queryFilter.pgId : pgId;
     const baseWhere = typeof allPgFilter === "object" ? { pgId: allPgFilter } : { pgId: allPgFilter };
 
-    const totalCount = await prisma.complaint.count({ where: baseWhere });
-    const newCount = await prisma.complaint.count({ where: { ...baseWhere, status: "NEW" } });
-    const assignedCount = await prisma.complaint.count({ where: { ...baseWhere, status: "ASSIGNED" } });
-    const inProgressCount = await prisma.complaint.count({ where: { ...baseWhere, status: "IN_PROGRESS" } });
-    const resolvedCount = await prisma.complaint.count({ where: { ...baseWhere, status: "RESOLVED" } });
-    const closedCount = await prisma.complaint.count({ where: { ...baseWhere, status: "CLOSED" } });
-    const highPriorityCount = await prisma.complaint.count({ where: { ...baseWhere, priority: "HIGH" } });
+    const [statusGroups, highPriorityCount, resolvedComplaints] = await Promise.all([
+      prisma.complaint.groupBy({
+        by: ["status"],
+        where: baseWhere,
+        _count: true,
+      }),
+      prisma.complaint.count({
+        where: { ...baseWhere, priority: "HIGH" },
+      }),
+      prisma.complaint.findMany({
+        where: { ...baseWhere, resolvedAt: { not: null } },
+        select: { createdAt: true, resolvedAt: true },
+        take: 500, // Limit sample size for high efficiency
+        orderBy: { resolvedAt: "desc" },
+      }),
+    ]);
 
-    // Calculate Average Resolution Time
-    const resolvedComplaints = await prisma.complaint.findMany({
-      where: { ...baseWhere, resolvedAt: { not: null } },
-      select: { createdAt: true, resolvedAt: true },
+    const statusCountsMap: Record<string, number> = {};
+    let totalCount = 0;
+
+    statusGroups.forEach((group) => {
+      statusCountsMap[group.status] = group._count;
+      totalCount += group._count;
     });
 
     let avgResolutionHours = 0;
@@ -122,11 +133,11 @@ export async function GET(
       complaints,
       summary: {
         total: totalCount,
-        new: newCount,
-        assigned: assignedCount,
-        inProgress: inProgressCount,
-        resolved: resolvedCount,
-        closed: closedCount,
+        new: statusCountsMap["NEW"] || 0,
+        assigned: statusCountsMap["ASSIGNED"] || 0,
+        inProgress: statusCountsMap["IN_PROGRESS"] || 0,
+        resolved: statusCountsMap["RESOLVED"] || 0,
+        closed: statusCountsMap["CLOSED"] || 0,
         highPriority: highPriorityCount,
         avgResolutionHours,
       },

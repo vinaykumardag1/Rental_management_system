@@ -135,8 +135,8 @@ export default function PremiumSaaSLandingPage() {
         throw new Error(data.error || "Failed to submit request.");
       }
       setFormSubmitted(true);
-    } catch (err: any) {
-      setFormError(err.message || "Something went wrong. Please try again.");
+    } catch (err: unknown) {
+      setFormError((err as Error).message || "Something went wrong. Please try again.");
     } finally {
       setFormSubmitting(false);
     }

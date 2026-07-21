@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { verifyToken } from "./lib/jwt";
 
-export async function proxy(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Define public paths that bypass auth checks
@@ -23,7 +23,7 @@ export async function proxy(request: NextRequest) {
   // Extract token from cookies or Authorization header
   let token = request.cookies.get("accessToken")?.value;
   const authHeader = request.headers.get("authorization");
-  
+
   if (!token && authHeader && authHeader.startsWith("Bearer ")) {
     token = authHeader.substring(7);
   }
@@ -49,12 +49,13 @@ export async function proxy(request: NextRequest) {
 
   // Enforce role-based dashboard access
   const userRole = payload.role as string;
-  
+
   // Forward user information to downstream API routes in headers
+  // Sanitize headers to prevent client header spoofing
   const requestHeaders = new Headers(request.headers);
-  requestHeaders.set("x-user-id", payload.id as string);
-  requestHeaders.set("x-user-role", userRole);
-  requestHeaders.set("x-user-email", payload.email as string);
+  requestHeaders.set("x-user-id", (payload.id as string) || "");
+  requestHeaders.set("x-user-role", userRole || "");
+  requestHeaders.set("x-user-email", (payload.email as string) || "");
 
   return NextResponse.next({
     request: {
@@ -65,7 +66,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Apply auth check to all directories except static assets
     "/((?!_next/static|_next/image|favicon.ico|images|next.svg|vercel.svg).*)",
   ],
 };

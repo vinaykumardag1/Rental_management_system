@@ -20,8 +20,7 @@ export async function GET(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Define filter base
-    const queryFilter: any = { pgId };
+    const rentWhere: any = pgId === "all" ? {} : { pgId };
 
     if (role === "TENANT") {
       // Find tenant profile first
@@ -31,29 +30,34 @@ export async function GET(
       if (!tenant) {
         return NextResponse.json({ error: "Tenant profile not found" }, { status: 404 });
       }
-      queryFilter.tenantId = tenant.id;
+      rentWhere.tenantId = tenant.id;
     } else if (role !== "SUPER_ADMIN") {
       if (pgId === "all") {
         return NextResponse.json({ error: "Access denied" }, { status: 403 });
       }
-      // Check owner/manager access to the PG
+
       const pg = await prisma.pG.findFirst({
-        where: {
-          id: pgId,
-          OR: [
-            { ownerId: userId },
-            { managerId: userId },
-            { staff: { some: { userId } } },
-          ],
-        },
+        where: { id: pgId },
+        select: { id: true, ownerId: true, managerId: true },
       });
+
       if (!pg) {
+        return NextResponse.json({ error: "Access denied" }, { status: 403 });
+      }
+
+      const staffMembership = await prisma.staff.findFirst({
+        where: { pgId, userId },
+        select: { id: true },
+      });
+
+      const hasAccess = pg.ownerId === userId || pg.managerId === userId || !!staffMembership;
+      if (!hasAccess) {
         return NextResponse.json({ error: "Access denied" }, { status: 403 });
       }
     }
 
     const rents = await prisma.rent.findMany({
-      where: pgId === "all" ? {} : { pgId },
+      where: rentWhere,
       include: {
         tenant: {
           select: {

@@ -10,6 +10,8 @@ enum Role {
   SUPER_ADMIN
   PG_OWNER
   MANAGER
+  STAFF
+  TENANT
 }
 
 enum UserStatus {
@@ -389,6 +391,9 @@ model Complaint {
   closedAt           DateTime?
   
   @@index([pgId, status])
+  @@index([pgId, priority])
+  @@index([pgId, createdAt])
+  @@index([resolvedAt])
   @@index([complaintNumber])
 }
 
@@ -493,6 +498,8 @@ model Expense {
   
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
+
+  @@index([pgId, date])
 }
 
 model Inventory {

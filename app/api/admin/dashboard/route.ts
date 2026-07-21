@@ -155,35 +155,38 @@ export async function GET(request: Request) {
       };
     });
 
-    // 7. System-wide chart data (last 6 months)
-    const chartData = [];
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(currentYear, currentMonth - 1 - i, 1);
-      const m = d.getMonth() + 1;
-      const y = d.getFullYear();
-      const monthName = d.toLocaleString("default", { month: "short" });
+    // 7. System-wide chart data (last 6 months - run concurrently)
+    const monthIndices = [5, 4, 3, 2, 1, 0];
+    const chartData = await Promise.all(
+      monthIndices.map(async (i) => {
+        const d = new Date(currentYear, currentMonth - 1 - i, 1);
+        const m = d.getMonth() + 1;
+        const y = d.getFullYear();
+        const monthName = d.toLocaleString("default", { month: "short" });
 
-      const monthRents = await prisma.rent.aggregate({
-        where: { month: m, year: y },
-        _sum: { totalAmount: true },
-      });
+        const [monthRents, monthExpenses] = await Promise.all([
+          prisma.rent.aggregate({
+            where: { month: m, year: y },
+            _sum: { totalAmount: true },
+          }),
+          prisma.expense.aggregate({
+            where: {
+              date: {
+                gte: new Date(y, m - 1, 1),
+                lte: new Date(y, m, 0),
+              },
+            },
+            _sum: { amount: true },
+          }),
+        ]);
 
-      const monthExpenses = await prisma.expense.aggregate({
-        where: {
-          date: {
-            gte: new Date(y, m - 1, 1),
-            lte: new Date(y, m, 0),
-          },
-        },
-        _sum: { amount: true },
-      });
-
-      chartData.push({
-        name: monthName,
-        revenue: Number(monthRents._sum.totalAmount || 0),
-        expense: Number(monthExpenses._sum.amount || 0),
-      });
-    }
+        return {
+          name: monthName,
+          revenue: Number(monthRents._sum.totalAmount || 0),
+          expense: Number(monthExpenses._sum.amount || 0),
+        };
+      })
+    );
 
     return NextResponse.json({
       summary: {
