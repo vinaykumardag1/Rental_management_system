@@ -22,6 +22,7 @@ import {
   Divider,
   Breadcrumbs,
   Link as MuiLink,
+  Avatar,
 } from "@mui/material";
 import {
   ArrowBack as BackIcon,
@@ -33,6 +34,8 @@ import {
   Image as ImageIcon,
   Edit as EditIcon,
   CheckCircle as CheckCircleIcon,
+  Build as TechnicianIcon,
+  Person as PersonIcon,
 } from "@mui/icons-material";
 import { useAuthStore } from "@/lib/store";
 import api from "@/lib/api";
@@ -50,6 +53,7 @@ export default function ComplaintDetailPage({
 
   const [loading, setLoading] = useState(true);
   const [complaint, setComplaint] = useState<any>(null);
+  const [staffList, setStaffList] = useState<any[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
@@ -61,6 +65,7 @@ export default function ComplaintDetailPage({
 
   // Assign Tech State
   const [assignOpen, setAssignOpen] = useState(false);
+  const [selectedStaffId, setSelectedStaffId] = useState("");
   const [assignedToName, setAssignedToName] = useState("");
 
   // Internal Note State
@@ -80,6 +85,15 @@ export default function ComplaintDetailPage({
       setComplaint(res.data);
       setNewStatus(res.data.status);
       setAssignedToName(res.data.assignedTo || "");
+
+      // Fetch Staff for PG
+      if (res.data.pgId) {
+        const staffRes = await fetch(`/api/pg/${res.data.pgId}/staff`);
+        if (staffRes.ok) {
+          const staffData = await staffRes.json();
+          setStaffList(staffData);
+        }
+      }
     } catch (err: any) {
       console.error(err);
       setError("Failed to load complaint ticket details.");
@@ -91,6 +105,31 @@ export default function ComplaintDetailPage({
   useEffect(() => {
     fetchDetail();
   }, [id]);
+
+  // Helper to match complaint category with relevant staff role
+  const getMatchedStaffRole = (catName: string) => {
+    const cat = (catName || "").toLowerCase();
+    if (cat.includes("electr") || cat.includes("fan") || cat.includes("ac") || cat.includes("light")) {
+      return ["ELECTRICIAN", "MAINTENANCE"];
+    }
+    if (cat.includes("plumb") || cat.includes("water") || cat.includes("leak") || cat.includes("washroom")) {
+      return ["MAINTENANCE", "PLUMBER"];
+    }
+    if (cat.includes("clean") || cat.includes("housekeeping")) {
+      return ["CLEANER", "MAINTENANCE"];
+    }
+    if (cat.includes("food") || cat.includes("mess")) {
+      return ["COOK"];
+    }
+    if (cat.includes("security") || cat.includes("lock") || cat.includes("noise")) {
+      return ["WATCHMAN", "MANAGER"];
+    }
+    return ["MAINTENANCE", "ELECTRICIAN", "CLEANER", "WATCHMAN", "COOK"];
+  };
+
+  const matchedRoles = getMatchedStaffRole(complaint?.categoryName || "");
+  const recommendedStaff = staffList.filter((s) => matchedRoles.includes(s.role));
+  const otherStaff = staffList.filter((s) => !matchedRoles.includes(s.role));
 
   const handleUpdateStatus = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -116,7 +155,7 @@ export default function ComplaintDetailPage({
 
   const handleAssignTech = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activePg?.id || !assignedToName.trim()) return;
+    if (!assignedToName.trim()) return;
     setUpdating(true);
     try {
       await api.patch(`/pg/${complaint.pgId}/complaints?complaintId=${complaint.id}`, {
@@ -133,6 +172,12 @@ export default function ComplaintDetailPage({
     } finally {
       setUpdating(false);
     }
+  };
+
+  const handleSelectStaffForAssignment = (staffMember: any) => {
+    const formattedName = `${staffMember.name} (${staffMember.role}) - ${staffMember.phone}`;
+    setAssignedToName(formattedName);
+    setSelectedStaffId(staffMember.id);
   };
 
   const handleAddInternalNote = async (e: React.FormEvent) => {
@@ -255,7 +300,7 @@ export default function ComplaintDetailPage({
 
           <Box sx={{ display: "flex", gap: 1 }}>
             <Button variant="outlined" color="info" startIcon={<AssignIcon />} onClick={() => setAssignOpen(true)}>
-              Assign Staff
+              {complaint.assignedTo ? "Change Technician" : "Assign Technician"}
             </Button>
             <Button variant="outlined" color="warning" onClick={() => setStatusOpen(true)}>
               Change Status
@@ -319,13 +364,116 @@ export default function ComplaintDetailPage({
 
               <Grid size={{ xs: 6, sm: 3 }}>
                 <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>
-                  Assigned Technician
+                  Assigned Person
                 </Typography>
                 <Typography variant="body2" sx={{ fontWeight: 700, color: "#3b82f6" }}>
                   {complaint.assignedTo || "Unassigned"}
                 </Typography>
               </Grid>
             </Grid>
+          </Paper>
+
+          {/* AUTO-MATCHED RECOMMENDED MAINTENANCE TECHNICIANS SECTION */}
+          <Paper sx={{ p: 3, borderRadius: 3, mb: 3, border: "1px solid #3b82f6", background: "#f0f9ff" }}>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 1 }}>
+              <TechnicianIcon color="primary" />
+              <Typography variant="h6" sx={{ fontWeight: 800, color: "#0369a1" }}>
+                Related Maintenance Staff for {complaint.categoryName}
+              </Typography>
+            </Box>
+            <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 2.5 }}>
+              Click Call or WhatsApp to directly inform the technician about Room {complaint.roomNumber}&apos;s issue.
+            </Typography>
+
+            {recommendedStaff.length > 0 ? (
+              <Grid container spacing={2}>
+                {recommendedStaff.map((staff) => {
+                  const waMessage = encodeURIComponent(
+                    `Hello ${staff.name}, there is a ${complaint.categoryName} issue in Room ${complaint.roomNumber} (${complaint.pg?.name}): "${complaint.title}". Please inspect and resolve.`
+                  );
+
+                  return (
+                    <Grid size={{ xs: 12, sm: 6 }} key={staff.id}>
+                      <Card sx={{ border: "1px solid #bae6fd", borderRadius: 3, background: "#ffffff" }}>
+                        <CardContent sx={{ p: 2 }}>
+                          <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 1 }}>
+                            <Avatar sx={{ bgcolor: "#0284c7", width: 36, height: 36, fontSize: 14, fontWeight: 700 }}>
+                              {staff.name.charAt(0)}
+                            </Avatar>
+                            <Box sx={{ flexGrow: 1 }}>
+                              <Typography variant="subtitle2" sx={{ fontWeight: 800, color: "#0f172a" }}>
+                                {staff.name}
+                              </Typography>
+                              <Chip label={staff.role} size="small" color="primary" sx={{ height: 20, fontSize: 10, fontWeight: 700 }} />
+                            </Box>
+                          </Box>
+
+                          <Typography variant="body2" sx={{ color: "#475569", mb: 2, fontWeight: 600 }}>
+                            📞 {staff.phone} {staff.shift && `(${staff.shift} Shift)`}
+                          </Typography>
+
+                          <Box sx={{ display: "flex", gap: 1 }}>
+                            <Button
+                              size="small"
+                              variant="outlined"
+                              color="info"
+                              startIcon={<PhoneIcon />}
+                              href={`tel:${staff.phone}`}
+                              sx={{ textTransform: "none", flexGrow: 1 }}
+                            >
+                              Call
+                            </Button>
+                            <Button
+                              size="small"
+                              variant="contained"
+                              color="success"
+                              startIcon={<WhatsAppIcon />}
+                              href={`https://wa.me/${staff.phone.replace(/[^0-9]/g, "")}?text=${waMessage}`}
+                              target="_blank"
+                              sx={{ textTransform: "none", flexGrow: 1 }}
+                            >
+                              WhatsApp
+                            </Button>
+                            <Button
+                              size="small"
+                              variant="contained"
+                              color="primary"
+                              onClick={() => {
+                                handleSelectStaffForAssignment(staff);
+                                setAssignOpen(true);
+                              }}
+                              sx={{ textTransform: "none" }}
+                            >
+                              Assign
+                            </Button>
+                          </Box>
+                        </CardContent>
+                      </Card>
+                    </Grid>
+                  );
+                })}
+              </Grid>
+            ) : (
+              <Box sx={{ p: 2, background: "#ffffff", borderRadius: 2, border: "1px dashed #cbd5e1" }}>
+                <Typography variant="body2" color="text.secondary">
+                  No specific technician listed under role ({matchedRoles.join(", ")}). You can call general staff below:
+                </Typography>
+                <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mt: 1 }}>
+                  {staffList.map((st) => (
+                    <Button
+                      key={st.id}
+                      size="small"
+                      variant="outlined"
+                      startIcon={<PhoneIcon />}
+                      href={`tel:${st.phone}`}
+                      sx={{ textTransform: "none" }}
+                    >
+                      {st.name} ({st.role}) - {st.phone}
+                    </Button>
+                  ))}
+                </Box>
+              </Box>
+            )}
           </Paper>
 
           {/* Submission & Resolution Photos */}
@@ -392,7 +540,7 @@ export default function ComplaintDetailPage({
               <TimelineIcon /> Ticket Activity & Audit Timeline
             </Typography>
 
-            <Box sx={{ pl: 2, borderLeft: "2px solid #cbd5e1", spaceY: 3 }}>
+            <Box sx={{ pl: 2, borderLeft: "2px solid #cbd5e1" }}>
               {complaint.timeline && complaint.timeline.map((item: any) => (
                 <Box key={item.id} sx={{ mb: 3, position: "relative" }}>
                   <Box
@@ -424,7 +572,7 @@ export default function ComplaintDetailPage({
           </Paper>
         </Grid>
 
-        {/* Right Column: Resident Info & Quick Actions */}
+        {/* Right Column: Resident Info & Direct Contact */}
         <Grid size={{ xs: 12, md: 4 }}>
           {/* Location & Resident Details Card */}
           <Paper sx={{ p: 3, borderRadius: 3, mb: 3, border: "1px solid #e2e8f0" }}>
@@ -545,7 +693,7 @@ export default function ComplaintDetailPage({
               fullWidth
               multiline
               rows={3}
-              placeholder="e.g. Technician dispatched or Waiting for spare parts"
+              placeholder="e.g. Electrician called & dispatched to room"
               value={statusRemarks}
               onChange={(e) => setStatusRemarks(e.target.value)}
             />
@@ -561,12 +709,36 @@ export default function ComplaintDetailPage({
 
       {/* Assign Tech Dialog */}
       <Dialog open={assignOpen} onClose={() => setAssignOpen(false)} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ fontWeight: 800 }}>Assign Technician / Caretaker</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 800 }}>Assign Maintenance Staff</DialogTitle>
         <form onSubmit={handleAssignTech}>
           <DialogContent>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+              Select a staff member from your property list or enter name below:
+            </Typography>
+
+            {staffList.length > 0 && (
+              <TextField
+                select
+                label="Select Staff Member"
+                fullWidth
+                value={selectedStaffId}
+                onChange={(e) => {
+                  const found = staffList.find((s) => s.id === e.target.value);
+                  if (found) handleSelectStaffForAssignment(found);
+                }}
+                sx={{ mb: 2 }}
+              >
+                {staffList.map((s) => (
+                  <MenuItem key={s.id} value={s.id}>
+                    {s.name} ({s.role}) - {s.phone}
+                  </MenuItem>
+                ))}
+              </TextField>
+            )}
+
             <TextField
-              label="Technician / Staff Name"
-              placeholder="e.g. Kailash (Electrician) or Suresh (Cleaner)"
+              label="Assigned Person Name & Details *"
+              placeholder="e.g. Kailash Sharma (Electrician) - 9876543224"
               fullWidth
               required
               value={assignedToName}

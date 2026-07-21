@@ -31,7 +31,6 @@ import {
   TableRow,
   Switch,
   FormControlLabel,
-  Badge,
 } from "@mui/material";
 import {
   Add as AddIcon,
@@ -48,6 +47,8 @@ import {
   CheckCircle as ClosedIcon,
   HourglassEmpty as InProgressIcon,
   MarkEmailUnread as NewIcon,
+  Phone as PhoneIcon,
+  WhatsApp as WhatsAppIcon,
 } from "@mui/icons-material";
 import { useAuthStore } from "@/lib/store";
 import api from "@/lib/api";
@@ -69,10 +70,11 @@ function CustomTabPanel(props: TabPanelProps) {
 }
 
 export default function EnterpriseComplaintsDashboard() {
-  const { activePg, user } = useAuthStore();
+  const { activePg } = useAuthStore();
   const [tabIndex, setTabIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [complaints, setComplaints] = useState<any[]>([]);
+  const [staffList, setStaffList] = useState<any[]>([]);
   const [summary, setSummary] = useState<any>({
     total: 0,
     new: 0,
@@ -109,6 +111,7 @@ export default function EnterpriseComplaintsDashboard() {
   // Quick Action Dialogs
   const [assignOpen, setAssignOpen] = useState(false);
   const [selectedTicket, setSelectedTicket] = useState<any>(null);
+  const [selectedStaffId, setSelectedStaffId] = useState("");
   const [assignName, setAssignName] = useState("");
   const [assignSubmitting, setAssignSubmitting] = useState(false);
 
@@ -169,10 +172,24 @@ export default function EnterpriseComplaintsDashboard() {
     }
   };
 
+  const fetchStaff = async () => {
+    if (!activePg?.id) return;
+    try {
+      const res = await fetch(`/api/pg/${activePg.id}/staff`);
+      if (res.ok) {
+        const data = await res.json();
+        setStaffList(data);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   useEffect(() => {
     fetchComplaints();
     fetchCategories();
     fetchQrCodes();
+    fetchStaff();
   }, [activePg?.id, statusFilter, categoryFilter, priorityFilter]);
 
   // Handle Search
@@ -269,7 +286,7 @@ export default function EnterpriseComplaintsDashboard() {
       await api.patch(`/pg/${selectedTicket.pgId}/complaints?complaintId=${selectedTicket.id}`, {
         assignedTo: assignName,
         status: "ASSIGNED",
-        timelineRemarks: `Assigned to ${assignName}`,
+        timelineRemarks: `Assigned maintenance technician: ${assignName}`,
       });
       setAssignOpen(false);
       setSelectedTicket(null);
@@ -323,7 +340,7 @@ export default function EnterpriseComplaintsDashboard() {
             Enterprise Complaint Management
           </Typography>
           <Typography variant="caption" color="text.secondary">
-            Public QR-code enabled, unauthenticated resident service desk
+            Public QR-code enabled resident service desk with direct technician contact
           </Typography>
         </Box>
         <Box sx={{ display: "flex", gap: 1.5 }}>
@@ -426,7 +443,7 @@ export default function EnterpriseComplaintsDashboard() {
                   High Priority Tickets: {summary.highPriority}
                 </Typography>
                 <Typography variant="caption" color="text.secondary">
-                  Requires urgent caretaker/electrician dispatch
+                  Requires urgent electrician/plumber dispatch
                 </Typography>
               </Box>
             </Box>
@@ -547,7 +564,6 @@ export default function EnterpriseComplaintsDashboard() {
             ) : (
               <Grid container spacing={2}>
                 {complaints.map((comp) => {
-                  const isResolved = comp.status === "RESOLVED" || comp.status === "CLOSED";
                   const isHighPriority = comp.priority === "HIGH";
 
                   return (
@@ -596,7 +612,7 @@ export default function EnterpriseComplaintsDashboard() {
                                 variant="outlined"
                                 startIcon={<ViewIcon />}
                               >
-                                View Details
+                                View Details & Call Tech
                               </Button>
                             </Box>
                           </Box>
@@ -616,7 +632,7 @@ export default function EnterpriseComplaintsDashboard() {
                               <span>🏠 Room: <strong>{comp.roomNumber}</strong></span>
                               {comp.residentName && <span>👤 Resident: <strong>{comp.residentName}</strong></span>}
                               {comp.mobileNumber && <span>📞 Phone: <strong>{comp.mobileNumber}</strong></span>}
-                              <span>🗓️ Date: {new Date(comp.createdAt).toLocaleDateString()}</span>
+                              {comp.assignedTo && <span>🔧 Tech: <strong style={{ color: "#0284c7" }}>{comp.assignedTo}</strong></span>}
                             </Box>
 
                             <Box sx={{ display: "flex", gap: 1 }}>
@@ -631,7 +647,7 @@ export default function EnterpriseComplaintsDashboard() {
                                   setAssignOpen(true);
                                 }}
                               >
-                                {comp.assignedTo ? "Reassign" : "Assign Staff"}
+                                {comp.assignedTo ? "Reassign Tech" : "Assign Tech"}
                               </Button>
 
                               <Button
@@ -894,15 +910,39 @@ export default function EnterpriseComplaintsDashboard() {
 
       {/* Quick Assign Dialog */}
       <Dialog open={assignOpen} onClose={() => setAssignOpen(false)} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ fontWeight: 800 }}>Assign Technician / Staff</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 800 }}>Assign Maintenance Technician</DialogTitle>
         <form onSubmit={handleQuickAssign}>
           <DialogContent>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-              Assign technician or staff to Ticket #{selectedTicket?.complaintNumber}
+              Assign technician for Ticket #{selectedTicket?.complaintNumber} ({selectedTicket?.categoryName})
             </Typography>
+
+            {staffList.length > 0 && (
+              <TextField
+                select
+                label="Select Staff / Technician"
+                fullWidth
+                value={selectedStaffId}
+                onChange={(e) => {
+                  const found = staffList.find((s) => s.id === e.target.value);
+                  if (found) {
+                    setSelectedStaffId(found.id);
+                    setAssignName(`${found.name} (${found.role}) - ${found.phone}`);
+                  }
+                }}
+                sx={{ mb: 2 }}
+              >
+                {staffList.map((s) => (
+                  <MenuItem key={s.id} value={s.id}>
+                    {s.name} ({s.role}) - {s.phone}
+                  </MenuItem>
+                ))}
+              </TextField>
+            )}
+
             <TextField
-              label="Technician / Staff Name & Role"
-              placeholder="e.g. Kailash (Electrician) or Ramesh (Caretaker)"
+              label="Technician Name & Phone *"
+              placeholder="e.g. Kailash Sharma (Electrician) - 9876543224"
               fullWidth
               required
               value={assignName}

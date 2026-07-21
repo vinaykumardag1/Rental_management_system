@@ -10,8 +10,6 @@ enum Role {
   SUPER_ADMIN
   PG_OWNER
   MANAGER
-  STAFF
-  TENANT
 }
 
 enum UserStatus {
@@ -93,7 +91,7 @@ model User {
   passwordHash  String
   name          String
   phone         String?
-  role          Role        @default(TENANT)
+  role          Role        @default(PG_OWNER)
   status        UserStatus  @default(ACTIVE)
   isEmailVerified Boolean   @default(false)
   

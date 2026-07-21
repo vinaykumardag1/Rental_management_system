@@ -45,8 +45,6 @@ async function main() {
   const salt = await bcrypt.genSalt(10);
   const adminPasswordHash = await bcrypt.hash("Admin@123", salt);
   const ownerPasswordHash = await bcrypt.hash("Owner@123", salt);
-  const tenantPasswordHash = await bcrypt.hash("Tenant@123", salt);
-  const staffPasswordHash = await bcrypt.hash("Staff@123", salt);
 
   // 3. Create Super Admin
   const superAdmin = await prisma.user.create({
@@ -229,21 +227,9 @@ async function main() {
     data: { roomId: room301.id, number: "301-B", status: "VACANT" },
   });
 
-  // 8. Create Tenants & Users
-  // Tenant 1
-  const userTenant1 = await prisma.user.create({
-    data: {
-      email: "rahul@gmail.com",
-      name: "Rahul Sharma",
-      passwordHash: tenantPasswordHash,
-      role: "TENANT",
-      status: "ACTIVE",
-      phone: "8887776661",
-    },
-  });
+  // 8. Create Tenants Profile
   const tenant1 = await prisma.tenant.create({
     data: {
-      userId: userTenant1.id,
       pgId: pg.id,
       bedId: bed101A.id,
       name: "Rahul Sharma",
@@ -260,20 +246,8 @@ async function main() {
     },
   });
 
-  // Tenant 2
-  const userTenant2 = await prisma.user.create({
-    data: {
-      email: "amit@gmail.com",
-      name: "Amit Verma",
-      passwordHash: tenantPasswordHash,
-      role: "TENANT",
-      status: "ACTIVE",
-      phone: "8887776662",
-    },
-  });
   const tenant2 = await prisma.tenant.create({
     data: {
-      userId: userTenant2.id,
       pgId: pg.id,
       bedId: bed102A.id,
       name: "Amit Verma",
@@ -290,20 +264,8 @@ async function main() {
     },
   });
 
-  // Tenant 3
-  const userTenant3 = await prisma.user.create({
-    data: {
-      email: "priya@gmail.com",
-      name: "Priya Patel",
-      passwordHash: tenantPasswordHash,
-      role: "TENANT",
-      status: "ACTIVE",
-      phone: "8887776663",
-    },
-  });
   const tenant3 = await prisma.tenant.create({
     data: {
-      userId: userTenant3.id,
       pgId: pg.id,
       bedId: bed102B.id,
       name: "Priya Patel",
@@ -320,20 +282,8 @@ async function main() {
     },
   });
 
-  // Tenant 4
-  const userTenant4 = await prisma.user.create({
-    data: {
-      email: "rohan@gmail.com",
-      name: "Rohan Das",
-      passwordHash: tenantPasswordHash,
-      role: "TENANT",
-      status: "ACTIVE",
-      phone: "8887776664",
-    },
-  });
   const tenant4 = await prisma.tenant.create({
     data: {
-      userId: userTenant4.id,
       pgId: pg.id,
       bedId: bed103A.id,
       name: "Rohan Das",
@@ -350,20 +300,8 @@ async function main() {
     },
   });
 
-  // Tenant 5
-  const userTenant5 = await prisma.user.create({
-    data: {
-      email: "sneha@gmail.com",
-      name: "Sneha Reddy",
-      passwordHash: tenantPasswordHash,
-      role: "TENANT",
-      status: "ACTIVE",
-      phone: "8887776665",
-    },
-  });
   const tenant5 = await prisma.tenant.create({
     data: {
-      userId: userTenant5.id,
       pgId: pg.id,
       bedId: bed103B.id,
       name: "Sneha Reddy",
@@ -380,20 +318,8 @@ async function main() {
     },
   });
 
-  // Tenant 6
-  const userTenant6 = await prisma.user.create({
-    data: {
-      email: "vikram@gmail.com",
-      name: "Vikram Singh",
-      passwordHash: tenantPasswordHash,
-      role: "TENANT",
-      status: "ACTIVE",
-      phone: "8887776666",
-    },
-  });
   const tenant6 = await prisma.tenant.create({
     data: {
-      userId: userTenant6.id,
       pgId: pg.id,
       bedId: bed201A.id,
       name: "Vikram Singh",
@@ -410,20 +336,8 @@ async function main() {
     },
   });
 
-  // Tenant 7
-  const userTenant7 = await prisma.user.create({
-    data: {
-      email: "ananya@gmail.com",
-      name: "Ananya Sen",
-      passwordHash: tenantPasswordHash,
-      role: "TENANT",
-      status: "ACTIVE",
-      phone: "8887776667",
-    },
-  });
   const tenant7 = await prisma.tenant.create({
     data: {
-      userId: userTenant7.id,
       pgId: pg.id,
       bedId: bed202A.id,
       name: "Ananya Sen",
@@ -684,7 +598,7 @@ async function main() {
     },
   });
 
-  // 9.8 Extra Payments (Failed/Pending)
+  // 9.8 Extra Payments
   await prisma.payment.create({
     data: {
       tenantId: tenant2.id,
@@ -806,21 +720,9 @@ async function main() {
     ],
   });
 
-  // 13. Create Staff
-  const userStaff1 = await prisma.user.create({
-    data: {
-      email: "ramesh.cook@stayhub.com",
-      name: "Ramesh Kumar (Cook)",
-      passwordHash: staffPasswordHash,
-      role: "STAFF",
-      status: "ACTIVE",
-      phone: "9876543221",
-    },
-  });
-
+  // 13. Create Staff Records (without User login roles)
   const staff1 = await prisma.staff.create({
     data: {
-      userId: userStaff1.id,
       pgId: pg.id,
       name: "Ramesh Kumar",
       phone: "9876543221",
@@ -832,20 +734,8 @@ async function main() {
     },
   });
 
-  const userStaff2 = await prisma.user.create({
-    data: {
-      email: "suresh.cleaner@stayhub.com",
-      name: "Suresh Singh (Cleaner)",
-      passwordHash: staffPasswordHash,
-      role: "STAFF",
-      status: "ACTIVE",
-      phone: "9876543222",
-    },
-  });
-
   const staff2 = await prisma.staff.create({
     data: {
-      userId: userStaff2.id,
       pgId: pg.id,
       name: "Suresh Singh",
       phone: "9876543222",
@@ -1093,10 +983,7 @@ async function main() {
   await prisma.notification.createMany({
     data: [
       { userId: owner.id, title: "New Complaint Logged", message: "Rahul Sharma logged a new WiFi speed issue complaint.", type: "COMPLAINT", isRead: false },
-      { userId: userTenant2.id, title: "Rent Due Reminder", message: "Your rent of ₹11,300 is pending for this month.", type: "RENT_PENDING", isRead: false },
       { userId: owner.id, title: "Visitor Checked In", message: "Dr. Alok Sen checked in to visit Ananya Sen.", type: "VISITOR", isRead: false },
-      { userId: userTenant1.id, title: "Special Sunday Dinner Notice", message: "A complimentary special dinner has been announced this Sunday.", type: "ALERT", isRead: true },
-      { userId: userTenant3.id, title: "Rent Paid Successfully", message: "Thank you! Your payment of ₹11,300 has been verified.", type: "ALERT", isRead: true },
     ],
   });
 
@@ -1124,7 +1011,6 @@ async function main() {
       { userId: owner.id, action: "USER_LOGIN", details: "PG Owner Vinay Kumar logged in successfully.", ipAddress: "192.168.1.50" },
       { userId: owner.id, action: "ADD_TENANT", details: "Added new tenant Ananya Sen to bed 202-A.", ipAddress: "192.168.1.50" },
       { userId: owner.id, action: "UPDATE_ROOM_RENT", details: "Updated rent of single rooms to 12000.", ipAddress: "192.168.1.50" },
-      { userId: userTenant1.id, action: "PAY_RENT", details: "Initiated UPI payment for rent.", ipAddress: "192.168.1.101" },
       { userId: superAdmin.id, action: "SUSPEND_USER", details: "Suspended inactive demo account.", ipAddress: "10.0.0.1" },
     ],
   });
@@ -1132,10 +1018,8 @@ async function main() {
   await prisma.activityLog.createMany({
     data: [
       { userId: owner.id, action: "CREATE_NOTICE", details: "Notice: Complimentary Special Dinner posted." },
-      { userId: userTenant2.id, action: "LOG_COMPLAINT", details: "Logged WiFi speed complaint." },
       { userId: owner.id, action: "RECORD_EXPENSE", details: "Recorded expense for monthly electricity bill: 18500." },
       { userId: owner.id, action: "ADD_VISITOR", details: "Visitor Rajesh Sharma checked in." },
-      { userId: userTenant5.id, action: "MEAL_DECLINE", details: "Marked absent for Wednesday dinner." },
     ],
   });
 

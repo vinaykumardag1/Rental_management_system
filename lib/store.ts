@@ -4,7 +4,7 @@ export interface User {
   id: string;
   name: string;
   email: string;
-  role: "SUPER_ADMIN" | "PG_OWNER" | "MANAGER" | "STAFF" | "TENANT";
+  role: "SUPER_ADMIN" | "PG_OWNER" | "MANAGER";
   status: string;
   isEmailVerified: boolean;
   pgId?: string | null;
