@@ -122,7 +122,7 @@ export async function GET(
       }),
       // Complaints
       prisma.complaint.count({
-        where: { pgId: { in: targetPgIds }, status: { in: ["OPEN", "ASSIGNED", "IN_PROGRESS"] } },
+        where: { pgId: { in: targetPgIds }, status: { in: ["NEW", "ASSIGNED", "IN_PROGRESS"] } },
       }),
       // Visitors today
       prisma.visitor.count({
@@ -176,7 +176,7 @@ export async function GET(
 
         // Active complaints
         const pgComplaints = await prisma.complaint.count({
-          where: { pgId: pg.id, status: { in: ["OPEN", "ASSIGNED", "IN_PROGRESS"] } },
+          where: { pgId: pg.id, status: { in: ["NEW", "ASSIGNED", "IN_PROGRESS"] } },
         });
 
         // Determine property health status and warnings

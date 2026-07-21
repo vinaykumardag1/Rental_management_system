@@ -1,3 +1,4 @@
+import "dotenv/config";
 import prisma from "../lib/prisma";
 import bcrypt from "bcryptjs";
 
@@ -18,8 +19,11 @@ async function main() {
   await prisma.inventory.deleteMany({});
   await prisma.expense.deleteMany({});
   await prisma.attendance.deleteMany({});
-  await prisma.complaintReply.deleteMany({});
+  await prisma.complaintTimeline.deleteMany({});
+  await prisma.complaintImage.deleteMany({});
   await prisma.complaint.deleteMany({});
+  await prisma.complaintCategory.deleteMany({});
+  await prisma.qRCode.deleteMany({});
   await prisma.payment.deleteMany({});
   await prisma.invoice.deleteMany({});
   await prisma.rent.deleteMany({});
@@ -948,72 +952,119 @@ async function main() {
     ],
   });
 
-  // 18. Create Complaints
-  const complaint1 = await prisma.complaint.create({
+  // 18. Seed Master Complaint Categories
+  const categoryNames = [
+    "Electricity", "Plumbing", "Water", "Internet", "WiFi", 
+    "Furniture", "AC", "Fan", "Door Lock", "Cleaning", 
+    "Food", "Housekeeping", "Security", "Noise", "Maintenance", "Others"
+  ];
+
+  const categoriesMap: Record<string, string> = {};
+  for (const catName of categoryNames) {
+    const createdCat = await prisma.complaintCategory.create({
+      data: {
+        name: catName,
+        description: `Issues related to ${catName.toLowerCase()}`,
+        isActive: true,
+      },
+    });
+    categoriesMap[catName] = createdCat.id;
+  }
+
+  // 18.1 Seed Sample QR Code for PG
+  const sampleQrToken = "qr-stayhub-royal-main";
+  await prisma.qRCode.create({
     data: {
-      tenantId: tenant2.id,
-      pgId: pg.id,
-      title: "WiFi speed is extremely slow",
-      description: "The internet in room 102 is disconnected or dropping frequently. Please contact the service provider.",
-      category: "Internet",
-      status: "OPEN",
+      propertyId: pg.id,
+      token: sampleQrToken,
+      building: "Block A",
+      floor: "Floor 1",
+      roomNumber: "102",
+      qrImage: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgZmlsbD0iIzAwMCIvPjwvc3ZnPg==",
     },
   });
 
-  const complaint2 = await prisma.complaint.create({
+  // 18.2 Seed Independent Complaints
+  const c1 = await prisma.complaint.create({
     data: {
-      tenantId: tenant5.id,
+      complaintNumber: "CMP-2026-000001",
       pgId: pg.id,
-      title: "Water heater not working in Floor 1 bathroom",
-      description: "No hot water in the morning. Looks like a geyser power supply issue.",
-      category: "Electricity",
+      building: "Block A",
+      floor: "Floor 1",
+      roomNumber: "102",
+      residentName: "Amit Verma",
+      mobileNumber: "8887776662",
+      categoryId: categoriesMap["WiFi"],
+      categoryName: "WiFi",
+      title: "WiFi speed is extremely slow in Room 102",
+      description: "The internet connection drops frequently every evening between 8 PM and 11 PM.",
+      priority: "HIGH",
+      status: "NEW",
+      preferredVisitTime: "Evening 7:00 PM - 9:00 PM",
+    },
+  });
+  await prisma.complaintTimeline.create({
+    data: {
+      complaintId: c1.id,
+      action: "Complaint Created",
+      remarks: "Public QR code submission by resident",
+      createdBy: "Amit Verma",
+    },
+  });
+
+  const c2 = await prisma.complaint.create({
+    data: {
+      complaintNumber: "CMP-2026-000002",
+      pgId: pg.id,
+      building: "Block A",
+      floor: "Floor 1",
+      roomNumber: "101",
+      residentName: "Rahul Sharma",
+      mobileNumber: "8887776661",
+      categoryId: categoriesMap["Electricity"],
+      categoryName: "Electricity",
+      title: "Water heater geyser power coil issue",
+      description: "Geyser trip switch drops whenever turned on in bathroom.",
+      priority: "HIGH",
       status: "RESOLVED",
-      assignedStaffId: staff4.id, // Electrician
+      assignedTo: "Kailash Sharma (Electrician)",
+      resolutionNotes: "Replaced geyser heating coil and circuit breaker.",
+      resolvedAt: new Date(),
     },
   });
-
-  // Reply for resolved complaint
-  await prisma.complaintReply.create({
-    data: {
-      complaintId: complaint2.id,
-      userId: owner.id,
-      message: "Electrician Kailash checked and replaced the geyser heating coil. Geyser is now working fine.",
-    },
+  await prisma.complaintTimeline.createMany({
+    data: [
+      { complaintId: c2.id, action: "Complaint Created", remarks: "Filed via Public Portal", createdBy: "Rahul Sharma" },
+      { complaintId: c2.id, action: "Assigned to Maintenance Team", remarks: "Allocated to Kailash Sharma (Electrician)", createdBy: "Admin" },
+      { complaintId: c2.id, action: "Work Started", remarks: "Inspection underway", createdBy: "Kailash Sharma" },
+      { complaintId: c2.id, action: "Marked as Resolved", remarks: "Geyser heating coil replaced successfully", createdBy: "Kailash Sharma" },
+    ],
   });
 
-  await prisma.complaint.create({
+  const c3 = await prisma.complaint.create({
     data: {
-      tenantId: tenant3.id,
+      complaintNumber: "CMP-2026-000003",
       pgId: pg.id,
-      title: "Pest control needed in room 102",
-      description: "Sighted cockroaches under the wardrobes. Need pest spray control.",
-      category: "Cleaning",
+      building: "Block B",
+      floor: "Floor 2",
+      roomNumber: "201",
+      residentName: "Vikram Singh",
+      mobileNumber: "8887776666",
+      categoryId: categoriesMap["Cleaning"],
+      categoryName: "Cleaning",
+      title: "Pest control spray required",
+      description: "Cockroaches sighted under room wardrobes. Spray treatment required.",
+      priority: "MEDIUM",
       status: "IN_PROGRESS",
-      assignedStaffId: staff2.id, // Cleaner
+      assignedTo: "Suresh Singh (Cleaner)",
     },
   });
-
-  await prisma.complaint.create({
-    data: {
-      tenantId: tenant4.id,
-      pgId: pg.id,
-      title: "Broken drawer handle in Room 103",
-      description: "Drawer handle of my study table is completely detached.",
-      category: "Room",
-      status: "OPEN",
-    },
-  });
-
-  await prisma.complaint.create({
-    data: {
-      tenantId: tenant7.id,
-      pgId: pg.id,
-      title: "Food is too oily and spicy",
-      description: "For the last three days, dinner has been very oily and spicy. Kindly instruct the cook.",
-      category: "Food",
-      status: "CLOSED",
-      assignedStaffId: staff1.id, // Cook
-    },
+  await prisma.complaintTimeline.createMany({
+    data: [
+      { complaintId: c3.id, action: "Complaint Created", remarks: "Created by resident", createdBy: "Vikram Singh" },
+      { complaintId: c3.id, action: "Assigned to Staff", remarks: "Suresh assigned for pest spray", createdBy: "Admin" },
+      { complaintId: c3.id, action: "Work Started", remarks: "Spray kit acquired", createdBy: "Suresh Singh" },
+    ],
   });
 
   // 19. Create MealAttendance

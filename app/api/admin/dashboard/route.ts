@@ -90,7 +90,7 @@ export async function GET(request: Request) {
     // 5. Active complaints system-wide
     const openComplaints = await prisma.complaint.count({
       where: {
-        status: { in: ["OPEN", "ASSIGNED", "IN_PROGRESS"] },
+        status: { in: ["NEW", "ASSIGNED", "IN_PROGRESS"] },
       },
     });
 

@@ -1,4 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+
+export const viewport: Viewport = {
+  themeColor: "#16a34a",
+};
 import ThemeRegistry from "@/components/ThemeRegistry/ThemeRegistry";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import "./globals.css";
@@ -107,8 +111,6 @@ export const metadata: Metadata = {
   applicationName: "RentPGMS",
 
   category: "Business",
-
-  themeColor: "#16a34a",
 };
 
 export default function RootLayout({
