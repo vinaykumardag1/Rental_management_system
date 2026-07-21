@@ -481,7 +481,7 @@ export default function TenantsPage() {
                 <Grid size={{ xs: 12 }} key={reg.id}>
                   <Card sx={{ border: "1px solid #e2e8f0" }}>
                     <CardContent sx={{ p: 3 }}>
-                      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: 2 }}>
+                      <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, justifyContent: "space-between", alignItems: { xs: "stretch", sm: "flex-start" }, gap: 2, mb: 2 }}>
                         <Box>
                           <Typography variant="h6" sx={{ fontWeight: 700 }}>
                             {details.name}
@@ -490,20 +490,22 @@ export default function TenantsPage() {
                             Applying from: <strong>{details.address}</strong>
                           </Typography>
                         </Box>
-                        <Box sx={{ display: "flex", gap: 1.5 }}>
+                        <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
                           <Button
                             variant="outlined"
                             color="primary"
                             startIcon={<ViewIcon />}
                             onClick={() => handleOpenDocViewerForReg(reg)}
+                            size="small"
                           >
-                            View Docs & Signature
+                            View Docs
                           </Button>
                           <Button
                             variant="contained"
                             color="success"
                             startIcon={<ApproveIcon />}
                             onClick={() => handleOpenApprove(reg)}
+                            size="small"
                           >
                             Approve / Allocate
                           </Button>

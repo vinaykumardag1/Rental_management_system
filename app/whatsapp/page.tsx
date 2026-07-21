@@ -384,7 +384,7 @@ export default function WhatsAppSettingsPage() {
             <Grid size={12}>
               <Box sx={{ width: "100%" }}>
                 <Box sx={{ borderBottom: 1, borderColor: "divider", mb: 3 }}>
-                  <Tabs value={tabValue} onChange={(e, val) => setTabValue(val)} textColor="primary" indicatorColor="primary">
+                  <Tabs value={tabValue} onChange={(e, val) => setTabValue(val)} variant="scrollable" scrollButtons="auto" textColor="primary" indicatorColor="primary">
                     <Tab label="Connection Details" sx={{ fontWeight: 600 }} />
                     <Tab label="Message Logs" sx={{ fontWeight: 600 }} />
                     <Tab label="Templates" sx={{ fontWeight: 600 }} />

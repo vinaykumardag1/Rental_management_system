@@ -11,8 +11,8 @@ interface PropertyDirectoryProps {
 
 export default function PropertyDirectory({ pgsList, onCreateClick, onEditClick, onDeleteClick }: PropertyDirectoryProps) {
   return (
-    <Paper sx={{ p: 3, borderRadius: 3, width: "100%", overflow: "hidden" }}>
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
+    <Paper sx={{ p: { xs: 2, sm: 3 }, borderRadius: 3, width: "100%", overflow: "hidden" }}>
+      <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, justifyContent: "space-between", alignItems: { xs: "stretch", sm: "center" }, gap: 2, mb: 2 }}>
         <Typography variant="h6" sx={{ fontWeight: 600 }}>
           Master Property Directory
         </Typography>
@@ -21,7 +21,7 @@ export default function PropertyDirectory({ pgsList, onCreateClick, onEditClick,
         </Button>
       </Box>
       <Divider sx={{ mb: 3 }} />
-      <TableContainer>
+      <TableContainer sx={{ overflowX: "auto" }}>
         <Table sx={{ minWidth: 800 }} aria-label="properties table">
           <TableHead>
             <TableRow>

@@ -30,6 +30,8 @@ import {
   ArrowBack as BackIcon,
 } from "@mui/icons-material";
 
+import { useAuthStore } from "@/lib/store";
+
 interface ManagerProps {
   id: string;
   name: string;
@@ -57,8 +59,14 @@ export default function ManageManagersDialog({
   onUpdateManager,
   onDeleteManager,
 }: ManageManagersDialogProps) {
+  const { availablePGs } = useAuthStore();
   const [view, setView] = useState<"list" | "add" | "edit">("list");
   const [selectedManager, setSelectedManager] = useState<ManagerProps | null>(null);
+
+  const displayPgs = React.useMemo(() => {
+    if (pgs && pgs.length > 0) return pgs;
+    return availablePGs.filter((p) => p.id !== "all");
+  }, [pgs, availablePGs]);
 
   // Form states
   const [name, setName] = useState("");
@@ -220,20 +228,26 @@ export default function ManageManagersDialog({
                 <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
                   Assign Properties / Location Access
                 </Typography>
-                <FormGroup sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 1 }}>
-                  {pgs.map((pg) => (
-                    <FormControlLabel
-                      key={pg.id}
-                      control={
-                        <Checkbox
-                          checked={assignedPgIds.includes(pg.id)}
-                          onChange={() => handlePgToggle(pg.id)}
-                        />
-                      }
-                      label={pg.name}
-                    />
-                  ))}
-                </FormGroup>
+                {displayPgs.length === 0 ? (
+                  <Typography variant="body2" color="error.main" sx={{ fontStyle: "italic", my: 1 }}>
+                    No property locations found. Please create a property first.
+                  </Typography>
+                ) : (
+                  <FormGroup sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 1 }}>
+                    {displayPgs.map((pg) => (
+                      <FormControlLabel
+                        key={pg.id}
+                        control={
+                          <Checkbox
+                            checked={assignedPgIds.includes(pg.id)}
+                            onChange={() => handlePgToggle(pg.id)}
+                          />
+                        }
+                        label={pg.name}
+                      />
+                    ))}
+                  </FormGroup>
+                )}
                 {assignedPgIds.length === 0 && (
                   <Typography variant="caption" color="error.main" sx={{ display: "block", mt: 1 }}>
                     * At least one property must be selected.

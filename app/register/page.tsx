@@ -90,7 +90,7 @@ export default function RegisterOwnerPage() {
         py: 4,
       }}
     >
-      <Container maxWidth="xs">
+      <Container maxWidth="xs" sx={{ px: { xs: 2, sm: 3 } }}>
         <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", mb: 3 }}>
           <Box
             sx={{
@@ -98,26 +98,25 @@ export default function RegisterOwnerPage() {
               height: 48,
               borderRadius: "50%",
               bgcolor: "primary.main",
+              color: "primary.contrastText",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              color: "white",
-              mb: 1.5,
-              boxShadow: "0 4px 10px rgba(99, 102, 241, 0.4)",
+              mb: 1,
             }}
           >
             <AppRegistrationOutlined />
           </Box>
-          <Typography variant="h4" sx={{ fontWeight: 800, color: "text.primary", mb: 0.5 }}>
+          <Typography variant="h5" sx={{ fontWeight: 700, mb: 0.5, textAlign: "center" }}>
             {t.ownerSignup}
           </Typography>
-          <Typography variant="body2" sx={{ color: "text.secondary" }}>
+          <Typography variant="body2" sx={{ color: "text.secondary", textAlign: "center" }}>
             {t.signupSubtitle}
           </Typography>
         </Box>
 
-        <Card sx={{ borderRadius: 3 }}>
-          <CardContent sx={{ p: 4 }}>
+        <Card sx={{ borderRadius: 3, boxShadow: "0 10px 30px rgba(0,0,0,0.08)" }}>
+          <CardContent sx={{ p: { xs: 2.5, sm: 4 } }}>
             {error && (
               <Alert severity="error" sx={{ mb: 3, borderRadius: 2 }}>
                 {error}

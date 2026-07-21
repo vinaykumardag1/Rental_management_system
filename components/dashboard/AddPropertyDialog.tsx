@@ -30,16 +30,16 @@ export default function AddPropertyDialog({
   };
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth slotProps={{ paper: { sx: { borderRadius: 3 } } }}>
-      <DialogTitle sx={{ fontWeight: 700, pb: 1 }}>{title}</DialogTitle>
+    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth scroll="paper" slotProps={{ paper: { sx: { borderRadius: 3, m: { xs: 1.5, sm: 2 } } } }}>
+      <DialogTitle sx={{ fontWeight: 700, pb: 1, px: { xs: 2, sm: 3 } }}>{title}</DialogTitle>
       <Box sx={{ borderBottom: 1, borderColor: "divider" }}>
-        <Tabs value={tabValue} onChange={(_, val) => onTabChange(val)} variant="fullWidth">
+        <Tabs value={tabValue} onChange={(_, val) => onTabChange(val)} variant="scrollable" scrollButtons="auto" sx={{ px: { xs: 1, sm: 2 } }}>
           <Tab label="1. Property Details" />
           <Tab label="2. SMTP Configuration" />
         </Tabs>
       </Box>
       <form onSubmit={onSubmit}>
-        <DialogContent sx={{ minHeight: 320, py: 3 }}>
+        <DialogContent sx={{ minHeight: 320, py: 3, px: { xs: 2, sm: 3 } }}>
           {tabValue === 0 && (
             <Grid container spacing={2}>
               <Grid size={12}>

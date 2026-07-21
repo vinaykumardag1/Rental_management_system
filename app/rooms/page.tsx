@@ -722,23 +722,23 @@ export default function RoomsPage() {
   return (
     <DashboardLayout>
       {/* Title Header */}
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 3 }}>
+      <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, justifyContent: "space-between", alignItems: { xs: "stretch", sm: "center" }, gap: 2, mb: 3 }}>
         <Box>
-          <Typography variant="h2" sx={{ fontWeight: 800 }}>
+          <Typography variant="h4" sx={{ fontWeight: 800 }}>
             Rooms & Beds
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
             Manage room properties, check vacancy metrics, and track tenant allocations.
           </Typography>
         </Box>
-        <Box sx={{ display: "flex", gap: 1.5 }}>
-          <Button variant="outlined" color="primary" startIcon={<ImportIcon />} onClick={() => router.push("/data-hub?tab=rooms")} disabled={activePg?.id === "all"}>
+        <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+          <Button variant="outlined" color="primary" startIcon={<ImportIcon />} onClick={() => router.push("/data-hub?tab=rooms")} disabled={activePg?.id === "all"} size="small">
             Import CSV
           </Button>
-          <Button variant="outlined" color="secondary" startIcon={<ExportIcon />} onClick={() => router.push("/data-hub?tab=rooms")} disabled={activePg?.id === "all"}>
+          <Button variant="outlined" color="secondary" startIcon={<ExportIcon />} onClick={() => router.push("/data-hub?tab=rooms")} disabled={activePg?.id === "all"} size="small">
             Export CSV
           </Button>
-          <Button variant="contained" color="primary" startIcon={<AddIcon />} onClick={handleOpen} disabled={activePg?.id === "all"}>
+          <Button variant="contained" color="primary" startIcon={<AddIcon />} onClick={handleOpen} disabled={activePg?.id === "all"} size="small">
             Add Room
           </Button>
         </Box>

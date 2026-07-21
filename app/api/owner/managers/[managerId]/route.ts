@@ -18,8 +18,8 @@ export async function PUT(
     const userId = request.headers.get("x-user-id");
     const role = request.headers.get("x-user-role");
 
-    if (!userId || role !== "PG_OWNER") {
-      return NextResponse.json({ error: "Forbidden: Landlord only" }, { status: 403 });
+    if (!userId || (role !== "PG_OWNER" && role !== "SUPER_ADMIN")) {
+      return NextResponse.json({ error: "Forbidden: Landlord or Admin only" }, { status: 403 });
     }
 
     const body = await request.json();
@@ -34,11 +34,12 @@ export async function PUT(
 
     const { name, email, phone, assignedPgIds } = result.data;
 
-    // Verify all assigned PGs belong to the landlord
+    // Verify all assigned PGs belong to the landlord or exist
+    const isSuperAdmin = role === "SUPER_ADMIN";
     const ownedPgsCount = await prisma.pG.count({
       where: {
         id: { in: assignedPgIds },
-        ownerId: userId
+        ...(isSuperAdmin ? {} : { ownerId: userId })
       }
     });
 
@@ -145,13 +146,14 @@ export async function DELETE(
     const userId = request.headers.get("x-user-id");
     const role = request.headers.get("x-user-role");
 
-    if (!userId || role !== "PG_OWNER") {
-      return NextResponse.json({ error: "Forbidden: Landlord only" }, { status: 403 });
+    if (!userId || (role !== "PG_OWNER" && role !== "SUPER_ADMIN")) {
+      return NextResponse.json({ error: "Forbidden: Landlord or Admin only" }, { status: 403 });
     }
 
     // Verify manager exists and is managed under this landlord's PGs
+    const isSuperAdmin = role === "SUPER_ADMIN";
     const landlordPgs = await prisma.pG.findMany({
-      where: { ownerId: userId },
+      where: isSuperAdmin ? {} : { ownerId: userId },
       select: { id: true }
     });
     const landlordPgIds = landlordPgs.map(p => p.id);

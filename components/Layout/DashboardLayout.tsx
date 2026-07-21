@@ -181,7 +181,10 @@ export default function DashboardLayout({ children }: Props) {
             activePg={activePg}
             availablePGs={availablePGs}
             onPgChange={handlePgChange}
-            onNavigate={(path) => router.push(path)}
+            onNavigate={(path) => {
+              setMobileOpen(false);
+              router.push(path);
+            }}
             menuItems={menuItems}
           />
         </Drawer>
@@ -210,8 +213,10 @@ export default function DashboardLayout({ children }: Props) {
         component="main"
         sx={{
           flexGrow: 1,
-          p: 3,
-          width: { sm: `calc(100% - ${drawerWidth}px)` },
+          p: { xs: 2, sm: 3 },
+          width: { xs: "100%", sm: `calc(100% - ${drawerWidth}px)` },
+          maxWidth: "100vw",
+          overflowX: "hidden",
           bgcolor: "background.default",
           minHeight: "100vh",
           display: "flex",
@@ -219,7 +224,7 @@ export default function DashboardLayout({ children }: Props) {
         }}
       >
         <Toolbar />
-        <Box sx={{ flexGrow: 1 }}>{children}</Box>
+        <Box sx={{ flexGrow: 1, width: "100%", overflowX: "hidden" }}>{children}</Box>
       </Box>
     </Box>
   );

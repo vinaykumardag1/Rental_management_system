@@ -114,24 +114,37 @@ useEffect(() => {
           borderColor: "divider",
         }}
       >
-        <Toolbar sx={{ justifyContent: "space-between" }}>
-          <IconButton
-            color="inherit"
-            aria-label="open drawer"
-            edge="start"
-            onClick={onDrawerToggle}
-            sx={{ mr: 2, display: { sm: "none" } }}
-          >
-            <MenuIcon />
-          </IconButton>
+        <Toolbar sx={{ justifyContent: "space-between", px: { xs: 1.5, sm: 3 } }}>
+          <Box sx={{ display: "flex", alignItems: "center", overflow: "hidden", minWidth: 0, mr: 1 }}>
+            <IconButton
+              color="inherit"
+              aria-label="open drawer"
+              edge="start"
+              onClick={onDrawerToggle}
+              sx={{ mr: 1, display: { sm: "none" } }}
+            >
+              <MenuIcon />
+            </IconButton>
 
-          <Typography variant="h6" noWrap component="div" sx={{ fontWeight: 600 }}>
-            {pathname === "/dashboard"
-              ? t.dashboardOverview
-              : menuItems.find((item) => pathname.startsWith(item.path))?.text || t.stayHubCrm}
-          </Typography>
+            <Typography
+              variant="h6"
+              noWrap
+              component="div"
+              sx={{
+                fontWeight: 700,
+                fontSize: { xs: "0.95rem", sm: "1.2rem" },
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {pathname === "/dashboard"
+                ? t.dashboardOverview
+                : menuItems.find((item) => pathname.startsWith(item.path))?.text || t.stayHubCrm}
+            </Typography>
+          </Box>
 
-          <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: { xs: 0.5, sm: 1.5 }, flexShrink: 0 }}>
             {activePg && user?.role === "TENANT" && (
               <Typography variant="body2" sx={{ color: "text.secondary", display: { xs: "none", md: "block" } }}>
                 {t.residentAt} <strong>{activePg.name}</strong>
@@ -142,38 +155,43 @@ useEffect(() => {
               value={language}
               onChange={(event) => setLanguage(event.target.value as typeof language)}
               size="small"
-              sx={{ minWidth: 110, fontSize: 14, borderRadius: 2 }}
+              sx={{
+                minWidth: { xs: 80, sm: 110 },
+                fontSize: { xs: 12, sm: 14 },
+                borderRadius: 2,
+                height: 36,
+                "& .MuiSelect-select": { py: 0.5, px: 1 },
+              }}
               aria-label={t.language}
             >
               {LANGUAGE_OPTIONS.map((option) => (
-                <MenuItem key={option.value} value={option.value}>
+                <MenuItem key={option.value} value={option.value} sx={{ fontSize: 13 }}>
                   {option.label}
                 </MenuItem>
               ))}
             </Select>
+
             <IconButton
-  onClick={toggleFullscreen}
-  color="inherit"
-  title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
->
-  {isFullscreen ? (
-    <FullscreenExitIcon />
-  ) : (
-    <FullscreenIcon />
-  )}
-</IconButton>
-            <IconButton onClick={onThemeMenuOpen} color="inherit" title={t.themeSettings}>
-              <PaletteIcon />
+              onClick={toggleFullscreen}
+              color="inherit"
+              title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
+              sx={{ display: { xs: "none", sm: "inline-flex" } }}
+            >
+              {isFullscreen ? <FullscreenExitIcon /> : <FullscreenIcon />}
             </IconButton>
 
-            <IconButton color="inherit">
+            <IconButton onClick={onThemeMenuOpen} color="inherit" title={t.themeSettings} size="small">
+              <PaletteIcon fontSize="small" />
+            </IconButton>
+
+            <IconButton color="inherit" size="small">
               <Badge color="secondary" variant="dot">
-                <BellIcon />
+                <BellIcon fontSize="small" />
               </Badge>
             </IconButton>
 
-            <IconButton onClick={onProfileMenuOpen} sx={{ p: 0 }}>
-              <Avatar sx={{ bgcolor: "primary.main", width: 36, height: 36 }}>
+            <IconButton onClick={onProfileMenuOpen} sx={{ p: 0, ml: 0.5 }}>
+              <Avatar sx={{ bgcolor: "primary.main", width: 34, height: 34, fontSize: 14, fontWeight: 700 }}>
                 {user?.name?.substring(0, 1).toUpperCase()}
               </Avatar>
             </IconButton>

@@ -121,17 +121,18 @@ export default function ExpensesPage() {
   return (
     <DashboardLayout>
       {/* Top Banner Control Section */}
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 4 }}>
+      <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, justifyContent: "space-between", alignItems: { xs: "stretch", sm: "center" }, gap: 2, mb: 4 }}>
         <Typography variant="h5" sx={{ fontWeight: 700 }}>
           Expense Management
         </Typography>
-        <Box sx={{ display: "flex", gap: 1.5 }}>
+        <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
           <Button
             variant="outlined"
             color="primary"
             startIcon={<ImportIcon />}
             onClick={() => router.push("/data-hub?tab=expenses")}
             disabled={activePg?.id === "all"}
+            size="small"
           >
             Import CSV
           </Button>
@@ -141,6 +142,7 @@ export default function ExpensesPage() {
             startIcon={<ExportIcon />}
             onClick={() => router.push("/data-hub?tab=expenses")}
             disabled={activePg?.id === "all"}
+            size="small"
           >
             Export CSV
           </Button>
@@ -150,6 +152,7 @@ export default function ExpensesPage() {
             startIcon={<AddIcon />}
             onClick={() => setAddOpen(true)}
             disabled={activePg?.id === "all"}
+            size="small"
           >
             Log Expense
           </Button>

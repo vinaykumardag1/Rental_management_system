@@ -76,18 +76,18 @@ export default function LoginPage() {
         py: 4,
       }}
     >
-      <Container maxWidth="xs">
+      <Container maxWidth="xs" sx={{ px: { xs: 2, sm: 3 } }}>
         <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", mb: 3 }}>
           <Box sx={{ mb: 2 }}>
             <Logo size="lg" />
           </Box>
-          <Typography variant="body2" sx={{ color: "text.secondary" }}>
+          <Typography variant="body2" sx={{ color: "text.secondary", textAlign: "center" }}>
             {t.signInToManage}
           </Typography>
         </Box>
 
-        <Card sx={{ borderRadius: 3 }}>
-          <CardContent sx={{ p: 4 }}>
+        <Card sx={{ borderRadius: 3, boxShadow: "0 10px 30px rgba(0,0,0,0.08)" }}>
+          <CardContent sx={{ p: { xs: 2.5, sm: 4 } }}>
             {error && (
               <Alert severity="error" sx={{ mb: 3, borderRadius: 2 }}>
                 {error}

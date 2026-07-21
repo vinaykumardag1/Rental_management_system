@@ -37,7 +37,7 @@ export default function ExpenseTable({
   }
 
   return (
-    <TableContainer component={Paper} sx={{ borderRadius: 3 }}>
+    <TableContainer component={Paper} sx={{ borderRadius: 3, overflowX: "auto" }}>
       <Table>
         <TableHead>
           <TableRow>

@@ -297,12 +297,12 @@ export default function RentPage() {
 
   return (
     <DashboardLayout>
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 4 }}>
+      <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, justifyContent: "space-between", alignItems: { xs: "stretch", sm: "center" }, gap: 2, mb: 4 }}>
         <Typography variant="h5" sx={{ fontWeight: 700 }}>
           Rent Ledger
         </Typography>
         {isManagement && (
-          <Button variant="contained" color="primary" startIcon={<GenerateIcon />} onClick={handleOpenGen} disabled={activePg?.id === "all"}>
+          <Button variant="contained" color="primary" startIcon={<GenerateIcon />} onClick={handleOpenGen} disabled={activePg?.id === "all"} size="small">
             Generate Monthly Rent
           </Button>
         )}
@@ -329,7 +329,7 @@ export default function RentPage() {
           <Typography color="text.secondary">No rent ledgers generated for this property yet.</Typography>
         </Box>
       ) : (
-        <TableContainer component={Paper} sx={{ borderRadius: 3 }}>
+        <TableContainer component={Paper} sx={{ borderRadius: 3, overflowX: "auto" }}>
           <Table>
             <TableHead>
               <TableRow>

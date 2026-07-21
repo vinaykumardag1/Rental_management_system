@@ -432,7 +432,7 @@ export default function DataHubPage() {
 
       {/* Tabs selectors */}
       <Box sx={{ borderBottom: 1, borderColor: "divider", mb: 4 }}>
-        <Tabs value={activeTab} onChange={handleTabChange}>
+        <Tabs value={activeTab} onChange={handleTabChange} variant="scrollable" scrollButtons="auto">
           <Tab label="Rooms & Beds" sx={{ fontWeight: 600 }} />
           <Tab label="Tenants" sx={{ fontWeight: 600 }} />
           <Tab label="Expenses" sx={{ fontWeight: 600 }} />

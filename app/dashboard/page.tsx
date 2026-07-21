@@ -64,19 +64,19 @@ export default function DashboardPage() {
     setError(null);
     try {
       if (isSuperAdmin) {
-        const [dashRes, accountsRes] = await Promise.all([
+        const [adminDashRes, accountsRes] = await Promise.all([
           api.get("/admin/dashboard"),
           api.get("/admin/pg-accounts"),
         ]);
-        setAdminStats(dashRes.data);
+        setAdminStats(adminDashRes.data);
         setPgAccounts(accountsRes.data);
       } else {
         if (!activePg?.id) return;
-        const [dashRes, managersRes] = await Promise.all([
+        const [userDashRes, managersRes] = await Promise.all([
           api.get(`/pg/${activePg.id}/dashboard`),
-          activePg.id === "all" ? api.get("/owner/managers").catch(() => null) : null,
+          api.get("/owner/managers").catch(() => null),
         ]);
-        setStats(dashRes.data);
+        setStats(userDashRes.data);
         if (managersRes && managersRes.data) {
           setManagers(managersRes.data.managers || []);
           setOwnerPgs(managersRes.data.pgs || []);
@@ -208,6 +208,19 @@ export default function DashboardPage() {
   };
 
   // Landlord Manager actions
+  const handleOpenManagers = async () => {
+    setManagersOpen(true);
+    try {
+      const res = await api.get("/owner/managers");
+      if (res && res.data) {
+        setManagers(res.data.managers || []);
+        setOwnerPgs(res.data.pgs || []);
+      }
+    } catch (e) {
+      console.error("Failed to load manager details:", e);
+    }
+  };
+
   const handleAddManager = async (form: any) => {
     await api.post("/owner/managers", form);
     setSnackbar({ open: true, message: "Manager created and assigned successfully!", severity: "success" });
@@ -262,7 +275,7 @@ export default function DashboardPage() {
           stats={stats}
           managers={managers}
           pgs={ownerPgs}
-          onManageManagers={() => setManagersOpen(true)}
+          onManageManagers={handleOpenManagers}
         />
       )}
 

@@ -334,7 +334,7 @@ export default function EnterpriseComplaintsDashboard() {
   return (
     <DashboardLayout>
       {/* Header Title */}
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 3 }}>
+      <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, justifyContent: "space-between", alignItems: { xs: "stretch", sm: "center" }, gap: 2, mb: 3 }}>
         <Box>
           <Typography variant="h5" sx={{ fontWeight: 800 }}>
             Enterprise Complaint Management
@@ -343,8 +343,8 @@ export default function EnterpriseComplaintsDashboard() {
             Public QR-code enabled resident service desk with direct technician contact
           </Typography>
         </Box>
-        <Box sx={{ display: "flex", gap: 1.5 }}>
-          <Button variant="outlined" startIcon={<RefreshIcon />} onClick={fetchComplaints}>
+        <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+          <Button variant="outlined" startIcon={<RefreshIcon />} onClick={fetchComplaints} size="small">
             Refresh
           </Button>
           <Button
@@ -352,6 +352,7 @@ export default function EnterpriseComplaintsDashboard() {
             color="success"
             startIcon={<QrCodeIcon />}
             onClick={() => setQrDialogOpen(true)}
+            size="small"
           >
             Generate QR Code
           </Button>
