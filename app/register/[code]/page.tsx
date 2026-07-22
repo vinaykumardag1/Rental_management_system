@@ -29,8 +29,6 @@ import {
   CloudUpload as UploadIcon,
   Delete as DeleteIcon,
   CheckCircle as CheckCircleIcon,
-  Brush as BrushIcon,
-  Replay as ClearIcon,
 } from "@mui/icons-material";
 import axios from "axios";
 
@@ -77,18 +75,13 @@ export default function PublicTenantRegistrationPage() {
   const [aadhaarFront, setAadhaarFront] = useState<string | null>(null);
   const [aadhaarBack, setAadhaarBack] = useState<string | null>(null);
 
-  // Digital Signature Panel
-  const [signature, setSignature] = useState<string | null>(null);
-  const [signatureSaved, setSignatureSaved] = useState(false);
+  // Terms & Conditions Consent State
   const [consentChecked, setConsentChecked] = useState(false);
-  const [isDrawing, setIsDrawing] = useState(false);
-  const [canvasEmpty, setCanvasEmpty] = useState(true);
 
   // Webcam Capture
   const [cameraActive, setCameraActive] = useState(false);
   const [stream, setStream] = useState<MediaStream | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const {
     register,
@@ -191,111 +184,7 @@ export default function PublicTenantRegistrationPage() {
     setCameraActive(false);
   };
 
-  // Canvas drawing coordinate calculations
-  const getCoordinates = (e: React.MouseEvent | React.TouchEvent) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return null;
-    const rect = canvas.getBoundingClientRect();
 
-    let clientX = 0;
-    let clientY = 0;
-
-    if ("touches" in e) {
-      if (e.touches.length === 0) return null;
-      clientX = e.touches[0].clientX;
-      clientY = e.touches[0].clientY;
-    } else {
-      clientX = e.clientX;
-      clientY = e.clientY;
-    }
-
-    return {
-      x: clientX - rect.left,
-      y: clientY - rect.top,
-    };
-  };
-
-  const initCanvas = () => {
-    const canvas = canvasRef.current;
-    if (canvas) {
-      const rect = canvas.getBoundingClientRect();
-      canvas.width = rect.width;
-      canvas.height = rect.height || 200;
-
-      const ctx = canvas.getContext("2d");
-      if (ctx) {
-        ctx.strokeStyle = "#0f172a";
-        ctx.lineWidth = 3.5;
-        ctx.lineCap = "round";
-        ctx.lineJoin = "round";
-      }
-    }
-  };
-
-  useEffect(() => {
-    // Setup drawing canvas on mount or state change
-    setTimeout(initCanvas, 100);
-  }, []);
-
-  const handleStartDrawing = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
-    e.preventDefault();
-    setCanvasEmpty(false);
-    const coords = getCoordinates(e);
-    if (!coords) return;
-
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    ctx.beginPath();
-    ctx.moveTo(coords.x, coords.y);
-    setIsDrawing(true);
-  };
-
-  const handleDrawing = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
-    if (!isDrawing) return;
-    e.preventDefault();
-    const coords = getCoordinates(e);
-    if (!coords) return;
-
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    ctx.lineTo(coords.x, coords.y);
-    ctx.stroke();
-  };
-
-  const handleStopDrawing = () => {
-    setIsDrawing(false);
-  };
-
-  const handleClearSignature = () => {
-    const canvas = canvasRef.current;
-    if (canvas) {
-      const ctx = canvas.getContext("2d");
-      if (ctx) {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-      }
-    }
-    setCanvasEmpty(true);
-    setSignature(null);
-    setSignatureSaved(false);
-  };
-
-  const handleSaveSignature = () => {
-    const canvas = canvasRef.current;
-    if (!canvas || canvasEmpty) {
-      setFormError("Please draw your signature before saving.");
-      return;
-    }
-    const dataUrl = canvas.toDataURL("image/png");
-    setSignature(dataUrl);
-    setSignatureSaved(true);
-    setFormError(null);
-  };
 
   // Convert uploaded files to base64 data URLs
   const handleFileChange = async (
@@ -323,12 +212,8 @@ export default function PublicTenantRegistrationPage() {
       setFormError("Please upload or capture a profile photo.");
       return;
     }
-    if (!signature) {
-      setFormError("Please draw and save your digital signature.");
-      return;
-    }
     if (!consentChecked) {
-      setFormError("Please confirm the legal signature consent checkbox.");
+      setFormError("Please accept the terms and conditions to proceed.");
       return;
     }
 
@@ -340,7 +225,6 @@ export default function PublicTenantRegistrationPage() {
         aadhaarFront: aadhaarFront || `https://res.cloudinary.com/mock/aadhaar_front_${code}.jpg`,
         aadhaarBack: aadhaarBack || `https://res.cloudinary.com/mock/aadhaar_back_${code}.jpg`,
         photo,
-        signature,
       };
 
       await axios.post(`/api/public/registration/${code}`, {
@@ -348,6 +232,7 @@ export default function PublicTenantRegistrationPage() {
         documents: finalDocs,
         roomId: targetRoomId || undefined,
         roomNumber: targetRoomNumber || undefined,
+        consentAccepted: true,
       });
 
       setSuccess("Your registration form has been submitted successfully! The owner will verify and allocate your room shortly.");
@@ -628,66 +513,38 @@ export default function PublicTenantRegistrationPage() {
                   </Paper>
                 </Grid>
 
-                {/* E-Signature Box */}
+                {/* Terms and Conditions Consent Box */}
                 <Grid size={{ xs: 12 }} sx={{ mt: 2 }}>
                   <Card sx={{ border: "1px solid #e2e8f0", borderRadius: 3, boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.05)" }}>
                     <CardContent sx={{ p: 4 }}>
-                      <Box sx={{ mb: 2 }}>
+                      <Box sx={{ mb: 2.5 }}>
                         <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5 }}>
-                          Digital Signature & Agreement
+                          Terms & Conditions Agreement
                         </Typography>
                         <Typography variant="body2" color="text.secondary">
-                          Please sign below using your mouse, touchpad, or touchscreen to confirm details.
+                          Please review the terms and conditions set by the property management.
                         </Typography>
                       </Box>
 
-                      <Paper variant="outlined" sx={{ p: 2, mb: 3, bgcolor: "#f8fafc", borderRadius: 2, borderLeft: "4px solid #3b82f6" }}>
-                        <Typography variant="body2" sx={{ fontWeight: 600, color: "text.primary", mb: 0.5 }}>
-                          Tenant Declaration & Consent:
+                      <Paper variant="outlined" sx={{ p: 2.5, mb: 3, bgcolor: "#f8fafc", borderRadius: 2, borderLeft: "4px solid #3b82f6", maxHeight: 200, overflowY: "auto" }}>
+                        <Typography variant="subtitle2" sx={{ fontWeight: 600, color: "text.primary", mb: 1 }}>
+                          Declaration & Terms of Stay:
                         </Typography>
-                        <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
-                          I confirm that the above registration details are accurate. I acknowledge that RentPGMS and the property management may run background verification checks as required.
+                        <Typography variant="body2" color="text.secondary" sx={{ display: "block", whiteSpace: "pre-line", mb: 2 }}>
+                          {pgInfo?.settings?.find((s: any) => s.key === "TERMS_AND_CONDITIONS")?.value || 
+                            "1. I confirm that all details provided in this registration form are accurate and complete.\n2. I acknowledge that the property management may run background verification and police checks as required.\n3. I agree to abide by the standard rules and regulations set by the PG accommodation management."}
                         </Typography>
-                        <Typography variant="caption" sx={{ fontWeight: 600, mt: 1, display: "block" }}>
+                        <Divider sx={{ my: 1 }} />
+                        <Typography variant="caption" sx={{ fontWeight: 600, display: "block" }}>
                           Applicant Name: {tenantName || "(Please fill name above first)"}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.5 }}>
+                          Date: {new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
                         </Typography>
                       </Paper>
 
-                      {/* Canvas Container */}
-                      <Box sx={{ position: "relative", border: "2.5px dashed #cbd5e1", borderRadius: 3, overflow: "hidden", bgcolor: "#fafafa", height: 200, display: "flex", flexDirection: "column" }}>
-                        {canvasEmpty && (
-                          <Box sx={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, display: "flex", flexFlow: "column", alignItems: "center", justifyContent: "center", pointerEvents: "none", opacity: 0.4 }}>
-                            <BrushIcon sx={{ fontSize: 32, mb: 1 }} />
-                            <Typography variant="body2">Sign here using mouse or touch</Typography>
-                          </Box>
-                        )}
-                        <canvas
-                          ref={canvasRef}
-                          style={{ width: "100%", height: "100%", cursor: "crosshair" }}
-                          onMouseDown={handleStartDrawing}
-                          onMouseMove={handleDrawing}
-                          onMouseUp={handleStopDrawing}
-                          onMouseLeave={handleStopDrawing}
-                          onTouchStart={handleStartDrawing}
-                          onTouchMove={handleDrawing}
-                          onTouchEnd={handleStopDrawing}
-                        />
-                      </Box>
-
-                      {/* Under signature details */}
-                      <Box sx={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", mt: 2, gap: 1 }}>
-                        <Typography variant="caption" color="text.secondary">
-                          Date: {new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
-                        </Typography>
-                        {signatureSaved && (
-                          <Typography variant="caption" sx={{ color: "success.main", fontWeight: 700, display: "flex", alignItems: "center", gap: 0.5 }}>
-                            <CheckCircleIcon fontSize="inherit" /> Signature saved successfully!
-                          </Typography>
-                        )}
-                      </Box>
-
-                      {/* Consent & Actions */}
-                      <Box sx={{ mt: 3 }}>
+                      {/* Consent Checkbox */}
+                      <Box>
                         <FormControlLabel
                           control={
                             <Checkbox
@@ -697,21 +554,11 @@ export default function PublicTenantRegistrationPage() {
                             />
                           }
                           label={
-                            <Typography variant="body2">
-                              I confirm this electronic signature is legally mine.
+                            <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                              I have read, understood, and agree to the terms and conditions.
                             </Typography>
                           }
-                          sx={{ mb: 2 }}
                         />
-
-                        <Box sx={{ display: "flex", gap: 2 }}>
-                          <Button variant="outlined" color="inherit" startIcon={<ClearIcon />} onClick={handleClearSignature} sx={{ flex: 1 }}>
-                            Clear
-                          </Button>
-                          <Button variant="contained" color="secondary" startIcon={<CheckCircleIcon />} onClick={handleSaveSignature} sx={{ flex: 1 }}>
-                            Save Signature
-                          </Button>
-                        </Box>
                       </Box>
                     </CardContent>
                   </Card>

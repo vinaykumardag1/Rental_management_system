@@ -21,6 +21,7 @@ const tenantSubmissionSchema = z.object({
   joiningDate: z.string().optional(),
   roomId: z.string().optional(),
   roomNumber: z.string().optional(),
+  consentAccepted: z.boolean().optional(),
   documents: z.object({
     aadhaarFront: z.string().optional(),
     aadhaarBack: z.string().optional(),
@@ -52,6 +53,7 @@ export async function GET(
             waterRate: true,
             maintenanceRate: true,
             depositAmount: true,
+            settings: true,
           },
         },
       },

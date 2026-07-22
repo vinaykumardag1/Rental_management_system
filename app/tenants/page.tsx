@@ -32,7 +32,7 @@ import {
   Divider,
   FormControl,
 } from "@mui/material";
-import { Add as AddIcon, AssignmentTurnedIn as ApproveIcon, Link as LinkIcon, ContentCopy as CopyIcon, CloudUpload as ImportIcon, FileDownload as ExportIcon, Visibility as ViewIcon, Edit as EditIcon, Delete as DeleteIcon } from "@mui/icons-material";
+import { Add as AddIcon, AssignmentTurnedIn as ApproveIcon, Link as LinkIcon, ContentCopy as CopyIcon, CloudUpload as ImportIcon, FileDownload as ExportIcon, Visibility as ViewIcon, Edit as EditIcon, Delete as DeleteIcon, CheckCircle as CheckCircleIcon } from "@mui/icons-material";
 import { useAuthStore } from "@/lib/store";
 import api from "@/lib/api";
 
@@ -620,40 +620,35 @@ export default function TenantsPage() {
               )}
             </Grid>
 
-            {/* Digital Signature */}
+            {/* Terms Consent & Declaration */}
             <Grid size={{ xs: 12, md: 8 }}>
               <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1.5, color: "primary.main" }}>
-                Digital Signature & Declaration
+                Terms Consent & Declaration
               </Typography>
               <Paper variant="outlined" sx={{ p: 2.5, bgcolor: "#f8fafc", borderRadius: 3 }}>
                 <Box sx={{ mb: 2 }}>
                   <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
-                    "I confirm that the above registration details are accurate. I acknowledge that RentPGMS and the property management may run background verification checks as required."
+                    "I confirm that all details provided in this registration form are accurate and complete. I have read, understood, and agree to the terms and conditions managed by the property owner."
                   </Typography>
                 </Box>
 
                 <Box sx={{ display: "flex", gap: 2, alignItems: "center", flexWrap: "wrap" }}>
-                  <Box sx={{ border: "1px solid #e2e8f0", borderRadius: 2, p: 1.5, bgcolor: "white", flex: 1, minWidth: 200, display: "flex", justifyContent: "center", alignItems: "center", height: 100 }}>
-                    {docViewerData.signature ? (
-                      <img
-                        src={docViewerData.signature}
-                        alt="Digital Signature"
-                        style={{ maxHeight: "100%", maxWidth: "100%", objectFit: "contain" }}
-                      />
-                    ) : (
-                      <Typography variant="body2" color="text.secondary">No Signature Saved</Typography>
-                    )}
+                  <Box sx={{ border: "1px solid #e2e8f0", borderRadius: 2, p: 1.5, bgcolor: "white", flex: 1, minWidth: 200, display: "flex", flexFlow: "column", justifyContent: "center", alignItems: "center", height: 100 }}>
+                    <CheckCircleIcon color="success" sx={{ fontSize: 36, mb: 0.5 }} />
+                    <Typography variant="body2" sx={{ color: "success.main", fontWeight: 700 }}>
+                      Consent Accepted
+                    </Typography>
                   </Box>
                   <Box sx={{ flex: 1, minWidth: 200 }}>
                     <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
-                      Signee Name:
+                      Resident Name:
                     </Typography>
                     <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
                       {docViewerData.name || "N/A"}
                     </Typography>
 
                     <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
-                      Date Signed:
+                      Acceptance Date:
                     </Typography>
                     <Typography variant="body2" sx={{ fontWeight: 600 }}>
                       {docViewerData.date || "N/A"}

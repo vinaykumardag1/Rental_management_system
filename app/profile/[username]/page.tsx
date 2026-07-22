@@ -77,6 +77,7 @@ export default function ProfilePage({ params }: ProfilePageProps) {
   const [upiForm, setUpiForm] = useState({
     upiId: "",
     upiPayeeName: "",
+    termsAndConditions: "",
   });
   const [settingsLoading, setSettingsLoading] = useState(false);
   const [settingsSubmitting, setSettingsSubmitting] = useState(false);
@@ -139,6 +140,7 @@ export default function ProfilePage({ params }: ProfilePageProps) {
         setUpiForm({
           upiId: res.data.UPI_ID || "",
           upiPayeeName: res.data.UPI_PAYEE_NAME || "",
+          termsAndConditions: res.data.TERMS_AND_CONDITIONS || "",
         });
       } catch (err: any) {
         console.error("Failed to load PG settings:", err);
@@ -167,10 +169,11 @@ export default function ProfilePage({ params }: ProfilePageProps) {
       await api.put(`/pg/${selectedPgId}/settings`, {
         UPI_ID: upiForm.upiId,
         UPI_PAYEE_NAME: upiForm.upiPayeeName,
+        TERMS_AND_CONDITIONS: upiForm.termsAndConditions,
       });
-      setSettingsSuccess("UPI Payment settings saved successfully.");
+      setSettingsSuccess("Property settings saved successfully.");
     } catch (err: any) {
-      console.error("Failed to save UPI settings:", err);
+      console.error("Failed to save settings:", err);
       setSettingsError(err.response?.data?.error || "Failed to save settings.");
     } finally {
       setSettingsSubmitting(false);
@@ -579,17 +582,17 @@ export default function ProfilePage({ params }: ProfilePageProps) {
               </CardContent>
             </Card>
 
-            {/* New UPI Payment Settings Card */}
+            {/* Property Settings (Payments & Terms) Card */}
             {properties.length > 0 && (
               <Card sx={{ mt: 4, borderRadius: 3, border: "1px solid", borderColor: "divider" }}>
                 <CardContent sx={{ p: 4 }}>
                   <Box component="form" onSubmit={handleUpiSubmit} noValidate>
                     <Typography variant="h5" sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2, fontWeight: 700 }}>
-                      <QrIcon color="primary" /> Property UPI & Payments Settings
+                      <QrIcon color="primary" /> Property Settings (Payments & Terms)
                     </Typography>
                     
                     <Typography variant="body2" sx={{ color: "text.secondary", mb: 3 }}>
-                      Configure standard Indian UPI payment deep-links for your tenant rent ledgers. Each property can have a unique UPI ID.
+                      Configure standard Indian UPI payment details and Terms & Conditions for self-registration for your properties.
                     </Typography>
 
                     {settingsError && (
@@ -651,6 +654,21 @@ export default function ProfilePage({ params }: ProfilePageProps) {
                           helperText="Name displayed on the tenant's payment app during verification"
                         />
                       </Grid>
+
+                      <Grid size={{ xs: 12 }}>
+                        <TextField
+                          fullWidth
+                          multiline
+                          rows={4}
+                          label="Property Terms & Conditions"
+                          name="termsAndConditions"
+                          value={upiForm.termsAndConditions}
+                          onChange={handleUpiChange}
+                          placeholder="Enter rules, payment terms, or custom policies..."
+                          disabled={settingsLoading}
+                          helperText="These terms and conditions will be shown to tenants during self-registration."
+                        />
+                      </Grid>
                     </Grid>
 
                     <Box sx={{ mt: 4, display: "flex", gap: 2, justifyContent: "flex-end" }}>
@@ -661,7 +679,7 @@ export default function ProfilePage({ params }: ProfilePageProps) {
                         disabled={settingsSubmitting || settingsLoading}
                         sx={{ minWidth: 160 }}
                       >
-                        {settingsSubmitting ? <CircularProgress size={24} color="inherit" /> : "Save Payment Settings"}
+                        {settingsSubmitting ? <CircularProgress size={24} color="inherit" /> : "Save Property Settings"}
                       </Button>
                     </Box>
                   </Box>
