@@ -41,6 +41,103 @@ import {
 import { useAuthStore } from "@/lib/store";
 import api from "@/lib/api";
 import { parseCSV, arrayToCSV } from "@/lib/csv";
+import { z } from "zod";
+
+const csvTenantSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(3, "Full Name must be at least 3 characters")
+    .max(100, "Full Name must be at most 100 characters")
+    .regex(/^[A-Za-z\s]+$/, "Full Name can only contain alphabets and spaces"),
+  email: z
+    .string()
+    .trim()
+    .email("Invalid email format"),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^[6-9]\d{9}$/, "Mobile number must be exactly 10 digits starting with 6, 7, 8, or 9"),
+  emergencyContact: z
+    .string()
+    .trim()
+    .regex(/^[6-9]\d{9}$/, "Emergency contact must be exactly 10 digits starting with 6, 7, 8, or 9"),
+  fatherName: z
+    .string()
+    .trim()
+    .min(3, "Father/Guardian Name must be at least 3 characters")
+    .regex(/^[A-Za-z\s]+$/, "Father/Guardian Name can only contain alphabets and spaces"),
+  dob: z
+    .string()
+    .min(1, "Date of Birth is required")
+    .superRefine((val, ctx) => {
+      const birthDate = new Date(val);
+      const today = new Date();
+      if (isNaN(birthDate.getTime())) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Invalid date format",
+        });
+        return;
+      }
+      if (birthDate > today) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Date of Birth cannot be a future date",
+        });
+        return;
+      }
+      let age = today.getFullYear() - birthDate.getFullYear();
+      const monthDiff = today.getMonth() - birthDate.getMonth();
+      if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+        age--;
+      }
+      if (age < 18) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Tenant must be at least 18 years old",
+        });
+      }
+    }),
+  gender: z.enum(["Male", "Female", "Other"], {
+    message: "Gender must be Male, Female, or Other",
+  }),
+  address: z
+    .string()
+    .trim()
+    .min(10, "Address must be at least 10 characters")
+    .max(300, "Address must be at most 300 characters"),
+  aadhaarNum: z
+    .string()
+    .trim()
+    .regex(/^\d{12}$/, "Aadhaar must be exactly 12 digits"),
+  panNum: z
+    .string()
+    .trim()
+    .optional()
+    .or(z.literal(""))
+    .refine((val) => !val || /^[A-Z]{5}\d{4}[A-Z]{1}$/.test(val), "Invalid PAN number format"),
+  bloodGroup: z
+    .enum(["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"], {
+      message: "Invalid blood group",
+    })
+    .or(z.literal("")),
+  occupation: z.string().optional(),
+  company: z.string().optional(),
+  vehicleNum: z.string().optional(),
+  passportNum: z.string().optional(),
+  joiningDate: z.string().optional(),
+  roomNumber: z.string().optional(),
+  bedNumber: z.string().optional(),
+}).superRefine((data, ctx) => {
+  if (data.phone && data.emergencyContact && data.phone === data.emergencyContact) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Emergency contact number must be different from your mobile number.",
+      path: ["emergencyContact"],
+    });
+  }
+});
 
 export default function DataHubPage() {
   const { activePg } = useAuthStore();
@@ -325,32 +422,39 @@ export default function DataHubPage() {
       parsed.bedCount = bedCnt;
     } else if (activeTab === 1) {
       // Tenants Validation
-      const name = rowObj.name?.trim();
-      const email = rowObj.email?.trim();
-      const phone = rowObj.phone?.trim();
+      // Clean up values: remove spaces/formatting from Aadhaar/Phone, format PAN/Blood Group to uppercase
+      const rawGender = rowObj.gender?.trim() || "";
+      const formattedGender = rawGender
+        ? rawGender.charAt(0).toUpperCase() + rawGender.slice(1).toLowerCase()
+        : "Male";
 
-      if (!name) return { error: `Row ${rowNum}: name is required.`, parsed: null };
-      if (!email || !email.includes("@")) return { error: `Row ${rowNum}: valid email is required.`, parsed: null };
-      if (!phone) return { error: `Row ${rowNum}: phone is required.`, parsed: null };
+      const rawData = {
+        name: rowObj.name?.trim() || "",
+        email: rowObj.email?.trim() || "",
+        phone: (rowObj.phone || "").toString().replace(/\D/g, "").slice(0, 10),
+        emergencyContact: (rowObj.emergencyContact || "").toString().replace(/\D/g, "").slice(0, 10),
+        fatherName: rowObj.fatherName?.trim() || "",
+        dob: rowObj.dob?.trim() || "",
+        gender: formattedGender,
+        address: rowObj.address?.trim() || "",
+        aadhaarNum: (rowObj.aadhaarNum || "").toString().replace(/\D/g, "").slice(0, 12),
+        panNum: (rowObj.panNum || "").toString().toUpperCase().trim(),
+        bloodGroup: (rowObj.bloodGroup || "").toString().toUpperCase().trim(),
+        occupation: rowObj.occupation?.trim() || "",
+        company: rowObj.company?.trim() || "",
+        vehicleNum: rowObj.vehicleNum?.trim() || "",
+        passportNum: rowObj.passportNum?.trim() || "",
+        joiningDate: rowObj.joiningDate?.trim() || "",
+        roomNumber: rowObj.roomNumber?.trim() || "",
+        bedNumber: rowObj.bedNumber?.trim() || "",
+      };
 
-      parsed.name = name;
-      parsed.email = email;
-      parsed.phone = phone;
-      parsed.fatherName = rowObj.fatherName?.trim() || "";
-      parsed.dob = rowObj.dob?.trim() || "";
-      parsed.gender = rowObj.gender?.trim() || "";
-      parsed.address = rowObj.address?.trim() || "";
-      parsed.emergencyContact = rowObj.emergencyContact?.trim() || "";
-      parsed.occupation = rowObj.occupation?.trim() || "";
-      parsed.company = rowObj.company?.trim() || "";
-      parsed.bloodGroup = rowObj.bloodGroup?.trim() || "";
-      parsed.vehicleNum = rowObj.vehicleNum?.trim() || "";
-      parsed.aadhaarNum = rowObj.aadhaarNum?.trim() || "";
-      parsed.panNum = rowObj.panNum?.trim() || "";
-      parsed.passportNum = rowObj.passportNum?.trim() || "";
-      parsed.joiningDate = rowObj.joiningDate?.trim() || "";
-      parsed.roomNumber = rowObj.roomNumber?.trim() || "";
-      parsed.bedNumber = rowObj.bedNumber?.trim() || "";
+      const result = csvTenantSchema.safeParse(rawData);
+      if (!result.success) {
+        const errorMsg = result.error.issues.map((i) => i.message).join(", ");
+        return { error: `Row ${rowNum}: ${errorMsg}`, parsed: null };
+      }
+      return { error: null, parsed: result.data };
     } else {
       // Expenses Validation
       const title = rowObj.title?.trim();

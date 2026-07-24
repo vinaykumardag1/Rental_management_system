@@ -4,10 +4,17 @@ import * as whatsappService from "./whatsapp";
 import prisma from "./prisma";
 
 const REDIS_URL = process.env.REDIS_URL;
-let queue: Queue | null = null;
-let worker: Worker | null = null;
-let isQueueEnabled = false;
-let dbQueueTimer: NodeJS.Timeout | null = null;
+
+declare global {
+  var whatsappQueueGlobal: Queue | null | undefined;
+  var whatsappWorkerGlobal: Worker | null | undefined;
+  var whatsappRedisGlobal: IORedis | null | undefined;
+  var whatsappDbQueueTimerGlobal: NodeJS.Timeout | null | undefined;
+}
+
+let queue: Queue | null = globalThis.whatsappQueueGlobal ?? null;
+let worker: Worker | null = globalThis.whatsappWorkerGlobal ?? null;
+let isQueueEnabled = !!queue;
 let isDbQueueProcessing = false;
 
 interface WhatsAppJobData {
@@ -98,76 +105,95 @@ async function processPendingDbJobs() {
   }
 }
 
-if (!dbQueueTimer) {
-  dbQueueTimer = setInterval(() => {
-    void processPendingDbJobs();
-  }, 3000);
+if (globalThis.whatsappDbQueueTimerGlobal) {
+  clearInterval(globalThis.whatsappDbQueueTimerGlobal);
 }
+globalThis.whatsappDbQueueTimerGlobal = setInterval(() => {
+  void processPendingDbJobs();
+}, 3000);
 
 // Initialize BullMQ if REDIS_URL environment variable is provided
 if (REDIS_URL) {
-  try {
-    const connection = new IORedis(REDIS_URL, {
-      maxRetriesPerRequest: null,
-      connectTimeout: 5000,
-    });
-
-    connection.on("error", (err) => {
-      console.warn("Redis connection error, falling back to sync WhatsApp sending:", err.message);
-      isQueueEnabled = false;
-    });
-
-    connection.on("connect", () => {
-      console.log("Redis connected successfully for WhatsApp Queue.");
-      isQueueEnabled = true;
-    });
-
-    queue = new Queue("whatsapp-messages", { connection });
-
-    worker = new Worker(
-      "whatsapp-messages",
-      async (job: Job<WhatsAppJobData>) => {
-        const { pgId, tenantId, toPhone, messageType, payload } = job.data;
-        console.log(`Processing WhatsApp queue job ${job.id} for type ${messageType}...`);
-
-        try {
-          if (messageType === "TEXT") {
-            await whatsappService.sendText(pgId, tenantId, toPhone, payload.text);
-          } else if (messageType === "TEMPLATE") {
-            await whatsappService.sendTemplate(
-              pgId,
-              tenantId,
-              toPhone,
-              payload.templateName,
-              payload.languageCode,
-              payload.components
-            );
-          } else if (messageType === "RECEIPT") {
-            await whatsappService.sendDocument(pgId, tenantId, toPhone, payload.documentUrl, payload.filename);
-          } else if (messageType === "IMAGE") {
-            await whatsappService.sendImage(pgId, tenantId, toPhone, payload.imageUrl, payload.caption);
-          }
-        } catch (error: any) {
-          console.error(`Queue job ${job.id} failed:`, error.message);
-          throw error;
-        }
-      },
-      {
-        connection,
-        limiter: {
-          max: 80, // Safe Meta rate limit
-          duration: 1000,
-        },
+  if (!globalThis.whatsappQueueGlobal || !globalThis.whatsappWorkerGlobal || !globalThis.whatsappRedisGlobal) {
+    try {
+      if (globalThis.whatsappRedisGlobal) {
+        try { globalThis.whatsappRedisGlobal.disconnect(); } catch {}
       }
-    );
+      if (globalThis.whatsappWorkerGlobal) {
+        void globalThis.whatsappWorkerGlobal.close().catch(() => {});
+      }
 
-    worker.on("failed", (job, err) => {
-      console.error(`WhatsApp job ${job?.id} failed after retries:`, err.message);
-    });
+      const connection = new IORedis(REDIS_URL, {
+        maxRetriesPerRequest: null,
+        connectTimeout: 5000,
+      });
 
-  } catch (error) {
-    console.error("Failed to initialize BullMQ WhatsApp Queue:", error);
-    isQueueEnabled = false;
+      connection.on("error", (err) => {
+        console.warn("Redis connection error, falling back to sync WhatsApp sending:", err.message);
+        isQueueEnabled = false;
+      });
+
+      connection.on("connect", () => {
+        console.log("Redis connected successfully for WhatsApp Queue.");
+        isQueueEnabled = true;
+      });
+
+      const q = new Queue("whatsapp-messages", { connection });
+
+      const w = new Worker(
+        "whatsapp-messages",
+        async (job: Job<WhatsAppJobData>) => {
+          const { pgId, tenantId, toPhone, messageType, payload } = job.data;
+          console.log(`Processing WhatsApp queue job ${job.id} for type ${messageType}...`);
+
+          try {
+            if (messageType === "TEXT") {
+              await whatsappService.sendText(pgId, tenantId, toPhone, payload.text);
+            } else if (messageType === "TEMPLATE") {
+              await whatsappService.sendTemplate(
+                pgId,
+                tenantId,
+                toPhone,
+                payload.templateName,
+                payload.languageCode,
+                payload.components
+              );
+            } else if (messageType === "RECEIPT") {
+              await whatsappService.sendDocument(pgId, tenantId, toPhone, payload.documentUrl, payload.filename);
+            } else if (messageType === "IMAGE") {
+              await whatsappService.sendImage(pgId, tenantId, toPhone, payload.imageUrl, payload.caption);
+            }
+          } catch (error: any) {
+            console.error(`Queue job ${job.id} failed:`, error.message);
+            throw error;
+          }
+        },
+        {
+          connection,
+          limiter: {
+            max: 80, // Safe Meta rate limit
+            duration: 1000,
+          },
+        }
+      );
+
+      w.on("failed", (job, err) => {
+        console.error(`WhatsApp job ${job?.id} failed after retries:`, err.message);
+      });
+
+      globalThis.whatsappRedisGlobal = connection;
+      globalThis.whatsappQueueGlobal = q;
+      globalThis.whatsappWorkerGlobal = w;
+
+      queue = q;
+      worker = w;
+      isQueueEnabled = true;
+    } catch (error) {
+      console.error("Failed to initialize BullMQ WhatsApp Queue:", error);
+      isQueueEnabled = false;
+    }
+  } else {
+    isQueueEnabled = true;
   }
 } else {
   console.log("REDIS_URL not configured. WhatsApp Queue will run in SYNCHRONOUS fallback mode.");

@@ -593,7 +593,7 @@ export default function TenantsPage() {
       {/* Document Viewer Modal Dialog */}
       <Dialog open={docViewerOpen} onClose={() => setDocViewerOpen(false)} maxWidth="md" fullWidth>
         <DialogTitle sx={{ fontWeight: 700, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <Typography variant="h6" sx={{ fontWeight: 700 }}>
+          <Typography component="span" variant="h6" sx={{ fontWeight: 700 }}>
             {docViewerTitle}
           </Typography>
           <Button onClick={() => setDocViewerOpen(false)}>Close</Button>
