@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import bcrypt from "bcryptjs";
 import { z } from "zod";
 
 const approvalSchema = z.object({
@@ -155,39 +154,10 @@ export async function POST(
       return NextResponse.json({ error: "Incomplete details in registration form" }, { status: 400 });
     }
 
-    // Create User credentials for Tenant
-    let user = await prisma.user.findUnique({
-      where: { email: tenantDetails.email },
-    });
-
-    if (!user) {
-      // Set default password as phone number or random string
-      const defaultPassword = tenantDetails.phone.substring(0, 6) + "@StayHub";
-      const salt = await bcrypt.genSalt(10);
-      const passwordHash = await bcrypt.hash(defaultPassword, salt);
-
-      user = await prisma.user.create({
-        data: {
-          email: tenantDetails.email,
-          name: tenantDetails.name,
-          passwordHash,
-          phone: tenantDetails.phone,
-          role: "TENANT",
-          status: "ACTIVE",
-        },
-      });
-    } else {
-      // Update role if user already exists
-      await prisma.user.update({
-        where: { id: user.id },
-        data: { role: "TENANT", status: "ACTIVE" },
-      });
-    }
-
     // Create Tenant Profile
     const newTenant = await prisma.tenant.create({
       data: {
-        userId: user.id,
+        userId: null,
         pgId,
         bedId,
         name: tenantDetails.name,

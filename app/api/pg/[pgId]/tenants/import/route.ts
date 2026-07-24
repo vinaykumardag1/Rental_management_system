@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import bcrypt from "bcryptjs";
 import { z } from "zod";
 
 const importTenantSchema = z.object({
@@ -68,17 +67,6 @@ export async function POST(
 
     const tenantsToImport = result.data;
 
-    // Pre-calculate password hashes outside the transaction to avoid blocking the event loop and database lock timeout
-    const hashedPasswords = await Promise.all(
-      tenantsToImport.map(async (tenant) => {
-        const defaultPassword = tenant.phone.substring(0, 6) + "@StayHub";
-        const salt = await bcrypt.genSalt(10);
-        const hash = await bcrypt.hash(defaultPassword, salt);
-        return { email: tenant.email, hash };
-      })
-    );
-    const passwordHashMap = new Map(hashedPasswords.map(item => [item.email, item.hash]));
-
     let createdCount = 0;
     let skippedCount = 0;
     const skippedEmails: string[] = [];
@@ -86,15 +74,7 @@ export async function POST(
 
     // Process tenants in a transaction
     await prisma.$transaction(async (tx) => {
-      // 1. Fetch matching Users
       const emails = tenantsToImport.map((t) => t.email);
-      const existingUsers = await tx.user.findMany({
-        where: { email: { in: emails } },
-      });
-      const userMap = new Map<string, typeof existingUsers[0]>();
-      for (const u of existingUsers) {
-        userMap.set(u.email, u);
-      }
 
       // 2. Fetch matching Tenants in this PG
       const existingTenants = await tx.tenant.findMany({
@@ -154,40 +134,13 @@ export async function POST(
           bedNumber,
         } = tenantData;
 
-        // Check if user already exists
-        let user = userMap.get(email);
+        // Check if this tenant already exists in this specific PG
+        const existingTenant = tenantMap.get(email);
 
-        if (user) {
-          // Check if this user is already a tenant in this specific PG
-          const existingTenant = tenantMap.get(email);
-
-          if (existingTenant) {
-            skippedCount++;
-            skippedEmails.push(email);
-            continue;
-          }
-
-          // Update existing user role if needed
-          user = await tx.user.update({
-            where: { id: user.id },
-            data: { role: "TENANT", status: "ACTIVE" },
-          });
-          userMap.set(email, user);
-        } else {
-          // Create User credentials
-          const passwordHash = passwordHashMap.get(email)!;
-
-          user = await tx.user.create({
-            data: {
-              email,
-              name,
-              passwordHash,
-              phone,
-              role: "TENANT",
-              status: "ACTIVE",
-            },
-          });
-          userMap.set(email, user);
+        if (existingTenant) {
+          skippedCount++;
+          skippedEmails.push(email);
+          continue;
         }
 
         // Handle Bed Allocation
@@ -216,7 +169,7 @@ export async function POST(
         // Create Tenant Profile
         const tenantProfile = await tx.tenant.create({
           data: {
-            userId: user.id,
+            userId: null,
             pgId,
             bedId,
             name,

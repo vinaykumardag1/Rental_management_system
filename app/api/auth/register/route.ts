@@ -8,7 +8,7 @@ const registerSchema = z.object({
   email: z.string().email("Invalid email format"),
   password: z.string().min(6, "Password must be at least 6 characters"),
   phone: z.string().optional(),
-  role: z.enum(["SUPER_ADMIN", "PG_OWNER", "MANAGER", "STAFF", "TENANT"]).default("PG_OWNER"),
+  role: z.enum(["SUPER_ADMIN", "PG_OWNER", "MANAGER"]).default("PG_OWNER"),
 });
 
 export async function POST(request: Request) {

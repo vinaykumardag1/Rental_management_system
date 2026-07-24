@@ -10,8 +10,6 @@ enum Role {
   SUPER_ADMIN
   PG_OWNER
   MANAGER
-  STAFF
-  TENANT
 }
 
 enum UserStatus {

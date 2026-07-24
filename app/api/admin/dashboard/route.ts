@@ -36,38 +36,59 @@ export async function GET(request: Request) {
       where: { status: "ACTIVE" },
     });
 
-    // 2. Bed status counts system-wide
-    const beds = await prisma.bed.findMany({
-      select: { status: true },
+    // 2. Bed status counts system-wide (Optimized with groupBy)
+    const bedCounts = await prisma.bed.groupBy({
+      by: ["status"],
+      _count: true,
     });
 
-    const totalBeds = beds.length;
-    const occupiedBeds = beds.filter((b) => b.status === "OCCUPIED").length;
-    const vacantBeds = beds.filter((b) => b.status === "VACANT").length;
-    const reservedBeds = beds.filter((b) => b.status === "RESERVED").length;
-    const maintenanceBeds = beds.filter((b) => b.status === "MAINTENANCE" || b.status === "CLEANING").length;
+    let totalBeds = 0;
+    let occupiedBeds = 0;
+    let vacantBeds = 0;
+    let reservedBeds = 0;
+    let maintenanceBeds = 0;
+
+    bedCounts.forEach((bc) => {
+      const count = bc._count;
+      totalBeds += count;
+      if (bc.status === "OCCUPIED") {
+        occupiedBeds = count;
+      } else if (bc.status === "VACANT") {
+        vacantBeds = count;
+      } else if (bc.status === "RESERVED") {
+        reservedBeds = count;
+      } else if (bc.status === "MAINTENANCE" || bc.status === "CLEANING") {
+        maintenanceBeds += count;
+      }
+    });
     const occupancyRate = totalBeds > 0 ? Math.round((occupiedBeds / totalBeds) * 100) : 0;
 
-    // 3. Rent & Payments stats for current month system-wide
+    // 3. Rent & Payments stats for current month system-wide (Optimized with groupBy)
     const currentDate = new Date();
     const currentMonth = currentDate.getMonth() + 1;
     const currentYear = currentDate.getFullYear();
 
-    const rents = await prisma.rent.findMany({
+    const rentGrouped = await prisma.rent.groupBy({
       where: { month: currentMonth, year: currentYear },
-      select: {
+      by: ["status"],
+      _sum: {
         totalAmount: true,
-        status: true,
       },
     });
 
-    const totalInvoiced = rents.reduce((sum, r) => sum + Number(r.totalAmount), 0);
-    const collectedRent = rents
-      .filter((r) => r.status === "PAID")
-      .reduce((sum, r) => sum + Number(r.totalAmount), 0);
-    const pendingRent = rents
-      .filter((r) => r.status === "UNPAID" || r.status === "PARTIAL")
-      .reduce((sum, r) => sum + Number(r.totalAmount), 0);
+    let totalInvoiced = 0;
+    let collectedRent = 0;
+    let pendingRent = 0;
+
+    rentGrouped.forEach((rg) => {
+      const sum = Number(rg._sum.totalAmount || 0);
+      totalInvoiced += sum;
+      if (rg.status === "PAID") {
+        collectedRent = sum;
+      } else if (rg.status === "UNPAID" || rg.status === "PARTIAL") {
+        pendingRent += sum;
+      }
+    });
 
     // 4. Expenses for current month system-wide
     const startOfMonth = new Date(currentYear, currentMonth - 1, 1);
@@ -94,9 +115,13 @@ export async function GET(request: Request) {
       },
     });
 
-    // 6. Detailed list of all PGs with metrics
+    // 6. Detailed list of all PGs with metrics (Optimized to avoid loading full room/bed hierarchies)
     const pgs = await prisma.pG.findMany({
-      include: {
+      select: {
+        id: true,
+        name: true,
+        address: true,
+        phone: true,
         owner: {
           select: {
             name: true,
@@ -104,18 +129,10 @@ export async function GET(request: Request) {
             phone: true,
           },
         },
-        tenants: {
-          where: { status: "ACTIVE" },
-          select: { id: true },
-        },
-        floors: {
-          include: {
-            rooms: {
-              include: {
-                beds: {
-                  select: { status: true },
-                },
-              },
+        _count: {
+          select: {
+            tenants: {
+              where: { status: "ACTIVE" },
             },
           },
         },
@@ -123,23 +140,46 @@ export async function GET(request: Request) {
       orderBy: { createdAt: "desc" },
     });
 
+    // Batch fetch rooms and beds with precise selects
+    const roomsData = await prisma.room.findMany({
+      select: {
+        floor: {
+          select: { pgId: true },
+        },
+      },
+    });
+
+    const bedsData = await prisma.bed.findMany({
+      select: {
+        status: true,
+        room: {
+          select: {
+            floor: {
+              select: { pgId: true },
+            },
+          },
+        },
+      },
+    });
+
+    const pgRoomsCount: Record<string, number> = {};
+    const pgBedsCount: Record<string, number> = {};
+    const pgOccupiedBedsCount: Record<string, number> = {};
+
+    roomsData.forEach((room) => {
+      const pgId = room.floor.pgId;
+      pgRoomsCount[pgId] = (pgRoomsCount[pgId] || 0) + 1;
+    });
+
+    bedsData.forEach((bed) => {
+      const pgId = bed.room.floor.pgId;
+      pgBedsCount[pgId] = (pgBedsCount[pgId] || 0) + 1;
+      if (bed.status === "OCCUPIED") {
+        pgOccupiedBedsCount[pgId] = (pgOccupiedBedsCount[pgId] || 0) + 1;
+      }
+    });
+
     const pgDetailsList = pgs.map((pg) => {
-      let pgRoomsCount = 0;
-      let pgBedsCount = 0;
-      let pgOccupiedBedsCount = 0;
-
-      pg.floors.forEach((floor) => {
-        floor.rooms.forEach((room) => {
-          pgRoomsCount++;
-          room.beds.forEach((bed) => {
-            pgBedsCount++;
-            if (bed.status === "OCCUPIED") {
-              pgOccupiedBedsCount++;
-            }
-          });
-        });
-      });
-
       return {
         id: pg.id,
         name: pg.name,
@@ -148,10 +188,10 @@ export async function GET(request: Request) {
         ownerName: pg.owner.name,
         ownerEmail: pg.owner.email,
         ownerPhone: pg.owner.phone || "",
-        roomsCount: pgRoomsCount,
-        bedsCount: pgBedsCount,
-        occupiedBedsCount: pgOccupiedBedsCount,
-        activeTenantsCount: pg.tenants.length,
+        roomsCount: pgRoomsCount[pg.id] || 0,
+        bedsCount: pgBedsCount[pg.id] || 0,
+        occupiedBedsCount: pgOccupiedBedsCount[pg.id] || 0,
+        activeTenantsCount: pg._count.tenants,
       };
     });
 
