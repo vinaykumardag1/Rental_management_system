@@ -43,10 +43,10 @@ export function formatPhoneNumberForWhatsApp(phone: string): string {
 export async function validateCredentials(accessToken: string, phoneNumberId: string): Promise<boolean> {
   try {
     const response = await axios.get(
-      `https://graph.facebook.com/v20.0/${phoneNumberId}`,
+      `https://graph.facebook.com/v20.0/${phoneNumberId.trim()}`,
       {
         headers: {
-          Authorization: `Bearer ${accessToken}`,
+          Authorization: `Bearer ${accessToken.trim()}`,
         },
       }
     );
@@ -74,9 +74,9 @@ export async function sendWhatsAppMessage(
     throw new Error(`WhatsApp is not configured or is inactive for PG: ${pgId}`);
   }
 
-  const accessToken = decrypt(config.accessTokenEncrypted);
-  const phoneNumberId = config.phoneNumberId;
-  const normalizedPhone = formatPhoneNumberForWhatsApp(toPhone);
+  const accessToken = decrypt(config.accessTokenEncrypted).trim();
+  const phoneNumberId = config.phoneNumberId.trim();
+  const normalizedPhone = formatPhoneNumberForWhatsApp(toPhone).trim();
 
   const url = `https://graph.facebook.com/v20.0/${phoneNumberId}/messages`;
   const body = {

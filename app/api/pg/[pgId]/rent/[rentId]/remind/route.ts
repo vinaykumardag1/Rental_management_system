@@ -62,9 +62,19 @@ export async function POST(
       return NextResponse.json({ error: "Tenant not found on this rent ledger" }, { status: 404 });
     }
 
-    if (!tenant.email || tenant.email.trim() === "") {
-      return NextResponse.json({ error: "Tenant does not have a registered email address" }, { status: 400 });
+    // Read reminder type from body (email, whatsapp, both)
+    let reminderType = "email";
+    try {
+      const body = await request.clone().json();
+      if (body && body.type) {
+        reminderType = body.type;
+      }
+    } catch (e) {
+      // Body may be empty
     }
+
+    const isEmailRequired = reminderType === "email" || reminderType === "both";
+    const isWhatsappRequired = reminderType === "whatsapp" || reminderType === "both";
 
     // Retrieve custom SMTP config for this PG
     const settings = rent.pg.settings;
@@ -77,11 +87,23 @@ export async function POST(
     const hasCustomSmtp = smtpHost && smtpUser && smtpPass;
     const hasEnvSmtp = process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS;
 
-    if (!hasCustomSmtp && !hasEnvSmtp) {
-      return NextResponse.json(
-        { error: "Email settings are not configured. Admin must set up SMTP details for this PG account." },
-        { status: 400 }
-      );
+    if (isEmailRequired) {
+      if (!tenant.email || tenant.email.trim() === "") {
+        return NextResponse.json({ error: "Tenant does not have a registered email address" }, { status: 400 });
+      }
+
+      if (!hasCustomSmtp && !hasEnvSmtp) {
+        return NextResponse.json(
+          { error: "Email settings are not configured. Admin must set up SMTP details for this PG account." },
+          { status: 400 }
+        );
+      }
+    }
+
+    if (isWhatsappRequired) {
+      if (!tenant.phone || tenant.phone.trim() === "") {
+        return NextResponse.json({ error: "Tenant does not have a registered phone number" }, { status: 400 });
+      }
     }
 
     const smtpConfig = hasCustomSmtp ? {
@@ -192,17 +214,6 @@ export async function POST(
       </div>
     `;
 
-    // Read reminder type from body (email, whatsapp, both)
-    let reminderType = "email";
-    try {
-      const body = await request.clone().json();
-      if (body && body.type) {
-        reminderType = body.type;
-      }
-    } catch (e) {
-      // Body may be empty
-    }
-
     const whatsappConfig = await prisma.whatsAppConfig.findUnique({
       where: { pgId },
     });
@@ -292,6 +303,9 @@ export async function POST(
       success: true,
       emailSent,
       whatsappSent,
+      channels,
+      tenant
+
     });
 
   } catch (error: any) {

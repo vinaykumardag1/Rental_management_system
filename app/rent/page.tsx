@@ -16,6 +16,7 @@ import {
   DialogActions,
   TextField,
   MenuItem,
+  Menu,
   Table,
   TableBody,
   TableCell,
@@ -63,6 +64,10 @@ export default function RentPage() {
   const [qrOpen, setQrOpen] = useState(false);
   const [qrCodeUrl, setQrCodeUrl] = useState<string | null>(null);
   const [remindLoading, setRemindLoading] = useState<string | null>(null);
+
+  // Remind Menu State
+  const [remindAnchorEl, setRemindAnchorEl] = useState<null | HTMLElement>(null);
+  const [activeRemindRent, setActiveRemindRent] = useState<any>(null);
 
   // Rent Editing State
   const [editOpen, setEditOpen] = useState(false);
@@ -174,17 +179,29 @@ export default function RentPage() {
     fetchRents();
   }, [activePg?.id]);
 
-  const handleSendReminder = async (rent: any) => {
-    if (!activePg?.id) return;
-    setRemindLoading(rent.id);
+  const handleOpenRemindMenu = (event: React.MouseEvent<HTMLButtonElement>, rent: any) => {
+    setRemindAnchorEl(event.currentTarget);
+    setActiveRemindRent(rent);
+  };
+
+  const handleCloseRemindMenu = () => {
+    setRemindAnchorEl(null);
+    setActiveRemindRent(null);
+  };
+
+  const handleSendReminder = async (type: "email" | "whatsapp" | "both") => {
+    if (!activePg?.id || !activeRemindRent) return;
+    const rentId = activeRemindRent.id;
+    handleCloseRemindMenu();
+    setRemindLoading(rentId);
     setError(null);
     setSuccess(null);
     try {
-      const response = await api.post(`/pg/${activePg.id}/rent/${rent.id}/remind`);
-      setSuccess(response.data.message || "Rent reminder email sent successfully.");
+      const response = await api.post(`/pg/${activePg.id}/rent/${rentId}/remind`, { type });
+      setSuccess(response.data.message || "Rent reminder sent successfully.");
     } catch (err: any) {
       console.error(err);
-      setError(err.response?.data?.error || "Failed to send rent reminder email.");
+      setError(err.response?.data?.error || "Failed to send rent reminder.");
     } finally {
       setRemindLoading(null);
     }
@@ -395,7 +412,7 @@ export default function RentPage() {
                                   color="info"
                                   size="small"
                                   startIcon={<AlertIcon />}
-                                  onClick={() => handleSendReminder(rent)}
+                                  onClick={(e) => handleOpenRemindMenu(e, rent)}
                                   disabled={remindLoading === rent.id}
                                 >
                                   {remindLoading === rent.id ? "Sending..." : "Remind"}
@@ -705,6 +722,16 @@ export default function RentPage() {
           </DialogActions>
         </form>
       </Dialog>
+
+      <Menu
+        anchorEl={remindAnchorEl}
+        open={Boolean(remindAnchorEl)}
+        onClose={handleCloseRemindMenu}
+      >
+        <MenuItem onClick={() => handleSendReminder("both")}>Remind via Email & WhatsApp</MenuItem>
+        <MenuItem onClick={() => handleSendReminder("email")}>Remind via Email Only</MenuItem>
+        <MenuItem onClick={() => handleSendReminder("whatsapp")}>Remind via WhatsApp Only</MenuItem>
+      </Menu>
     </DashboardLayout>
   );
 }
