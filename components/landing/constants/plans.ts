@@ -1,0 +1,62 @@
+export const plans = [
+  {
+    title: "Starter Pack",
+    badge: "Small Landlords & Single PG",
+    desc: "Ideal for landlords managing independent properties or single-building hostels.",
+    priceMonthly: 999,
+    priceAnnual: 799,
+    limits: { pgs: "Up to 2 Properties", tenants: "50 Active Residents" },
+    features: [
+      "Up to 2 PG Properties (50 Beds)",
+      "Automated UPI Dynamic QR Generator",
+      "WhatsApp Payment Reminders",
+      "Digital Resident Registration Links",
+      "Rent Collection & Dues Tracker",
+      "Basic Maintenance Ticket System",
+      "CSV Data Export & Receipts"
+    ],
+    cta: "Start 14-Day Free Trial",
+    popular: false,
+  },
+  {
+    title: "Growth Suite",
+    badge: "Most Popular for Multi-PG Operators",
+    desc: "Built for scaling co-living operators who demand complete autopilot billing & WhatsApp CRM.",
+    priceMonthly: 2499,
+    priceAnnual: 1999,
+    limits: { pgs: "Up to 10 Properties", tenants: "300 Active Residents" },
+    features: [
+      "Up to 10 PG Properties (300 Beds)",
+      "Meta Verified WhatsApp Cloud API",
+      "Automated PDF Invoices & Receipts via WhatsApp",
+      "Auto Rent Escalation & Fine Calculator",
+      "Smart Staff Routing & Ticket Escalations",
+      "Expense & Grocery Outflow Analytics",
+      "Tenant KYCs & Identity Document Vault",
+      "Multi-Branch Owner Telemetry Suite",
+      "Priority Email & Chat Support"
+    ],
+    cta: "Upgrade to Growth Suite",
+    popular: true,
+  },
+  {
+    title: "Scale Ecosystem",
+    badge: "Co-Living Chains & Enterprise",
+    desc: "Custom-tuned for institutional co-living brands, PG franchises, and multi-city operations.",
+    priceMonthly: 4999,
+    priceAnnual: 3999,
+    limits: { pgs: "Unlimited Properties", tenants: "Unlimited Residents" },
+    features: [
+      "Unlimited PG Properties & Residents",
+      "Super Admin Role & Access Architecture",
+      "Biometric Hardware Sync & Gate Logs",
+      "Meal Attendance & Visitor Management",
+      "Custom Domain & White-Label Tenant Portal",
+      "Dedicated Account Manager & 24/7 Phone SLA",
+      "Custom ERP Integrations & API Access",
+      "White-Glove Data Migration Assistance"
+    ],
+    cta: "Speak with Enterprise Sales",
+    popular: false,
+  },
+];
