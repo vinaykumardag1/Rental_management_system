@@ -72,7 +72,19 @@ export async function GET(
             room: true,
           },
         },
-        payments: true,
+        payments: {
+          include: {
+            collectedBy: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+          },
+          orderBy: {
+            createdAt: "desc",
+          },
+        },
         invoice: true,
         pg: {
           select: {
@@ -205,6 +217,8 @@ export async function POST(
           waterAmount,
           electricityAmount,
           totalAmount,
+          totalPaid: 0,
+          remainingBalance: totalAmount,
           status: "UNPAID",
           dueDate,
         },

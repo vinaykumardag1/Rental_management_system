@@ -113,7 +113,7 @@ export async function GET(
       // Current Month Rents
       prisma.rent.findMany({
         where: { pgId: { in: targetPgIds }, month: currentMonth, year: currentYear },
-        select: { totalAmount: true, status: true, pgId: true },
+        select: { totalAmount: true, status: true, pgId: true, totalPaid: true, remainingBalance: true },
       }),
       // Current Month Expenses
       prisma.expense.aggregate({
@@ -150,8 +150,8 @@ export async function GET(
     const cleaningBeds = bedsData.filter((b) => b.status === "CLEANING" || b.status === "MAINTENANCE").length;
 
     const totalInvoiced = rentsData.reduce((sum, r) => sum + Number(r.totalAmount), 0);
-    const collectedRent = rentsData.filter((r) => r.status === "PAID").reduce((sum, r) => sum + Number(r.totalAmount), 0);
-    const pendingRent = rentsData.filter((r) => r.status === "UNPAID" || r.status === "PARTIAL").reduce((sum, r) => sum + Number(r.totalAmount), 0);
+    const collectedRent = rentsData.reduce((sum, r) => sum + Number(r.totalPaid || 0), 0);
+    const pendingRent = rentsData.reduce((sum, r) => sum + Number(r.remainingBalance || 0), 0);
     const monthlyExpenses = expensesData._sum.amount ? Number(expensesData._sum.amount) : 0;
     const profitEstimate = collectedRent - monthlyExpenses;
 
@@ -216,8 +216,8 @@ export async function GET(
       // Current month rent details for this PG
       const pgRents = rentsData.filter((r) => r.pgId === pg.id);
       const pgInvoiced = pgRents.reduce((sum, r) => sum + Number(r.totalAmount), 0);
-      const pgCollected = pgRents.filter((r) => r.status === "PAID").reduce((sum, r) => sum + Number(r.totalAmount), 0);
-      const pgPending = pgRents.filter((r) => r.status === "UNPAID" || r.status === "PARTIAL").reduce((sum, r) => sum + Number(r.totalAmount), 0);
+      const pgCollected = pgRents.reduce((sum, r) => sum + Number(r.totalPaid || 0), 0);
+      const pgPending = pgRents.reduce((sum, r) => sum + Number(r.remainingBalance || 0), 0);
 
       // Active complaints
       const pgComplaints = pgComplaintsMap[pg.id] || 0;

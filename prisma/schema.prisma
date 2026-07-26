@@ -36,14 +36,24 @@ enum BedStatus {
 enum PaymentStatus {
   PENDING
   SUCCESS
+  COMPLETED
   FAILED
+  CANCELLED
   REFUNDED
 }
 
 enum PaymentMethod {
-  UPI
   CASH
+  UPI
   BANK_TRANSFER
+  NEFT
+  RTGS
+  IMPS
+  CREDIT_CARD
+  DEBIT_CARD
+  CHEQUE
+  WALLET
+  OTHER
   ONLINE
 }
 
@@ -108,6 +118,7 @@ model User {
   activityLogs  ActivityLog[]
   notifications Notification[]
   subscriptions Subscription[]
+  collectedPayments Payment[] @relation("PaymentCollector")
   
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
@@ -316,6 +327,8 @@ model Rent {
   lateFee           Decimal     @default(0)
   prevBalance       Decimal     @default(0)
   totalAmount       Decimal
+  totalPaid         Decimal     @default(0)
+  remainingBalance  Decimal     @default(0)
   
   status            String      @default("UNPAID") // PAID, UNPAID, PARTIAL
   dueDate           DateTime
@@ -354,6 +367,15 @@ model Payment {
   referenceId   String?     // Bank txn id or UPI txn id
   status        PaymentStatus @default(PENDING)
   receiptNumber String?     @unique
+  
+  // New fields
+  chequeNumber  String?
+  bankName      String?
+  chequeDate    DateTime?
+  notes         String?
+  attachmentUrl String?
+  collectedById String?
+  collectedBy   User?         @relation("PaymentCollector", fields: [collectedById], references: [id], onDelete: SetNull)
   
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt

@@ -68,27 +68,18 @@ export async function GET(request: Request) {
     const currentMonth = currentDate.getMonth() + 1;
     const currentYear = currentDate.getFullYear();
 
-    const rentGrouped = await prisma.rent.groupBy({
+    const rentAggregates = await prisma.rent.aggregate({
       where: { month: currentMonth, year: currentYear },
-      by: ["status"],
       _sum: {
         totalAmount: true,
+        totalPaid: true,
+        remainingBalance: true,
       },
     });
 
-    let totalInvoiced = 0;
-    let collectedRent = 0;
-    let pendingRent = 0;
-
-    rentGrouped.forEach((rg) => {
-      const sum = Number(rg._sum.totalAmount || 0);
-      totalInvoiced += sum;
-      if (rg.status === "PAID") {
-        collectedRent = sum;
-      } else if (rg.status === "UNPAID" || rg.status === "PARTIAL") {
-        pendingRent += sum;
-      }
-    });
+    const totalInvoiced = Number(rentAggregates._sum.totalAmount || 0);
+    const collectedRent = Number(rentAggregates._sum.totalPaid || 0);
+    const pendingRent = Number(rentAggregates._sum.remainingBalance || 0);
 
     // 4. Expenses for current month system-wide
     const startOfMonth = new Date(currentYear, currentMonth - 1, 1);

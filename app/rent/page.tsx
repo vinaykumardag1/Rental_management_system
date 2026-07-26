@@ -34,6 +34,13 @@ import {
   NotificationsActive as AlertIcon,
   Edit as EditIcon,
   Delete as DeleteIcon,
+  History as HistoryIcon,
+  Share as ShareIcon,
+  Print as PrintIcon,
+  Download as DownloadIcon,
+  CheckCircle as CheckCircleIcon,
+  Info as InfoIcon,
+  AttachFile as AttachFileIcon,
 } from "@mui/icons-material";
 import { useAuthStore } from "@/lib/store";
 import api from "@/lib/api";
@@ -56,9 +63,25 @@ export default function RentPage() {
   const [payOpen, setPayOpen] = useState(false);
   const [selectedRent, setSelectedRent] = useState<any>(null);
   const [payAmount, setPayAmount] = useState("");
-  const [payMethod, setPayMethod] = useState("UPI");
+  const [payDate, setPayDate] = useState(new Date().toISOString().substring(0, 10));
+  const [payMethod, setPayMethod] = useState("CASH");
+  const [payStatus, setPayStatus] = useState("COMPLETED");
   const [payRefId, setPayRefId] = useState("");
+  const [payNotes, setPayNotes] = useState("");
+  const [payAttachment, setPayAttachment] = useState<File | null>(null);
+  const [payAttachmentUrl, setPayAttachmentUrl] = useState("");
+  const [chequeNumber, setChequeNumber] = useState("");
+  const [chequeBank, setChequeBank] = useState("");
+  const [chequeDate, setChequeDate] = useState("");
   const [paySubmitting, setPaySubmitting] = useState(false);
+
+  // Success / Receipt State
+  const [successReceipt, setSuccessReceipt] = useState<any>(null);
+  const [receiptOpen, setReceiptOpen] = useState(false);
+
+  // Payment History Drawer/Modal State
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyRent, setHistoryRent] = useState<any>(null);
 
   // QR Payment State
   const [qrOpen, setQrOpen] = useState(false);
@@ -235,7 +258,18 @@ export default function RentPage() {
 
   const handleOpenPay = (rent: any) => {
     setSelectedRent(rent);
-    setPayAmount(rent.totalAmount.toString());
+    const remaining = rent.remainingBalance !== undefined ? rent.remainingBalance.toString() : rent.totalAmount.toString();
+    setPayAmount(remaining);
+    setPayDate(new Date().toISOString().substring(0, 10));
+    setPayMethod("CASH");
+    setPayStatus("COMPLETED");
+    setPayRefId("");
+    setPayNotes("");
+    setPayAttachment(null);
+    setPayAttachmentUrl("");
+    setChequeNumber("");
+    setChequeBank("");
+    setChequeDate("");
     setPayOpen(true);
   };
 
@@ -244,22 +278,211 @@ export default function RentPage() {
     setSelectedRent(null);
     setPayAmount("");
     setPayRefId("");
+    setPayNotes("");
+    setPayAttachment(null);
+    setPayAttachmentUrl("");
+    setChequeNumber("");
+    setChequeBank("");
+    setChequeDate("");
+  };
+
+  const handleOpenHistory = (rent: any) => {
+    setHistoryRent(rent);
+    setHistoryOpen(true);
+  };
+
+  const handleCloseHistory = () => {
+    setHistoryRent(null);
+    setHistoryOpen(false);
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      setPayAttachment(file);
+      setPayAttachmentUrl(URL.createObjectURL(file));
+    }
+  };
+
+  const handlePrintReceipt = (receipt: any) => {
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) return;
+    
+    const receiptHtml = `
+      <html>
+      <head>
+        <title>Receipt - ${receipt.receiptNumber}</title>
+        <style>
+          body { font-family: 'Inter', sans-serif; color: #1e293b; padding: 40px; line-height: 1.5; }
+          .receipt-container { max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; padding: 30px; border-radius: 12px; }
+          .header { text-align: center; border-bottom: 2px solid #3b82f6; padding-bottom: 20px; margin-bottom: 25px; }
+          .title { font-size: 24px; font-weight: 800; color: #1e3a8a; margin: 0; }
+          .subtitle { font-size: 14px; color: #64748b; margin-top: 5px; }
+          .section { display: flex; justify-content: space-between; margin-bottom: 12px; }
+          .label { font-weight: 600; color: #475569; }
+          .value { color: #0f172a; text-align: right; }
+          .amount { font-size: 20px; font-weight: 800; color: #10b981; }
+          .footer { text-align: center; margin-top: 40px; font-size: 12px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 20px; }
+        </style>
+      </head>
+      <body>
+        <div class="receipt-container">
+          <div class="header">
+            <div class="title">${receipt.rent?.pg?.name || 'StayHub CRM'}</div>
+            <div class="subtitle">Official Payment Receipt</div>
+          </div>
+          <div class="section">
+            <span class="label">Receipt Number</span>
+            <span class="value" style="font-family: monospace; font-weight: bold;">${receipt.receiptNumber}</span>
+          </div>
+          <div class="section">
+            <span class="label">Date</span>
+            <span class="value">${new Date(receipt.createdAt).toLocaleString()}</span>
+          </div>
+          <hr style="border: 0; border-top: 1px dashed #cbd5e1; margin: 20px 0;" />
+          <div class="section">
+            <span class="label">Tenant Name</span>
+            <span class="value">${receipt.rent?.tenant?.name}</span>
+          </div>
+          <div class="section">
+            <span class="label">Room / Bed</span>
+            <span class="value">Room ${receipt.rent?.bed?.room?.number || 'N/A'}, Bed ${receipt.rent?.bed?.number || 'N/A'}</span>
+          </div>
+          <div class="section">
+            <span class="label">Rent Period</span>
+            <span class="value">${getMonthName(receipt.rent?.month)} ${receipt.rent?.year}</span>
+          </div>
+          <hr style="border: 0; border-top: 1px dashed #cbd5e1; margin: 20px 0;" />
+          <div class="section">
+            <span class="label">Payment Method</span>
+            <span class="value">${receipt.method}</span>
+          </div>
+          ${receipt.referenceId ? `
+          <div class="section">
+            <span class="label">Transaction/Ref ID</span>
+            <span class="value">${receipt.referenceId}</span>
+          </div>` : ''}
+          ${receipt.chequeNumber ? `
+          <div class="section">
+            <span class="label">Cheque Details</span>
+            <span class="value">${receipt.bankName} - ${receipt.chequeNumber} (${new Date(receipt.chequeDate).toLocaleDateString()})</span>
+          </div>` : ''}
+          <div class="section">
+            <span class="label">Payment Status</span>
+            <span class="value" style="font-weight: bold; color: #10b981;">${receipt.status}</span>
+          </div>
+          <div class="section">
+            <span class="label">Collected By</span>
+            <span class="value">${receipt.collectedByName || 'Property Manager'}</span>
+          </div>
+          <hr style="border: 0; border-top: 1px dashed #cbd5e1; margin: 20px 0;" />
+          <div class="section">
+            <span class="label" style="font-size: 18px; display: flex; align-items: center;">Amount Paid</span>
+            <span class="value amount">₹${Number(receipt.amount).toLocaleString()}</span>
+          </div>
+          <div class="section">
+            <span class="label">Outstanding Rent Balance</span>
+            <span class="value" style="font-weight: 700; color: #ef4444;">₹${Number(receipt.rent?.remainingBalance || 0).toLocaleString()}</span>
+          </div>
+          <div class="footer">
+            <p>Thank you for your payment!</p>
+            <p>This is a computer-generated receipt and requires no physical signature.</p>
+          </div>
+        </div>
+        <script>
+          window.onload = function() { window.print(); }
+        </script>
+      </body>
+      </html>
+    `;
+    printWindow.document.write(receiptHtml);
+    printWindow.document.close();
+  };
+
+  const handleShareWhatsApp = (receipt: any) => {
+    const message = `Dear ${receipt.rent?.tenant?.name}, we have received your payment of ₹${Number(receipt.amount).toLocaleString()} via ${receipt.method} for room rent on ${getMonthName(receipt.rent?.month)} ${receipt.rent?.year}. Receipt No: ${receipt.receiptNumber}. Remaining Balance: ₹${Number(receipt.rent?.remainingBalance || 0).toLocaleString()}. Thank you!`;
+    const url = `https://wa.me/${receipt.rent?.tenant?.phone || ''}?text=${encodeURIComponent(message)}`;
+    window.open(url, "_blank");
+  };
+
+  const handleShareEmail = (receipt: any) => {
+    const subject = `Payment Receipt - ${receipt.receiptNumber}`;
+    const body = `Dear ${receipt.rent?.tenant?.name},\n\nWe have successfully recorded your payment of ₹${Number(receipt.amount).toLocaleString()} via ${receipt.method} for your rent on ${getMonthName(receipt.rent?.month)} ${receipt.rent?.year}.\n\nReceipt Number: ${receipt.receiptNumber}\nRemaining Balance: ₹${Number(receipt.rent?.remainingBalance || 0).toLocaleString()}\n\nThank you,\nStayHub Management`;
+    const url = `mailto:${receipt.rent?.tenant?.email || ''}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    window.open(url, "_blank");
   };
 
   const handleRecordPayment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activePg?.id || !selectedRent) return;
+    
+    const amountVal = Number(payAmount);
+    if (isNaN(amountVal) || amountVal <= 0) {
+      setError("Payment amount must be greater than zero.");
+      return;
+    }
+
+    const remaining = Number(selectedRent.remainingBalance);
+    if (amountVal > remaining) {
+      setError(`Payment amount cannot exceed the remaining balance of ₹${remaining}.`);
+      return;
+    }
+
+    if (payMethod !== "CASH" && payMethod !== "CHEQUE") {
+      if (!payRefId || payRefId.trim() === "") {
+        setError("Transaction ID / Reference ID is required for online/bank payments.");
+        return;
+      }
+    }
+
+    if (payMethod === "CHEQUE") {
+      if (!chequeNumber || chequeNumber.trim() === "") {
+        setError("Cheque Number is required.");
+        return;
+      }
+      if (!chequeBank || chequeBank.trim() === "") {
+        setError("Bank Name is required.");
+        return;
+      }
+      if (!chequeDate) {
+        setError("Cheque Date is required.");
+        return;
+      }
+    }
+
     setPaySubmitting(true);
     setError(null);
+    setSuccess(null);
+
+    // Mock upload URL for attachments
+    let finalAttachmentUrl = payAttachmentUrl;
+    if (payAttachment) {
+      finalAttachmentUrl = `https://res.cloudinary.com/mock/payment_attachment_${Date.now()}_${payAttachment.name}`;
+    }
 
     try {
-      await api.post(`/pg/${activePg.id}/rent/${selectedRent.id}/payment`, {
-        amount: Number(payAmount),
+      const response = await api.post(`/pg/${activePg.id}/rent/${selectedRent.id}/payment`, {
+        amount: amountVal,
         method: payMethod,
-        referenceId: payRefId,
+        status: payStatus,
+        referenceId: payRefId || null,
+        chequeNumber: chequeNumber || null,
+        bankName: chequeBank || null,
+        chequeDate: chequeDate || null,
+        notes: payNotes || null,
+        attachmentUrl: finalAttachmentUrl || null,
       });
+
       handleClosePay();
-      fetchRents();
+      await fetchRents();
+      
+      // Update success receipt details
+      setSuccessReceipt({
+        ...response.data.payment,
+        rent: response.data.rent || selectedRent,
+        collectedByName: user?.name || "System Staff",
+      });
+      setReceiptOpen(true);
       setSuccess("Payment successfully recorded.");
     } catch (err: any) {
       console.error(err);
@@ -405,7 +628,16 @@ export default function RentPage() {
                                   startIcon={<PaymentIcon />}
                                   onClick={() => handleOpenPay(rent)}
                                 >
-                                  Collect Cash
+                                  Record Payment
+                                </Button>
+                                <Button
+                                  variant="outlined"
+                                  color="secondary"
+                                  size="small"
+                                  startIcon={<HistoryIcon />}
+                                  onClick={() => handleOpenHistory(rent)}
+                                >
+                                  History
                                 </Button>
                                 <Button
                                   variant="contained"
@@ -502,52 +734,362 @@ export default function RentPage() {
       </Dialog>
 
       {/* Record Payment Dialog */}
-      <Dialog open={payOpen} onClose={handleClosePay} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ fontWeight: 700 }}>Record Cash Collection</DialogTitle>
+      <Dialog open={payOpen} onClose={handleClosePay} maxWidth="sm" fullWidth>
+        <DialogTitle sx={{ fontWeight: 700, pb: 1 }}>Record Payment</DialogTitle>
         <form onSubmit={handleRecordPayment}>
-          <DialogContent>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-              Manually log offline cash/cheque payments received from <strong>{selectedRent?.tenant?.name}</strong>.
+          <DialogContent dividers sx={{ py: 2 }}>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+              Enter payment details received from <strong>{selectedRent?.tenant?.name}</strong> for <strong>{selectedRent ? getMonthName(selectedRent.month) : ""} {selectedRent?.year}</strong>.
             </Typography>
 
-            <TextField
-              label="Amount Paid (₹)"
-              type="number"
-              fullWidth
-              value={payAmount}
-              onChange={(e) => setPayAmount(e.target.value)}
-              required
-              sx={{ mb: 2 }}
-            />
+            <Grid container spacing={2.5}>
+              <Grid size={{ xs: 6 }}>
+                <TextField
+                  label="Amount Paid (₹)"
+                  type="number"
+                  fullWidth
+                  value={payAmount}
+                  onChange={(e) => setPayAmount(e.target.value)}
+                  required
+                />
+              </Grid>
+              <Grid size={{ xs: 6 }}>
+                <TextField
+                  label="Payment Date"
+                  type="date"
+                  fullWidth
+                  slotProps={{ inputLabel: { shrink: true } }}
+                  value={payDate}
+                  onChange={(e) => setPayDate(e.target.value)}
+                  required
+                />
+              </Grid>
 
-            <TextField
-              select
-              label="Payment Method"
-              fullWidth
-              value={payMethod}
-              onChange={(e) => setPayMethod(e.target.value)}
-              required
-              sx={{ mb: 2 }}
-            >
-              <MenuItem value="CASH">CASH</MenuItem>
-              <MenuItem value="BANK_TRANSFER">BANK TRANSFER</MenuItem>
-              <MenuItem value="ONLINE">ONLINE PAYMENT</MenuItem>
-            </TextField>
+              <Grid size={{ xs: 6 }}>
+                <TextField
+                  select
+                  label="Payment Method"
+                  fullWidth
+                  value={payMethod}
+                  onChange={(e) => setPayMethod(e.target.value)}
+                  required
+                >
+                  <MenuItem value="CASH">CASH</MenuItem>
+                  <MenuItem value="UPI">UPI</MenuItem>
+                  <MenuItem value="BANK_TRANSFER">BANK TRANSFER</MenuItem>
+                  <MenuItem value="NEFT">NEFT</MenuItem>
+                  <MenuItem value="RTGS">RTGS</MenuItem>
+                  <MenuItem value="IMPS">IMPS</MenuItem>
+                  <MenuItem value="CREDIT_CARD">CREDIT CARD</MenuItem>
+                  <MenuItem value="DEBIT_CARD">DEBIT CARD</MenuItem>
+                  <MenuItem value="CHEQUE">CHEQUE</MenuItem>
+                  <MenuItem value="WALLET">WALLET</MenuItem>
+                  <MenuItem value="OTHER">OTHER</MenuItem>
+                </TextField>
+              </Grid>
 
-            <TextField
-              label="Transaction / Reference ID (Optional)"
-              fullWidth
-              value={payRefId}
-              onChange={(e) => setPayRefId(e.target.value)}
-            />
+              <Grid size={{ xs: 6 }}>
+                <TextField
+                  select
+                  label="Payment Status"
+                  fullWidth
+                  value={payStatus}
+                  onChange={(e) => setPayStatus(e.target.value)}
+                  required
+                >
+                  <MenuItem value="PENDING">PENDING</MenuItem>
+                  <MenuItem value="COMPLETED">COMPLETED</MenuItem>
+                  <MenuItem value="FAILED">FAILED</MenuItem>
+                  <MenuItem value="CANCELLED">CANCELLED</MenuItem>
+                  <MenuItem value="REFUNDED">REFUNDED</MenuItem>
+                </TextField>
+              </Grid>
+
+              {/* Dynamic Transaction ID field */}
+              {payMethod !== "CASH" && payMethod !== "CHEQUE" && (
+                <Grid size={{ xs: 12 }}>
+                  <TextField
+                    label="Transaction / Reference / UTR ID *"
+                    fullWidth
+                    value={payRefId}
+                    onChange={(e) => setPayRefId(e.target.value)}
+                    required
+                  />
+                </Grid>
+              )}
+
+              {/* Dynamic Cheque Details */}
+              {payMethod === "CHEQUE" && (
+                <>
+                  <Grid size={{ xs: 6 }}>
+                    <TextField
+                      label="Cheque Number *"
+                      fullWidth
+                      value={chequeNumber}
+                      onChange={(e) => setChequeNumber(e.target.value)}
+                      required
+                    />
+                  </Grid>
+                  <Grid size={{ xs: 6 }}>
+                    <TextField
+                      label="Bank Name *"
+                      fullWidth
+                      value={chequeBank}
+                      onChange={(e) => setChequeBank(e.target.value)}
+                      required
+                    />
+                  </Grid>
+                  <Grid size={{ xs: 12 }}>
+                    <TextField
+                      label="Cheque Date *"
+                      type="date"
+                      fullWidth
+                      slotProps={{ inputLabel: { shrink: true } }}
+                      value={chequeDate}
+                      onChange={(e) => setChequeDate(e.target.value)}
+                      required
+                    />
+                  </Grid>
+                </>
+              )}
+
+              <Grid size={{ xs: 12 }}>
+                <TextField
+                  label="Collected By (Logged-in Staff/User)"
+                  fullWidth
+                  value={user?.name || "System Owner / Staff"}
+                  slotProps={{ input: { readOnly: true } }}
+                  disabled
+                />
+              </Grid>
+
+              <Grid size={{ xs: 12 }}>
+                <TextField
+                  label="Notes / Remarks"
+                  fullWidth
+                  multiline
+                  rows={2}
+                  value={payNotes}
+                  onChange={(e) => setPayNotes(e.target.value)}
+                />
+              </Grid>
+
+              <Grid size={{ xs: 12 }}>
+                <Button
+                  component="label"
+                  variant="outlined"
+                  startIcon={<AttachFileIcon />}
+                  sx={{ textTransform: "none" }}
+                >
+                  {payAttachment ? payAttachment.name : "Attach Receipt / Proof (Optional)"}
+                  <input
+                    type="file"
+                    hidden
+                    accept="image/*,application/pdf"
+                    onChange={handleFileChange}
+                  />
+                </Button>
+              </Grid>
+            </Grid>
           </DialogContent>
           <DialogActions sx={{ p: 3 }}>
             <Button onClick={handleClosePay}>Cancel</Button>
             <Button type="submit" variant="contained" color="success" disabled={paySubmitting}>
-              {paySubmitting ? "Logging..." : "Confirm Payment"}
+              {paySubmitting ? "Saving..." : "Record Payment"}
             </Button>
           </DialogActions>
         </form>
+      </Dialog>
+
+      {/* Payment Success & Receipt Dialog */}
+      <Dialog open={receiptOpen} onClose={() => setReceiptOpen(false)} maxWidth="sm" fullWidth>
+        <DialogTitle sx={{ display: "flex", flexDirection: "column", alignItems: "center", pt: 3, pb: 1 }}>
+          <CheckCircleIcon color="success" sx={{ fontSize: 60, mb: 1 }} />
+          <Typography variant="h5" sx={{ fontWeight: 700, color: "success.main" }}>
+            Payment Recorded
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Receipt Generated Successfully
+          </Typography>
+        </DialogTitle>
+        <DialogContent dividers sx={{ p: 3 }}>
+          <Box sx={{ border: "1px solid #e2e8f0", borderRadius: 3, p: 2.5, bgcolor: "grey.50" }}>
+            <Box sx={{ display: "flex", justifyContent: "space-between", mb: 1.5 }}>
+              <Typography variant="body2" color="text.secondary">Receipt Number:</Typography>
+              <Typography variant="body2" sx={{ fontFamily: "monospace", fontWeight: 700 }}>
+                {successReceipt?.receiptNumber}
+              </Typography>
+            </Box>
+            <Box sx={{ display: "flex", justifyContent: "space-between", mb: 1.5 }}>
+              <Typography variant="body2" color="text.secondary">Tenant Name:</Typography>
+              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                {successReceipt?.rent?.tenant?.name}
+              </Typography>
+            </Box>
+            <Box sx={{ display: "flex", justifyContent: "space-between", mb: 1.5 }}>
+              <Typography variant="body2" color="text.secondary">Amount Paid:</Typography>
+              <Typography variant="body2" sx={{ fontWeight: 700, color: "success.main" }}>
+                ₹{Number(successReceipt?.amount || 0).toLocaleString()}
+              </Typography>
+            </Box>
+            <Box sx={{ display: "flex", justifyContent: "space-between", mb: 1.5 }}>
+              <Typography variant="body2" color="text.secondary">Method:</Typography>
+              <Typography variant="body2" sx={{ textTransform: "uppercase" }}>{successReceipt?.method}</Typography>
+            </Box>
+            {successReceipt?.referenceId && (
+              <Box sx={{ display: "flex", justifyContent: "space-between", mb: 1.5 }}>
+                <Typography variant="body2" color="text.secondary">Reference ID:</Typography>
+                <Typography variant="body2">{successReceipt.referenceId}</Typography>
+              </Box>
+            )}
+            <Box sx={{ display: "flex", justifyContent: "space-between", mb: 1.5 }}>
+              <Typography variant="body2" color="text.secondary">Remaining Rent Balance:</Typography>
+              <Typography variant="body2" sx={{ fontWeight: 700, color: "error.main" }}>
+                ₹{Number(successReceipt?.rent?.remainingBalance || 0).toLocaleString()}
+              </Typography>
+            </Box>
+            <Box sx={{ display: "flex", justifyContent: "space-between" }}>
+              <Typography variant="body2" color="text.secondary">Collected By:</Typography>
+              <Typography variant="body2">{successReceipt?.collectedByName}</Typography>
+            </Box>
+          </Box>
+        </DialogContent>
+        <DialogActions sx={{ p: 3, justifyContent: "space-between", flexWrap: "wrap", gap: 1 }}>
+          <Box sx={{ display: "flex", gap: 1 }}>
+            <Button
+              variant="outlined"
+              color="primary"
+              startIcon={<PrintIcon />}
+              onClick={() => handlePrintReceipt(successReceipt)}
+            >
+              Print
+            </Button>
+            <Button
+              variant="outlined"
+              color="primary"
+              startIcon={<DownloadIcon />}
+              onClick={() => handlePrintReceipt(successReceipt)}
+            >
+              Download PDF
+            </Button>
+          </Box>
+          <Box sx={{ display: "flex", gap: 1 }}>
+            <Button
+              variant="contained"
+              color="success"
+              startIcon={<ShareIcon />}
+              onClick={() => handleShareWhatsApp(successReceipt)}
+            >
+              WhatsApp
+            </Button>
+            <Button
+              variant="contained"
+              color="info"
+              startIcon={<ShareIcon />}
+              onClick={() => handleShareEmail(successReceipt)}
+            >
+              Email
+            </Button>
+          </Box>
+        </DialogActions>
+      </Dialog>
+
+      {/* Payment History Drawer/Modal */}
+      <Dialog open={historyOpen} onClose={handleCloseHistory} maxWidth="md" fullWidth>
+        <DialogTitle sx={{ fontWeight: 700, pb: 1 }}>
+          Payment History - {historyRent?.tenant?.name}
+          <Typography variant="body2" color="text.secondary">
+            Room {historyRent?.bed?.room?.number || "N/A"}, Bed {historyRent?.bed?.number || "N/A"} | Rent Month: {historyRent ? getMonthName(historyRent.month) : ""} {historyRent?.year}
+          </Typography>
+        </DialogTitle>
+        <DialogContent dividers sx={{ p: 0 }}>
+          {!historyRent?.payments || historyRent.payments.length === 0 ? (
+            <Box sx={{ py: 6, textCenter: "center", textAlign: "center" }}>
+              <Typography color="text.secondary">No payments have been recorded for this rent sheet yet.</Typography>
+            </Box>
+          ) : (
+            <TableContainer>
+              <Table size="small">
+                <TableHead>
+                  <TableRow>
+                    <TableCell>Date</TableCell>
+                    <TableCell>Amount</TableCell>
+                    <TableCell>Method</TableCell>
+                    <TableCell>Status</TableCell>
+                    <TableCell>Reference ID / Details</TableCell>
+                    <TableCell>Collected By</TableCell>
+                    <TableCell>Notes</TableCell>
+                    <TableCell align="right">Actions</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {historyRent.payments.map((p: any) => (
+                    <TableRow key={p.id}>
+                      <TableCell>{new Date(p.createdAt).toLocaleDateString()}</TableCell>
+                      <TableCell sx={{ fontWeight: 700 }}>₹{Number(p.amount).toLocaleString()}</TableCell>
+                      <TableCell sx={{ textTransform: "uppercase" }}>{p.method}</TableCell>
+                      <TableCell>
+                        <Chip
+                          label={p.status}
+                          size="small"
+                          color={p.status === "COMPLETED" || p.status === "SUCCESS" ? "success" : p.status === "PENDING" ? "warning" : "error"}
+                        />
+                      </TableCell>
+                      <TableCell>
+                        {p.referenceId && (
+                          <Typography variant="caption" sx={{ fontFamily: "monospace", display: "block" }}>
+                            Ref: {p.referenceId}
+                          </Typography>
+                        )}
+                        {p.chequeNumber && (
+                          <Typography variant="caption" sx={{ display: "block" }}>
+                            Cheque: {p.chequeNumber} ({p.bankName})
+                          </Typography>
+                        )}
+                      </TableCell>
+                      <TableCell>{p.collectedBy?.name || "N/A"}</TableCell>
+                      <TableCell sx={{ maxWidth: 150, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {p.notes || "-"}
+                      </TableCell>
+                      <TableCell align="right">
+                        <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 0.5 }}>
+                          <IconButton
+                            size="small"
+                            color="primary"
+                            title="Print Receipt"
+                            onClick={() => handlePrintReceipt({
+                              ...p,
+                              rent: historyRent,
+                              collectedByName: p.collectedBy?.name || "Property Manager",
+                            })}
+                            disabled={p.status !== "COMPLETED" && p.status !== "SUCCESS"}
+                          >
+                            <PrintIcon fontSize="small" />
+                          </IconButton>
+                          <IconButton
+                            size="small"
+                            color="success"
+                            title="Share on WhatsApp"
+                            onClick={() => handleShareWhatsApp({
+                              ...p,
+                              rent: historyRent,
+                            })}
+                            disabled={p.status !== "COMPLETED" && p.status !== "SUCCESS"}
+                          >
+                            <ShareIcon fontSize="small" />
+                          </IconButton>
+                        </Box>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
+        </DialogContent>
+        <DialogActions sx={{ p: 2 }}>
+          <Button onClick={handleCloseHistory} variant="contained">Close</Button>
+        </DialogActions>
       </Dialog>
 
       {/* UPI Scan-to-Pay Dialog */}

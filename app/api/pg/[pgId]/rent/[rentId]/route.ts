@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { z } from "zod";
+import { updateRentTotalsAndStatus } from "@/lib/rentUtils";
 
 const updateRentSchema = z.object({
   rentAmount: z.number().nonnegative(),
@@ -13,7 +14,7 @@ const updateRentSchema = z.object({
   lateFee: z.number().nonnegative().default(0),
   prevBalance: z.number().default(0),
   totalAmount: z.number().optional(),
-  status: z.enum(["PAID", "UNPAID", "PARTIAL"]).default("UNPAID"),
+  status: z.enum(["PAID", "UNPAID", "PARTIAL", "PARTIALLY_PAID", "OVERDUE"]).optional(),
   dueDate: z.string(),
 });
 
@@ -98,22 +99,27 @@ export async function PUT(
       data.prevBalance
     );
 
-    const updatedRent = await prisma.rent.update({
-      where: { id: rentId },
-      data: {
-        rentAmount: data.rentAmount,
-        foodAmount: data.foodAmount,
-        electricityAmount: data.electricityAmount,
-        waterAmount: data.waterAmount,
-        laundryAmount: data.laundryAmount,
-        maintenanceAmount: data.maintenanceAmount,
-        parkingAmount: data.parkingAmount,
-        lateFee: data.lateFee,
-        prevBalance: data.prevBalance,
-        totalAmount: calculatedTotal,
-        status: data.status,
-        dueDate: new Date(data.dueDate),
-      },
+    const updatedRent = await prisma.$transaction(async (tx) => {
+      // 1. Update the base fields
+      await tx.rent.update({
+        where: { id: rentId },
+        data: {
+          rentAmount: data.rentAmount,
+          foodAmount: data.foodAmount,
+          electricityAmount: data.electricityAmount,
+          waterAmount: data.waterAmount,
+          laundryAmount: data.laundryAmount,
+          maintenanceAmount: data.maintenanceAmount,
+          parkingAmount: data.parkingAmount,
+          lateFee: data.lateFee,
+          prevBalance: data.prevBalance,
+          totalAmount: calculatedTotal,
+          dueDate: new Date(data.dueDate),
+        },
+      });
+
+      // 2. Automatically recalculate status and balance aggregates
+      return await updateRentTotalsAndStatus(tx, rentId);
     });
 
     return NextResponse.json(updatedRent);
