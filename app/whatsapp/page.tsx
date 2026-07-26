@@ -404,7 +404,15 @@ export default function WhatsAppSettingsPage() {
                           <>
                             {/* Embedded Signup Card */}
                             <Grid size={{ xs: 12, md: 6 }}>
-                              <Card sx={{ borderRadius: 4, height: "100%", border: "1px dashed", borderColor: "primary.main", background: "radial-gradient(circle, #f5f3ff 0%, #ffffff 100%)" }}>
+                              <Card sx={{ 
+                                borderRadius: 4, 
+                                height: "100%", 
+                                border: "1px dashed", 
+                                borderColor: "primary.main", 
+                                background: (theme) => theme.palette.mode === "dark"
+                                  ? "radial-gradient(circle, rgba(99, 102, 241, 0.15) 0%, rgba(17, 24, 39, 0.9) 100%)"
+                                  : "radial-gradient(circle, #f5f3ff 0%, #ffffff 100%)" 
+                              }}>
                                 <CardContent sx={{ p: 4, display: "flex", flexDirection: "column", justifyContent: "space-between", height: "100%" }}>
                                   <Box>
                                     <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>

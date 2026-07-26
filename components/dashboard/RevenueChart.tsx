@@ -37,7 +37,7 @@ export default function RevenueChart({ title, data }: RevenueChartProps) {
               />
               <Legend wrapperStyle={{ color: theme.palette.text.primary }} />
               <Bar dataKey="revenue" fill={theme.palette.primary.main} name="Revenue" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="expense" fill="#f43f5e" name="Expenses" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="expense" fill={theme.palette.error.main} name="Expenses" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </Box>

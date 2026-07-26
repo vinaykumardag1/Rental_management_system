@@ -456,24 +456,24 @@ export default function RoomsPage() {
     const isFullyVacant = vacantBeds === totalBeds;
     const isPartiallyOccupied = !isFullyOccupied && !isFullyVacant;
 
-    let borderThemeColor = "#cbd5e1";
-    let shadowColor = "rgba(148, 163, 184, 0.08)";
+    let borderThemeColor: (theme: any) => string = (theme: any) => theme.palette.mode === "dark" ? "rgba(255, 255, 255, 0.08)" : "#cbd5e1";
+    let shadowColor: (theme: any) => string = (theme: any) => theme.palette.mode === "dark" ? "rgba(0, 0, 0, 0.3)" : "rgba(148, 163, 184, 0.08)";
     let statusBadgeText = "Vacant";
     let statusBadgeColor: "success" | "error" | "info" = "success";
 
     if (isFullyOccupied) {
-      borderThemeColor = "#fca5a5";
-      shadowColor = "rgba(239, 68, 68, 0.06)";
+      borderThemeColor = (theme: any) => theme.palette.mode === "dark" ? "rgba(239, 68, 68, 0.3)" : "#fca5a5";
+      shadowColor = (theme: any) => theme.palette.mode === "dark" ? "rgba(239, 68, 68, 0.04)" : "rgba(239, 68, 68, 0.06)";
       statusBadgeText = "Full";
       statusBadgeColor = "error";
     } else if (isPartiallyOccupied) {
-      borderThemeColor = "#c7d2fe";
-      shadowColor = "rgba(99, 102, 241, 0.06)";
+      borderThemeColor = (theme: any) => theme.palette.mode === "dark" ? "rgba(99, 102, 241, 0.3)" : "#c7d2fe";
+      shadowColor = (theme: any) => theme.palette.mode === "dark" ? "rgba(99, 102, 241, 0.04)" : "rgba(99, 102, 241, 0.06)";
       statusBadgeText = `${vacantBeds} Vacant`;
       statusBadgeColor = "info";
     } else {
-      borderThemeColor = "#a7f3d0";
-      shadowColor = "rgba(16, 185, 129, 0.06)";
+      borderThemeColor = (theme: any) => theme.palette.mode === "dark" ? "rgba(16, 185, 129, 0.3)" : "#a7f3d0";
+      shadowColor = (theme: any) => theme.palette.mode === "dark" ? "rgba(16, 185, 129, 0.04)" : "rgba(16, 185, 129, 0.06)";
       statusBadgeText = "Vacant";
       statusBadgeColor = "success";
     }
@@ -486,7 +486,7 @@ export default function RoomsPage() {
         sx={{ 
           border: "1px solid", 
           borderColor: borderThemeColor, 
-          boxShadow: `0 4px 20px ${shadowColor}`,
+          boxShadow: (theme) => `0 4px 20px ${shadowColor(theme)}`,
           borderRadius: 4,
           transition: "all 0.25s ease",
           display: "flex",
@@ -494,7 +494,7 @@ export default function RoomsPage() {
           height: "100%",
           "&:hover": {
             transform: "translateY(-4px)",
-            boxShadow: `0 8px 30px ${shadowColor}`,
+            boxShadow: (theme) => `0 8px 30px ${shadowColor(theme)}`,
             borderColor: isFullyOccupied ? "error.main" : isPartiallyOccupied ? "primary.main" : "success.main"
           }
         }}

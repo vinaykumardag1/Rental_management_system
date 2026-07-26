@@ -18,7 +18,22 @@ export default function KPIBlock({ title, value, caption, icon, iconBg, valueCol
           <Typography variant="subtitle2" color="text.secondary" sx={{ fontWeight: 600 }}>
             {title}
           </Typography>
-          <Avatar sx={{ bgcolor: iconBg, width: 36, height: 36 }}>
+          <Avatar sx={{ 
+            bgcolor: (theme) => theme.palette.mode === "dark" 
+              ? `rgba(${
+                  iconBg.startsWith("primary") ? "99, 102, 241" :
+                  iconBg.startsWith("success") ? "16, 185, 129" :
+                  iconBg.startsWith("error") ? "239, 68, 68" :
+                  iconBg.startsWith("warning") ? "245, 158, 11" :
+                  "6, 182, 212"
+                }, 0.15)`
+              : `${iconBg}`,
+            color: (theme) => theme.palette.mode === "dark"
+              ? `${iconBg.replace(".light", ".main")}`
+              : "inherit",
+            width: 36, 
+            height: 36 
+          }}>
             {icon}
           </Avatar>
         </Box>

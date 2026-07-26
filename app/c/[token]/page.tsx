@@ -186,32 +186,32 @@ export default function PublicQRComplaintPage({
   };
 
   return (
-    <Box sx={{ minHeight: "100vh", bg: "#090d16", backgroundColor: "#090d16", color: "#f8fafc", py: 4, px: 2 }}>
+    <Box sx={{ minHeight: "100vh", bgcolor: "background.default", color: "text.primary", py: 4, px: 2 }}>
       <Container maxWidth="sm">
         {/* Header Branding */}
         <Box sx={{ textAlign: "center", mb: 4 }}>
-          <Logo size="md" light />
-          <Typography variant="caption" sx={{ display: "block", mt: 1, color: "#94a3b8", fontWeight: 600 }}>
+          <Logo size="md" />
+          <Typography variant="caption" sx={{ display: "block", mt: 1, color: "text.secondary", fontWeight: 600 }}>
             Public Resident Portal // Quick Service Ticket
           </Typography>
         </Box>
 
         {loading ? (
-          <Paper sx={{ p: 6, textAlign: "center", background: "#0f172a", border: "1px solid #1e293b", borderRadius: 4 }}>
+          <Paper sx={{ p: 6, textAlign: "center", bgcolor: "background.paper", border: "1px solid", borderColor: "divider", borderRadius: 4 }}>
             <CircularProgress color="success" />
-            <Typography variant="body2" sx={{ color: "#94a3b8", mt: 2 }}>
+            <Typography variant="body2" sx={{ color: "text.secondary", mt: 2 }}>
               Scanning QR Code & Locating Room...
             </Typography>
           </Paper>
         ) : fetchError ? (
-          <Paper sx={{ p: 4, background: "#0f172a", border: "1px solid #7f1d1d", borderRadius: 4, textAlign: "center" }}>
-            <Alert severity="error" sx={{ background: "transparent", color: "#fca5a5" }}>
+          <Paper sx={{ p: 4, bgcolor: "background.paper", border: "1px solid", borderColor: "error.main", borderRadius: 4, textAlign: "center" }}>
+            <Alert severity="error">
               {fetchError}
             </Alert>
             <Button
               variant="outlined"
-              color="inherit"
-              sx={{ mt: 3, color: "#fff", borderColor: "#475569" }}
+              color="primary"
+              sx={{ mt: 3 }}
               href="/complaint"
             >
               Select Property Manually
@@ -223,41 +223,46 @@ export default function PublicQRComplaintPage({
             elevation={4}
             sx={{
               p: 4,
-              background: "linear-gradient(180deg, #064e3b 0%, #0f172a 100%)",
-              border: "1px solid #10b981",
+              background: (theme) => theme.palette.mode === "dark" 
+                ? "linear-gradient(180deg, rgba(6, 78, 59, 0.4) 0%, rgba(17, 24, 39, 0.8) 100%)" 
+                : "linear-gradient(180deg, rgba(209, 250, 229, 0.4) 0%, rgba(255, 255, 255, 1) 100%)",
+              border: "1px solid",
+              borderColor: "success.main",
               borderRadius: 4,
               textAlign: "center",
-              boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.5)",
+              boxShadow: (theme) => theme.palette.mode === "dark" 
+                ? "0 20px 25px -5px rgba(0, 0, 0, 0.5)" 
+                : "0 20px 25px -5px rgba(0, 0, 0, 0.05)",
             }}
           >
-            <Box sx={{ width: 64, height: 64, mx: "auto", borderRadius: "50%", background: "rgba(16, 185, 129, 0.2)", display: "flex", alignItems: "center", justifyCenter: "center", border: "1px solid #10b981", mb: 2 }}>
-              <CheckCircleIcon sx={{ fontSize: 40, color: "#10b981", mx: "auto", my: "auto" }} />
+            <Box sx={{ width: 64, height: 64, mx: "auto", borderRadius: "50%", background: "rgba(16, 185, 129, 0.2)", display: "flex", alignItems: "center", justifyContent: "center", border: "1px solid", borderColor: "success.main", mb: 2 }}>
+              <CheckCircleIcon sx={{ fontSize: 40, color: "success.main", mx: "auto", my: "auto" }} />
             </Box>
 
-            <Typography variant="h5" sx={{ fontWeight: 800, color: "#ffffff", mb: 1 }}>
+            <Typography variant="h5" sx={{ fontWeight: 800, color: "text.primary", mb: 1 }}>
               Complaint Submitted Successfully!
             </Typography>
 
-            <Box sx={{ my: 3, p: 2.5, background: "rgba(15, 23, 42, 0.8)", borderRadius: 3, border: "1px solid rgba(16, 185, 129, 0.3)" }}>
-              <Typography variant="caption" sx={{ color: "#94a3b8", fontWeight: 700, textTransform: "uppercase", tracking: 1 }}>
+            <Box sx={{ my: 3, p: 2.5, bgcolor: "action.hover", borderRadius: 3, border: "1px solid", borderColor: "success.light" }}>
+              <Typography variant="caption" sx={{ color: "text.secondary", fontWeight: 700, textTransform: "uppercase", tracking: 1 }}>
                 Complaint Ticket ID
               </Typography>
-              <Typography variant="h4" sx={{ fontWeight: 900, color: "#34d399", fontFamily: "monospace", mt: 0.5 }}>
+              <Typography variant="h4" sx={{ fontWeight: 900, color: "success.main", fontFamily: "monospace", mt: 0.5 }}>
                 {submittedData.complaint?.complaintNumber}
               </Typography>
             </Box>
 
-            <Typography variant="body2" sx={{ color: "#cbd5e1", mb: 3, lineHeight: 1.6 }}>
+            <Typography variant="body2" sx={{ color: "text.secondary", mb: 3, lineHeight: 1.6 }}>
               {submittedData.message || "We have received your complaint. Our maintenance team will resolve it as soon as possible."}
             </Typography>
 
-            <Divider sx={{ borderColor: "rgba(255,255,255,0.1)", mb: 3 }} />
+            <Divider sx={{ mb: 3 }} />
 
             <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
               <Button
                 variant="contained"
+                color="success"
                 sx={{
-                  background: "linear-gradient(90deg, #10b981, #059669)",
                   fontWeight: 700,
                   py: 1.5,
                   borderRadius: 3,
@@ -280,44 +285,44 @@ export default function PublicQRComplaintPage({
             elevation={3}
             sx={{
               p: { xs: 3, sm: 4 },
-              background: "#0f172a",
-              border: "1px solid #1e293b",
+              bgcolor: "background.paper",
+              border: "1px solid",
+              borderColor: "divider",
               borderRadius: 4,
-              color: "#f8fafc",
             }}
           >
             {/* Location Header Card */}
-            <Card sx={{ background: "#1e293b", border: "1px solid #334155", borderRadius: 3, mb: 3, color: "#fff" }}>
+            <Card sx={{ bgcolor: "action.hover", border: "1px solid", borderColor: "divider", borderRadius: 3, mb: 3 }}>
               <CardContent sx={{ p: 2.5, "&:last-child": { pb: 2.5 } }}>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 1 }}>
                   <Building2 size={20} className="text-emerald-400" />
-                  <Typography variant="subtitle1" sx={{ fontWeight: 800, color: "#34d399" }}>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 800, color: "success.main" }}>
                     {qrData?.propertyName}
                   </Typography>
                 </Box>
                 {qrData?.address && (
-                  <Typography variant="caption" sx={{ color: "#94a3b8", display: "flex", alignItems: "center", gap: 0.5, mb: 1.5 }}>
+                  <Typography variant="caption" sx={{ color: "text.secondary", display: "flex", alignItems: "center", gap: 0.5, mb: 1.5 }}>
                     <MapPin size={14} /> {qrData.address}
                   </Typography>
                 )}
 
                 <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mt: 1 }}>
-                  {qrData?.building && <Chip label={`Building: ${qrData.building}`} size="small" sx={{ background: "#0f172a", color: "#e2e8f0", fontWeight: 600, fontSize: 11 }} />}
-                  {qrData?.floor && <Chip label={`Floor: ${qrData.floor}`} size="small" sx={{ background: "#0f172a", color: "#e2e8f0", fontWeight: 600, fontSize: 11 }} />}
+                  {qrData?.building && <Chip label={`Building: ${qrData.building}`} size="small" sx={{ bgcolor: "background.paper", color: "text.primary", fontWeight: 600, fontSize: 11 }} />}
+                  {qrData?.floor && <Chip label={`Floor: ${qrData.floor}`} size="small" sx={{ bgcolor: "background.paper", color: "text.primary", fontWeight: 600, fontSize: 11 }} />}
                   {qrData?.roomNumber && <Chip label={`Room Number: ${qrData.roomNumber}`} size="small" color="success" sx={{ fontWeight: 700, fontSize: 11 }} />}
                 </Box>
               </CardContent>
             </Card>
 
-            <Typography variant="h6" sx={{ fontWeight: 800, mb: 0.5, color: "#fff" }}>
+            <Typography variant="h6" sx={{ fontWeight: 800, mb: 0.5, color: "text.primary" }}>
               Raise Maintenance Ticket
             </Typography>
-            <Typography variant="caption" sx={{ color: "#94a3b8", display: "block", mb: 3 }}>
+            <Typography variant="caption" sx={{ color: "text.secondary", display: "block", mb: 3 }}>
               No login required. Fill details below for instant dispatch to building staff.
             </Typography>
 
             {submitError && (
-              <Alert severity="error" sx={{ mb: 3, background: "#450a0a", color: "#fca5a5", border: "1px solid #991b1b" }}>
+              <Alert severity="error" sx={{ mb: 3 }}>
                 {submitError}
               </Alert>
             )}
@@ -333,10 +338,6 @@ export default function PublicQRComplaintPage({
                     value={roomNumber}
                     onChange={(e) => setRoomNumber(e.target.value)}
                     placeholder="e.g. 102"
-                    slotProps={{
-                      inputLabel: { style: { color: "#94a3b8" } },
-                      input: { style: { color: "#ffffff", backgroundColor: "#1e293b", borderRadius: 8 } },
-                    }}
                   />
                 </Grid>
 
@@ -348,10 +349,6 @@ export default function PublicQRComplaintPage({
                     value={residentName}
                     onChange={(e) => setResidentName(e.target.value)}
                     placeholder="e.g. Rahul Sharma"
-                    slotProps={{
-                      inputLabel: { style: { color: "#94a3b8" } },
-                      input: { style: { color: "#ffffff", backgroundColor: "#1e293b", borderRadius: 8 } },
-                    }}
                   />
                 </Grid>
 
@@ -364,11 +361,6 @@ export default function PublicQRComplaintPage({
                     onChange={(e) => setMobileNumber(e.target.value)}
                     placeholder="e.g. +91 98765 43210"
                     helperText="Enter to receive SMS/WhatsApp updates"
-                    slotProps={{
-                      inputLabel: { style: { color: "#94a3b8" } },
-                      input: { style: { color: "#ffffff", backgroundColor: "#1e293b", borderRadius: 8 } },
-                      formHelperText: { style: { color: "#64748b" } },
-                    }}
                   />
                 </Grid>
 
@@ -384,10 +376,6 @@ export default function PublicQRComplaintPage({
                       setCategoryName(e.target.value);
                       const matched = categories.find((c) => c.name === e.target.value);
                       if (matched) setCategoryId(matched.id);
-                    }}
-                    slotProps={{
-                      inputLabel: { style: { color: "#94a3b8" } },
-                      input: { style: { color: "#ffffff", backgroundColor: "#1e293b", borderRadius: 8 } },
                     }}
                   >
                     {categories.length > 0 ? (
@@ -419,10 +407,6 @@ export default function PublicQRComplaintPage({
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g. WiFi router disconnected or Geyser tripping breaker"
-                    slotProps={{
-                      inputLabel: { style: { color: "#94a3b8" } },
-                      input: { style: { color: "#ffffff", backgroundColor: "#1e293b", borderRadius: 8 } },
-                    }}
                   />
                 </Grid>
 
@@ -437,17 +421,13 @@ export default function PublicQRComplaintPage({
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Describe the issue in detail so caretaker/staff can debug quickly..."
-                    slotProps={{
-                      inputLabel: { style: { color: "#94a3b8" } },
-                      input: { style: { color: "#ffffff", backgroundColor: "#1e293b", borderRadius: 8 } },
-                    }}
                   />
                 </Grid>
 
                 {/* Priority Selection */}
                 <Grid size={{ xs: 12 }}>
                   <FormControl component="fieldset" sx={{ width: "100%", mt: 1 }}>
-                    <FormLabel sx={{ color: "#94a3b8", fontSize: 13, fontWeight: 700, mb: 1 }}>
+                    <FormLabel sx={{ fontSize: 13, fontWeight: 700, mb: 1 }}>
                       Issue Priority Level
                     </FormLabel>
                     <RadioGroup
@@ -458,18 +438,18 @@ export default function PublicQRComplaintPage({
                     >
                       <FormControlLabel
                         value="LOW"
-                        control={<Radio sx={{ color: "#64748b", "&.Mui-checked": { color: "#38bdf8" } }} />}
-                        label={<Typography variant="body2" sx={{ color: "#e2e8f0", fontWeight: 600 }}>Low (Minor)</Typography>}
+                        control={<Radio />}
+                        label={<Typography variant="body2" sx={{ color: "text.primary", fontWeight: 600 }}>Low (Minor)</Typography>}
                       />
                       <FormControlLabel
                         value="MEDIUM"
-                        control={<Radio sx={{ color: "#64748b", "&.Mui-checked": { color: "#f59e0b" } }} />}
-                        label={<Typography variant="body2" sx={{ color: "#e2e8f0", fontWeight: 600 }}>Medium (Normal)</Typography>}
+                        control={<Radio />}
+                        label={<Typography variant="body2" sx={{ color: "text.primary", fontWeight: 600 }}>Medium (Normal)</Typography>}
                       />
                       <FormControlLabel
                         value="HIGH"
-                        control={<Radio sx={{ color: "#64748b", "&.Mui-checked": { color: "#ef4444" } }} />}
-                        label={<Typography variant="body2" sx={{ color: "#fca5a5", fontWeight: 700 }}>High (Urgent)</Typography>}
+                        control={<Radio />}
+                        label={<Typography variant="body2" sx={{ color: "error.main", fontWeight: 700 }}>High (Urgent)</Typography>}
                       />
                     </RadioGroup>
                   </FormControl>
@@ -483,16 +463,12 @@ export default function PublicQRComplaintPage({
                     value={preferredVisitTime}
                     onChange={(e) => setPreferredVisitTime(e.target.value)}
                     placeholder="e.g. Evening 6:00 PM - 8:00 PM or Morning before 9 AM"
-                    slotProps={{
-                      inputLabel: { style: { color: "#94a3b8" } },
-                      input: { style: { color: "#ffffff", backgroundColor: "#1e293b", borderRadius: 8 } },
-                    }}
                   />
                 </Grid>
 
                 {/* Image Upload */}
                 <Grid size={{ xs: 12 }}>
-                  <Typography variant="caption" sx={{ color: "#94a3b8", fontWeight: 700, display: "block", mb: 1 }}>
+                  <Typography variant="caption" sx={{ color: "text.secondary", fontWeight: 700, display: "block", mb: 1 }}>
                     Upload Photos / Images (Optional)
                   </Typography>
 
@@ -501,7 +477,7 @@ export default function PublicQRComplaintPage({
                       variant="outlined"
                       component="label"
                       startIcon={<UploadIcon size={16} />}
-                      sx={{ color: "#34d399", borderColor: "#059669", textTransform: "none" }}
+                      sx={{ textTransform: "none" }}
                     >
                       Choose Files
                       <input type="file" hidden multiple accept="image/*" onChange={handleFileUpload} />
@@ -513,9 +489,6 @@ export default function PublicQRComplaintPage({
                       value={newImageUrl}
                       onChange={(e) => setNewImageUrl(e.target.value)}
                       sx={{ flexGrow: 1 }}
-                      slotProps={{
-                        input: { style: { color: "#ffffff", backgroundColor: "#1e293b" } },
-                      }}
                     />
                     <Button variant="contained" color="secondary" onClick={handleAddImage} sx={{ textTransform: "none" }}>
                       Add
@@ -533,14 +506,15 @@ export default function PublicQRComplaintPage({
                             height: 70,
                             borderRadius: 2,
                             overflow: "hidden",
-                            border: "1px solid #334155",
+                            border: "1px solid",
+                            borderColor: "divider",
                           }}
                         >
                           <img src={url} alt={`upload-${idx}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                           <IconButton
                             size="small"
                             onClick={() => handleRemoveImage(idx)}
-                            sx={{ position: "absolute", top: 2, right: 2, background: "rgba(0,0,0,0.7)", color: "#f87171", p: 0.5 }}
+                            sx={{ position: "absolute", top: 2, right: 2, background: "rgba(0,0,0,0.7)", color: "error.light", p: 0.5 }}
                           >
                             <DeleteIcon sx={{ fontSize: 14 }} />
                           </IconButton>
@@ -558,23 +532,17 @@ export default function PublicQRComplaintPage({
                     fullWidth
                     disabled={submitting}
                     sx={{
-                      background: "linear-gradient(90deg, #10b981, #059669)",
-                      color: "#ffffff",
                       py: 1.8,
                       borderRadius: 3,
                       fontWeight: 800,
                       fontSize: 16,
                       textTransform: "none",
-                      boxShadow: "0 10px 15px -3px rgba(16, 185, 129, 0.3)",
-                      "&:hover": {
-                        background: "linear-gradient(90deg, #059669, #047857)",
-                      },
                     }}
                   >
                     {submitting ? (
                       <CircularProgress size={24} color="inherit" />
                     ) : (
-                      <Box sx={{ display: "flex", items: "center", justifyCenter: "center", gap: 1 }}>
+                      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 1 }}>
                         <span>Submit Complaint</span>
                         <Send size={18} />
                       </Box>

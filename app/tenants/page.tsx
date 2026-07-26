@@ -479,7 +479,7 @@ export default function TenantsPage() {
               const details = reg.tenantDetails;
               return (
                 <Grid size={{ xs: 12 }} key={reg.id}>
-                  <Card sx={{ border: "1px solid #e2e8f0" }}>
+                  <Card sx={{ border: "1px solid", borderColor: "divider" }}>
                     <CardContent sx={{ p: 3 }}>
                       <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, justifyContent: "space-between", alignItems: { xs: "stretch", sm: "flex-start" }, gap: 2, mb: 2 }}>
                         <Box>
@@ -606,7 +606,7 @@ export default function TenantsPage() {
                 Profile Photo
               </Typography>
               {docViewerData.photo ? (
-                <Box sx={{ border: "1px solid #cbd5e1", borderRadius: 3, p: 1, display: "inline-block", bgcolor: "#f8fafc" }}>
+                <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: 3, p: 1, display: "inline-block", bgcolor: "background.default" }}>
                   <img
                     src={docViewerData.photo}
                     alt="Tenant Profile"
@@ -614,7 +614,7 @@ export default function TenantsPage() {
                   />
                 </Box>
               ) : (
-                <Box sx={{ border: "1px dashed #cbd5e1", borderRadius: 3, p: 4, bgcolor: "#f8fafc", minHeight: 180, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <Box sx={{ border: "1px dashed", borderColor: "divider", borderRadius: 3, p: 4, bgcolor: "background.default", minHeight: 180, display: "flex", alignItems: "center", justifyContent: "center" }}>
                   <Typography variant="body2" color="text.secondary">No Photo Uploaded</Typography>
                 </Box>
               )}
@@ -625,7 +625,7 @@ export default function TenantsPage() {
               <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1.5, color: "primary.main" }}>
                 Terms Consent & Declaration
               </Typography>
-              <Paper variant="outlined" sx={{ p: 2.5, bgcolor: "#f8fafc", borderRadius: 3 }}>
+              <Paper variant="outlined" sx={{ p: 2.5, bgcolor: "background.default", borderRadius: 3 }}>
                 <Box sx={{ mb: 2 }}>
                   <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
                     "I confirm that all details provided in this registration form are accurate and complete. I have read, understood, and agree to the terms and conditions managed by the property owner."
@@ -633,7 +633,7 @@ export default function TenantsPage() {
                 </Box>
 
                 <Box sx={{ display: "flex", gap: 2, alignItems: "center", flexWrap: "wrap" }}>
-                  <Box sx={{ border: "1px solid #e2e8f0", borderRadius: 2, p: 1.5, bgcolor: "white", flex: 1, minWidth: 200, display: "flex", flexFlow: "column", justifyContent: "center", alignItems: "center", height: 100 }}>
+                  <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: 2, p: 1.5, bgcolor: "background.paper", flex: 1, minWidth: 200, display: "flex", flexFlow: "column", justifyContent: "center", alignItems: "center", height: 100 }}>
                     <CheckCircleIcon color="success" sx={{ fontSize: 36, mb: 0.5 }} />
                     <Typography variant="body2" sx={{ color: "success.main", fontWeight: 700 }}>
                       Consent Accepted
@@ -670,7 +670,7 @@ export default function TenantsPage() {
                     Aadhaar Front View
                   </Typography>
                   {docViewerData.aadhaarFront ? (
-                    <Box sx={{ border: "1px solid #e2e8f0", borderRadius: 3, overflow: "hidden", bgcolor: "#fafafa" }}>
+                    <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: 3, overflow: "hidden", bgcolor: "background.default" }}>
                       <img
                         src={docViewerData.aadhaarFront}
                         alt="Aadhaar Front"
@@ -678,7 +678,7 @@ export default function TenantsPage() {
                       />
                     </Box>
                   ) : (
-                    <Box sx={{ border: "1px dashed #cbd5e1", borderRadius: 3, p: 3, bgcolor: "#f8fafc", height: 180, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <Box sx={{ border: "1px dashed", borderColor: "divider", borderRadius: 3, p: 3, bgcolor: "background.default", height: 180, display: "flex", alignItems: "center", justifyContent: "center" }}>
                       <Typography variant="body2" color="text.secondary">No Aadhaar Front Image</Typography>
                     </Box>
                   )}
@@ -690,7 +690,7 @@ export default function TenantsPage() {
                     Aadhaar Back View
                   </Typography>
                   {docViewerData.aadhaarBack ? (
-                    <Box sx={{ border: "1px solid #e2e8f0", borderRadius: 3, overflow: "hidden", bgcolor: "#fafafa" }}>
+                    <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: 3, overflow: "hidden", bgcolor: "background.default" }}>
                       <img
                         src={docViewerData.aadhaarBack}
                         alt="Aadhaar Back"
@@ -698,7 +698,7 @@ export default function TenantsPage() {
                       />
                     </Box>
                   ) : (
-                    <Box sx={{ border: "1px dashed #cbd5e1", borderRadius: 3, p: 3, bgcolor: "#f8fafc", height: 180, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <Box sx={{ border: "1px dashed", borderColor: "divider", borderRadius: 3, p: 3, bgcolor: "background.default", height: 180, display: "flex", alignItems: "center", justifyContent: "center" }}>
                       <Typography variant="body2" color="text.secondary">No Aadhaar Back Image</Typography>
                     </Box>
                   )}

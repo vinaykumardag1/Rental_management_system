@@ -350,24 +350,38 @@ export default function StaffPage() {
       {/* STATS OVERVIEW CARDS */}
       <Grid container spacing={2} sx={{ mb: 4 }}>
         <Grid size={{ xs: 12, sm: 6, md: 4 }}>
-          <Card sx={{ background: "linear-gradient(135deg, rgba(30, 41, 59, 0.7) 0%, rgba(15, 23, 42, 0.8) 100%)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 3 }}>
+          <Card sx={{ 
+            background: (theme) => theme.palette.mode === "dark"
+              ? "linear-gradient(135deg, rgba(30, 41, 59, 0.7) 0%, rgba(15, 23, 42, 0.8) 100%)"
+              : "linear-gradient(135deg, rgba(241, 245, 249, 0.8) 0%, rgba(226, 232, 240, 0.8) 100%)", 
+            border: "1px solid", 
+            borderColor: "divider", 
+            borderRadius: 3 
+          }}>
             <CardContent>
               <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, textTransform: "uppercase" }}>
                 Active Workforce
               </Typography>
-              <Typography variant="h4" sx={{ fontWeight: 900, mt: 1, color: "#10b981" }}>
+              <Typography variant="h4" sx={{ fontWeight: 900, mt: 1, color: "success.main" }}>
                 {totalStaffCount} <Typography component="span" variant="body2" color="text.secondary">people</Typography>
               </Typography>
             </CardContent>
           </Card>
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 4 }}>
-          <Card sx={{ background: "linear-gradient(135deg, rgba(30, 41, 59, 0.7) 0%, rgba(15, 23, 42, 0.8) 100%)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 3 }}>
+          <Card sx={{ 
+            background: (theme) => theme.palette.mode === "dark"
+              ? "linear-gradient(135deg, rgba(30, 41, 59, 0.7) 0%, rgba(15, 23, 42, 0.8) 100%)"
+              : "linear-gradient(135deg, rgba(241, 245, 249, 0.8) 0%, rgba(226, 232, 240, 0.8) 100%)", 
+            border: "1px solid", 
+            borderColor: "divider", 
+            borderRadius: 3 
+          }}>
             <CardContent>
               <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, textTransform: "uppercase" }}>
                 Monthly Payroll Commitment
               </Typography>
-              <Typography variant="h4" sx={{ fontWeight: 900, mt: 1, color: "#3b82f6" }}>
+              <Typography variant="h4" sx={{ fontWeight: 900, mt: 1, color: "primary.main" }}>
                 Rs. {totalSalaries.toLocaleString()}{" "}
                 <Typography component="span" variant="body2" color="text.secondary">/month</Typography>
               </Typography>
@@ -375,7 +389,14 @@ export default function StaffPage() {
           </Card>
         </Grid>
         <Grid size={{ xs: 12, sm: 12, md: 4 }}>
-          <Card sx={{ background: "linear-gradient(135deg, rgba(30, 41, 59, 0.7) 0%, rgba(15, 23, 42, 0.8) 100%)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 3 }}>
+          <Card sx={{ 
+            background: (theme) => theme.palette.mode === "dark"
+              ? "linear-gradient(135deg, rgba(30, 41, 59, 0.7) 0%, rgba(15, 23, 42, 0.8) 100%)"
+              : "linear-gradient(135deg, rgba(241, 245, 249, 0.8) 0%, rgba(226, 232, 240, 0.8) 100%)", 
+            border: "1px solid", 
+            borderColor: "divider", 
+            borderRadius: 3 
+          }}>
             <CardContent>
               <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, textTransform: "uppercase" }}>
                 Staff Roles Configured
@@ -386,7 +407,7 @@ export default function StaffPage() {
                     key={role}
                     label={ROLE_LABELS[role] || role}
                     size="small"
-                    sx={{ background: "rgba(255,255,255,0.05)", color: "#94a3b8", fontSize: 10, fontWeight: 700 }}
+                    sx={{ bgcolor: "action.hover", color: "text.secondary", fontSize: 10, fontWeight: 700 }}
                   />
                 ))}
                 {staffList.length === 0 && (
@@ -406,8 +427,9 @@ export default function StaffPage() {
         sx={{
           p: 2,
           mb: 4,
-          background: "#0f172a",
-          border: "1px solid rgba(255,255,255,0.08)",
+          bgcolor: "background.paper",
+          border: "1px solid",
+          borderColor: "divider",
           borderRadius: 3,
           display: "flex",
           flexWrap: "wrap",
@@ -425,10 +447,9 @@ export default function StaffPage() {
             input: {
               startAdornment: (
                 <InputAdornment position="start">
-                  <SearchIcon fontSize="small" sx={{ color: "#64748b" }} />
+                  <SearchIcon fontSize="small" sx={{ color: "text.secondary" }} />
                 </InputAdornment>
               ),
-              style: { color: "#ffffff", backgroundColor: "#1e293b", borderRadius: 8 },
             },
           }}
         />
@@ -440,10 +461,6 @@ export default function StaffPage() {
           value={roleFilter}
           onChange={(e) => setRoleFilter(e.target.value)}
           sx={{ minWidth: 150 }}
-          slotProps={{
-            input: { style: { color: "#ffffff", backgroundColor: "#1e293b", borderRadius: 8 } },
-            inputLabel: { style: { color: "#94a3b8" } },
-          }}
         >
           <MenuItem value="ALL">All Roles</MenuItem>
           {Object.entries(ROLE_LABELS).map(([val, name]) => (
@@ -460,10 +477,6 @@ export default function StaffPage() {
           value={shiftFilter}
           onChange={(e) => setShiftFilter(e.target.value)}
           sx={{ minWidth: 120 }}
-          slotProps={{
-            input: { style: { color: "#ffffff", backgroundColor: "#1e293b", borderRadius: 8 } },
-            inputLabel: { style: { color: "#94a3b8" } },
-          }}
         >
           <MenuItem value="ALL">All Shifts</MenuItem>
           {SHIFTS.map((shift) => (
@@ -484,8 +497,9 @@ export default function StaffPage() {
           sx={{
             p: 6,
             textAlign: "center",
-            background: "#0f172a",
-            border: "1px solid rgba(255,255,255,0.08)",
+            bgcolor: "background.paper",
+            border: "1px solid",
+            borderColor: "divider",
             borderRadius: 3,
           }}
         >
@@ -502,26 +516,28 @@ export default function StaffPage() {
             <Grid size={{ xs: 12, sm: 6, md: 4 }} key={staff.id}>
               <Card
                 sx={{
-                  background: "rgba(15, 23, 42, 0.65)",
-                  backdropFilter: "blur(12px)",
-                  border: "1px solid rgba(255,255,255,0.06)",
+                  bgcolor: "background.paper",
+                  border: "1px solid",
+                  borderColor: "divider",
                   borderRadius: 4,
                   transition: "all 0.3s ease",
                   "&:hover": {
                     transform: "translateY(-4px)",
-                    borderColor: "rgba(16, 185, 129, 0.4)",
-                    boxShadow: "0 12px 20px -10px rgba(16, 185, 129, 0.2)",
+                    borderColor: "primary.main",
+                    boxShadow: (theme) => theme.palette.mode === "dark" 
+                      ? "0 12px 20px -10px rgba(99, 102, 241, 0.3)" 
+                      : "0 12px 20px -10px rgba(99, 102, 241, 0.15)",
                   },
                 }}
               >
                 <CardContent sx={{ p: 3 }}>
                   {/* Card Title Header */}
                   <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 2 }}>
-                    <Avatar sx={{ bgcolor: "rgba(255,255,255,0.05)", width: 48, height: 48 }}>
+                    <Avatar sx={{ bgcolor: "action.hover", width: 48, height: 48 }}>
                       {getRoleIcon(staff.role)}
                     </Avatar>
                     <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-                      <Typography variant="subtitle1" noWrap sx={{ fontWeight: 800, color: "#fff" }}>
+                      <Typography variant="subtitle1" noWrap sx={{ fontWeight: 800 }}>
                         {staff.name}
                       </Typography>
                       <Chip
@@ -531,15 +547,17 @@ export default function StaffPage() {
                           height: 20,
                           fontSize: 10,
                           fontWeight: 800,
-                          bgcolor: "rgba(16, 185, 129, 0.1)",
-                          color: "#34d399",
+                          bgcolor: (theme) => theme.palette.mode === "dark" 
+                            ? "rgba(16, 185, 129, 0.15)" 
+                            : "rgba(16, 185, 129, 0.08)",
+                          color: "success.main",
                           mt: 0.5,
                         }}
                       />
                     </Box>
                     <Box>
                       <Tooltip title="Edit Profile">
-                        <IconButton size="small" onClick={() => handleOpenEdit(staff)} sx={{ color: "#94a3b8" }}>
+                        <IconButton size="small" onClick={() => handleOpenEdit(staff)} sx={{ color: "text.secondary" }}>
                           <EditIcon fontSize="small" />
                         </IconButton>
                       </Tooltip>
@@ -549,8 +567,8 @@ export default function StaffPage() {
                   {/* Body Info */}
                   <Box sx={{ display: "flex", flexDirection: "column", gap: 1.2, mb: 3 }}>
                     <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-                      <SalaryIcon sx={{ fontSize: 18, color: "#64748b" }} />
-                      <Typography variant="body2" sx={{ color: "#e2e8f0", fontWeight: 600 }}>
+                      <SalaryIcon sx={{ fontSize: 18, color: "text.secondary" }} />
+                      <Typography variant="body2" sx={{ fontWeight: 600 }}>
                         Rs. {Number(staff.salary).toLocaleString()}{" "}
                         <Typography component="span" variant="caption" color="text.secondary">
                           / salary
@@ -560,13 +578,13 @@ export default function StaffPage() {
 
                     {staff.shift && staff.shift !== "None" && (
                       <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-                        <CalendarIcon sx={{ fontSize: 18, color: "#64748b" }} />
-                        <Typography component="div" variant="body2" sx={{ color: "#cbd5e1", display: "inline-flex", alignItems: "center", gap: 0.5 }}>
+                        <CalendarIcon sx={{ fontSize: 18, color: "text.secondary" }} />
+                        <Typography component="div" variant="body2" sx={{ color: "text.primary", display: "inline-flex", alignItems: "center", gap: 0.5 }}>
                           Shift:{" "}
                           <Chip
                             label={staff.shift}
                             size="small"
-                            sx={{ height: 18, fontSize: 9, fontWeight: 700, bgcolor: "#1e293b", color: "#e2e8f0" }}
+                            sx={{ height: 18, fontSize: 9, fontWeight: 700, bgcolor: "action.selected", color: "text.primary" }}
                           />
                         </Typography>
                       </Box>
@@ -574,8 +592,8 @@ export default function StaffPage() {
 
                     {staff.joiningDate && (
                       <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-                        <CalendarIcon sx={{ fontSize: 18, color: "#64748b" }} />
-                        <Typography variant="caption" sx={{ color: "#94a3b8" }}>
+                        <CalendarIcon sx={{ fontSize: 18, color: "text.secondary" }} />
+                        <Typography variant="caption" sx={{ color: "text.secondary" }}>
                           Joined: {new Date(staff.joiningDate).toLocaleDateString()}
                         </Typography>
                       </Box>
@@ -583,8 +601,8 @@ export default function StaffPage() {
 
                     {staff.address && (
                       <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1.5 }}>
-                        <MapPinIcon sx={{ fontSize: 18, color: "#64748b", mt: 0.2 }} />
-                        <Typography variant="caption" sx={{ color: "#94a3b8", lineHeight: 1.3 }}>
+                        <MapPinIcon sx={{ fontSize: 18, color: "text.secondary", mt: 0.2 }} />
+                        <Typography variant="caption" sx={{ color: "text.secondary", lineHeight: 1.3 }}>
                           {staff.address}
                         </Typography>
                       </Box>
@@ -592,8 +610,8 @@ export default function StaffPage() {
 
                     {staff.aadhaarNum && (
                       <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-                        <AadhaarIcon sx={{ fontSize: 18, color: "#64748b" }} />
-                        <Typography variant="caption" sx={{ color: "#94a3b8", fontFamily: "monospace" }}>
+                        <AadhaarIcon sx={{ fontSize: 18, color: "text.secondary" }} />
+                        <Typography variant="caption" sx={{ color: "text.secondary", fontFamily: "monospace" }}>
                           UIDAI: {staff.aadhaarNum}
                         </Typography>
                       </Box>
@@ -607,7 +625,8 @@ export default function StaffPage() {
                       alignItems: "center",
                       justifyContent: "space-between",
                       pt: 2,
-                      borderTop: "1px solid rgba(255,255,255,0.06)",
+                      borderTop: "1px solid",
+                      borderColor: "divider",
                     }}
                   >
                     {/* Communication */}
@@ -618,9 +637,9 @@ export default function StaffPage() {
                           href={`tel:${staff.phone}`}
                           size="small"
                           sx={{
-                            color: "#3b82f6",
-                            bgcolor: "rgba(59, 130, 246, 0.1)",
-                            "&:hover": { bgcolor: "rgba(59, 130, 246, 0.2)" },
+                            color: "info.main",
+                            bgcolor: (theme) => theme.palette.mode === "dark" ? "rgba(59, 130, 246, 0.15)" : "rgba(59, 130, 246, 0.08)",
+                            "&:hover": { bgcolor: (theme) => theme.palette.mode === "dark" ? "rgba(59, 130, 246, 0.25)" : "rgba(59, 130, 246, 0.15)" },
                           }}
                         >
                           <PhoneIcon fontSize="small" />
@@ -636,9 +655,9 @@ export default function StaffPage() {
                           target="_blank"
                           size="small"
                           sx={{
-                            color: "#10b981",
-                            bgcolor: "rgba(16, 185, 129, 0.1)",
-                            "&:hover": { bgcolor: "rgba(16, 185, 129, 0.2)" },
+                            color: "success.main",
+                            bgcolor: (theme) => theme.palette.mode === "dark" ? "rgba(16, 185, 129, 0.15)" : "rgba(16, 185, 129, 0.08)",
+                            "&:hover": { bgcolor: (theme) => theme.palette.mode === "dark" ? "rgba(16, 185, 129, 0.25)" : "rgba(16, 185, 129, 0.15)" },
                           }}
                         >
                           <WhatsAppIcon fontSize="small" />

@@ -661,7 +661,7 @@ export default function PublicTenantRegistrationPage() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "#f8fafc",
+          bgcolor: "background.default",
           p: 3,
         }}
       >
@@ -682,7 +682,9 @@ export default function PublicTenantRegistrationPage() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)",
+          background: (theme) => theme.palette.mode === "dark" 
+            ? "linear-gradient(135deg, #0b0f19 0%, #111827 100%)" 
+            : "linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)",
           p: 3,
         }}
       >
@@ -693,7 +695,8 @@ export default function PublicTenantRegistrationPage() {
               p: 4,
               textAlign: "center",
               borderRadius: 4,
-              border: "1px solid rgba(226, 232, 240, 0.8)",
+              border: "1px solid",
+              borderColor: "divider",
             }}
           >
             <Box sx={{ display: "flex", justifyContent: "center", mb: 3 }}>
@@ -708,11 +711,12 @@ export default function PublicTenantRegistrationPage() {
             {registrationId && (
               <Box
                 sx={{
-                  bgcolor: "#f1f5f9",
+                  bgcolor: "action.hover",
                   p: 2,
                   borderRadius: 2,
                   mb: 3,
-                  border: "1px dashed #cbd5e1",
+                  border: "1px dashed",
+                  borderColor: "divider",
                   display: "inline-block",
                 }}
               >
@@ -748,7 +752,7 @@ export default function PublicTenantRegistrationPage() {
   }
 
   return (
-    <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc", py: 6 }}>
+    <Box sx={{ minHeight: "100vh", bgcolor: "background.default", py: 6 }}>
       <Container maxWidth="md">
         {/* PG Info Welcome Header */}
         <Card sx={{ mb: 4, borderRadius: 3, bgcolor: "primary.main", color: "white" }}>
@@ -1130,7 +1134,8 @@ export default function PublicTenantRegistrationPage() {
                                 height: "100%",
                                 objectFit: "cover",
                                 borderRadius: "50%",
-                                border: "3px solid #10b981",
+                                border: "3px solid",
+                                borderColor: "success.main",
                               }}
                             />
                             <IconButton
@@ -1142,9 +1147,9 @@ export default function PublicTenantRegistrationPage() {
                                 position: "absolute",
                                 top: 0,
                                 right: 0,
-                                bgcolor: "white",
+                                bgcolor: "background.paper",
                                 boxShadow: 2,
-                                "&:hover": { bgcolor: "#fee2e2" },
+                                "&:hover": { bgcolor: "action.hover" },
                               }}
                             >
                               <DeleteIcon fontSize="small" />
@@ -1156,7 +1161,7 @@ export default function PublicTenantRegistrationPage() {
                               width: 100,
                               height: 100,
                               borderRadius: "50%",
-                              bgcolor: "#f1f5f9",
+                              bgcolor: "action.hover",
                               display: "flex",
                               alignItems: "center",
                               justifyContent: "center",
@@ -1287,7 +1292,9 @@ export default function PublicTenantRegistrationPage() {
                           border: "1px solid",
                           borderColor: aadhaarFront ? "success.light" : "divider",
                           borderRadius: 2,
-                          bgcolor: aadhaarFront ? "#f0fdf4" : "transparent",
+                          bgcolor: aadhaarFront 
+                            ? (theme) => theme.palette.mode === "dark" ? "rgba(16, 185, 129, 0.15)" : "#f0fdf4" 
+                            : "transparent",
                         }}
                       >
                         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
@@ -1371,7 +1378,9 @@ export default function PublicTenantRegistrationPage() {
                           border: "1px solid",
                           borderColor: aadhaarBack ? "success.light" : "divider",
                           borderRadius: 2,
-                          bgcolor: aadhaarBack ? "#f0fdf4" : "transparent",
+                          bgcolor: aadhaarBack 
+                            ? (theme) => theme.palette.mode === "dark" ? "rgba(16, 185, 129, 0.15)" : "#f0fdf4" 
+                            : "transparent",
                         }}
                       >
                         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
@@ -1451,7 +1460,7 @@ export default function PublicTenantRegistrationPage() {
                   <Card
                     sx={{
                       border: "1px solid",
-                      borderColor: errors.consentAccepted ? "error.main" : "#e2e8f0",
+                      borderColor: errors.consentAccepted ? "error.main" : "divider",
                       borderRadius: 3,
                       boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.05)",
                     }}
@@ -1471,9 +1480,10 @@ export default function PublicTenantRegistrationPage() {
                         sx={{
                           p: 2.5,
                           mb: 3,
-                          bgcolor: "#f8fafc",
+                          bgcolor: "background.default",
                           borderRadius: 2,
-                          borderLeft: "4px solid #3b82f6",
+                          borderLeft: "4px solid",
+                          borderLeftColor: "primary.main",
                           maxHeight: 200,
                           overflowY: "auto",
                         }}
@@ -1562,7 +1572,7 @@ export default function PublicTenantRegistrationPage() {
             <CloseIcon />
           </IconButton>
         </DialogTitle>
-        <DialogContent sx={{ textAlign: "center", pb: 3, bgcolor: "#1e293b" }}>
+        <DialogContent sx={{ textAlign: "center", pb: 3, bgcolor: "background.default" }}>
           {viewImageSrc && (
             <img
               src={viewImageSrc}
