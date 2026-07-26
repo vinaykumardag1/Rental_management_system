@@ -213,7 +213,7 @@ export default function RentPage() {
     setActiveRemindRent(null);
   };
 
-  const handleSendReminder = async (type: "email" | "whatsapp" | "both") => {
+  const handleSendReminder = async (type: "email" | "whatsapp" | "both" | "ai_whatsapp") => {
     if (!activePg?.id || !activeRemindRent) return;
     const rentId = activeRemindRent.id;
     handleCloseRemindMenu();
