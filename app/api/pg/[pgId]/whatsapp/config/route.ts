@@ -40,7 +40,7 @@ export async function GET(
       verifiedNumber: config.verifiedNumber,
       isActive: config.isActive,
       webhookVerifyToken: config.webhookVerifyToken,
-      webhookUrl: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/api/public/webhooks/whatsapp?pgId=${pgId}`,
+      webhookUrl: `${process.env.NEXT_PUBLIC_APP_URL}/api/public/webhooks/whatsapp?pgId=${pgId}`,
       createdAt: config.createdAt,
     });
   } catch (error: any) {
@@ -89,7 +89,7 @@ export async function POST(
 
     // Validate the credentials with Meta API before saving
     let isValid = true;
-    
+
     // Skip verification if mock or dummy values are used for testing
     const isMockToken = accessToken.startsWith("mock_") || accessToken.toLowerCase().includes("test");
     if (!isMockToken) {
@@ -129,7 +129,7 @@ export async function POST(
       data: {
         userId,
         action: "UPDATE_WHATSAPP_CONFIG",
-        details: `Updated WhatsApp configuration for PG: ${pgId}. Active: ${isActive}.`,
+        details: `Updated WhatsApp configuration for PG: ${pgId}.Active: ${isActive}.`,
       },
     });
 
@@ -142,7 +142,7 @@ export async function POST(
       verifiedNumber: config.verifiedNumber,
       isActive: config.isActive,
       webhookVerifyToken: config.webhookVerifyToken,
-      webhookUrl: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/api/public/webhooks/whatsapp?pgId=${pgId}`,
+      webhookUrl: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"} / api / public / webhooks / whatsapp ? pgId = ${pgId}`,
     }, { status: 201 });
   } catch (error: any) {
     console.error("Save WhatsApp config error:", error);

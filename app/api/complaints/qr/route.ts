@@ -107,3 +107,53 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Failed to generate QR Code" }, { status: 500 });
   }
 }
+
+export async function DELETE(request: Request) {
+  try {
+    const userId = request.headers.get("x-user-id");
+    const role = request.headers.get("x-user-role");
+
+    if (!userId || (role !== "PG_OWNER" && role !== "MANAGER" && role !== "SUPER_ADMIN")) {
+      return NextResponse.json({ error: "Forbidden: Admin access required" }, { status: 403 });
+    }
+
+    const { searchParams } = new URL(request.url);
+    const qrId = searchParams.get("id");
+
+    if (!qrId) {
+      return NextResponse.json({ error: "QR Code ID is required" }, { status: 400 });
+    }
+
+    const qrCode = await prisma.qRCode.findUnique({
+      where: { id: qrId },
+      include: {
+        pg: {
+          select: {
+            ownerId: true,
+            managerId: true,
+          },
+        },
+      },
+    });
+
+    if (!qrCode) {
+      return NextResponse.json({ error: "QR Code not found" }, { status: 404 });
+    }
+
+    // Verify ownership/manager role if not super admin
+    if (role !== "SUPER_ADMIN") {
+      if (qrCode.pg.ownerId !== userId && qrCode.pg.managerId !== userId) {
+        return NextResponse.json({ error: "Access denied" }, { status: 403 });
+      }
+    }
+
+    await prisma.qRCode.delete({
+      where: { id: qrId },
+    });
+
+    return NextResponse.json({ success: true, message: "QR Code deleted successfully" });
+  } catch (error: any) {
+    console.error("Delete QR Code error:", error);
+    return NextResponse.json({ error: "Failed to delete QR Code" }, { status: 500 });
+  }
+}

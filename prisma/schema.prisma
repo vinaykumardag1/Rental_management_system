@@ -70,6 +70,10 @@ enum StaffRole {
   ELECTRICIAN
   MANAGER
   MAINTENANCE
+  PLUMBER
+  WIFI
+  WATER
+  OTHER
 }
 
 enum AttendanceStatus {

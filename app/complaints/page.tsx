@@ -277,6 +277,20 @@ export default function EnterpriseComplaintsDashboard() {
     }
   };
 
+  const handleDeleteQr = async (qrId: string) => {
+    if (!window.confirm("Are you sure you want to delete this QR code?")) return;
+    setError(null);
+    setSuccess(null);
+    try {
+      await api.delete(`/complaints/qr?id=${qrId}`);
+      setSuccess("QR Code deleted successfully.");
+      fetchQrCodes();
+    } catch (err: any) {
+      console.error(err);
+      setError(err.response?.data?.error || "Failed to delete QR Code.");
+    }
+  };
+
   // Quick Assign Staff Action
   const handleQuickAssign = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -801,7 +815,7 @@ export default function EnterpriseComplaintsDashboard() {
                         {qr.roomNumber ? `Room Number: ${qr.roomNumber}` : "Building / Floor QR Code"}
                       </Typography>
 
-                      <Box sx={{ display: "flex", justifyCenter: "center", gap: 1, mt: 2 }}>
+                      <Box sx={{ display: "flex", justifyContent: "center", gap: 1, mt: 2, flexWrap: "wrap" }}>
                         <Button
                           variant="contained"
                           size="small"
@@ -821,6 +835,14 @@ export default function EnterpriseComplaintsDashboard() {
                         >
                           Open Link
                         </Button>
+                        <IconButton
+                          color="error"
+                          size="small"
+                          onClick={() => handleDeleteQr(qr.id)}
+                          sx={{ border: "1px solid rgba(239, 68, 68, 0.3)", borderRadius: 2 }}
+                        >
+                          <DeleteIcon fontSize="small" />
+                        </IconButton>
                       </Box>
                     </Card>
                   </Grid>
