@@ -34,6 +34,8 @@ import {
   Warning as WarningIcon,
   Error as ErrorIcon,
   OpenInNew as LaunchIcon,
+  WhatsApp as WhatsAppIcon,
+  MeetingRoom as RoomIcon,
 } from "@mui/icons-material";
 import KPIBlock from "./KPIBlock";
 import RevenueChart from "./RevenueChart";
@@ -328,6 +330,12 @@ export default function RegularUserOverview({
             </Paper>
           </Grid>
         </Grid>
+        
+        {/* Most Used Features */}
+        <Typography variant="h6" sx={{ fontWeight: 800, mt: 5, mb: 2 }}>
+          Most Used Features
+        </Typography>
+        {renderQuickActions()}
       </Box>
     );
   }
@@ -388,6 +396,140 @@ export default function RegularUserOverview({
           </Paper>
         </Grid>
       </Grid>
+
+      {/* Most Used Features */}
+      <Typography variant="h6" sx={{ fontWeight: 800, mt: 5, mb: 2 }}>
+        Most Used Features
+      </Typography>
+      {renderQuickActions()}
     </>
   );
+
+  function renderQuickActions() {
+    const quickActions = [
+      {
+        title: "Room Manager",
+        description: "Check room allocations, vacancies, and edit configurations.",
+        icon: <RoomIcon sx={{ fontSize: 28, color: "#4f46e5" }} />,
+        color: "rgba(79, 70, 229, 0.08)",
+        border: "rgba(79, 70, 229, 0.2)",
+        textColor: "#4f46e5",
+        path: "/rooms",
+      },
+      {
+        title: "Record Rent",
+        description: "Record CASH/UPI rent payments and manage ledgers.",
+        icon: <IncomeIcon sx={{ fontSize: 28, color: "#10b981" }} />,
+        color: "rgba(16, 185, 129, 0.08)",
+        border: "rgba(16, 185, 129, 0.2)",
+        textColor: "#10b981",
+        path: "/rent",
+      },
+      {
+        title: "WhatsApp Alerts",
+        description: "Send automated alerts and AI custom reminders.",
+        icon: <WhatsAppIcon sx={{ fontSize: 28, color: "#22c55e" }} />,
+        color: "rgba(34, 197, 94, 0.08)",
+        border: "rgba(34, 197, 94, 0.2)",
+        textColor: "#22c55e",
+        path: "/whatsapp",
+      },
+      {
+        title: "Support Tickets",
+        description: "Raise resident complaints and track maintenance.",
+        icon: <ComplaintIcon sx={{ fontSize: 28, color: "#ef4444" }} />,
+        color: "rgba(239, 68, 68, 0.08)",
+        border: "rgba(239, 68, 68, 0.2)",
+        textColor: "#ef4444",
+        path: "/complaints",
+      },
+      {
+        title: "Track Expenses",
+        description: "Log PG bills, helper salaries, and operational costs.",
+        icon: <ExpenseIcon sx={{ fontSize: 28, color: "#f59e0b" }} />,
+        color: "rgba(245, 158, 11, 0.08)",
+        border: "rgba(245, 158, 11, 0.2)",
+        textColor: "#f59e0b",
+        path: "/expenses",
+      },
+      {
+        title: "Staff Attendance",
+        description: "Check cook, watchman shift attendance status.",
+        icon: <ManagerIcon sx={{ fontSize: 28, color: "#06b6d4" }} />,
+        color: "rgba(6, 182, 212, 0.08)",
+        border: "rgba(6, 182, 212, 0.2)",
+        textColor: "#06b6d4",
+        path: "/staff",
+      },
+    ];
+
+    return (
+      <Grid container spacing={3} sx={{ mb: 4 }}>
+        {quickActions.map((action, index) => (
+          <Grid size={{ xs: 12, sm: 6, md: 4 }} key={index}>
+            <motion.div
+              whileHover={{ y: -6, scale: 1.01 }}
+              transition={{ type: "spring", stiffness: 300, damping: 20 }}
+            >
+              <Card
+                sx={{
+                  borderRadius: 4,
+                  border: "1px solid",
+                  borderColor: "divider",
+                  background: "rgba(255, 255, 255, 0.7)",
+                  backdropFilter: "blur(12px)",
+                  boxShadow: "0 4px 30px rgba(0, 0, 0, 0.02)",
+                  transition: "all 0.3s ease",
+                  "&:hover": {
+                    boxShadow: "0 10px 30px rgba(0, 0, 0, 0.08)",
+                    borderColor: action.border.replace("0.2", "0.4"),
+                  },
+                }}
+              >
+                <CardContent sx={{ p: 3 }}>
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 1.5 }}>
+                    <Avatar
+                      sx={{
+                        bgcolor: action.color,
+                        width: 50,
+                        height: 50,
+                        borderRadius: 3.5,
+                      }}
+                    >
+                      {action.icon}
+                    </Avatar>
+                    <Typography variant="h6" sx={{ fontWeight: 700, fontSize: "1.1rem" }}>
+                      {action.title}
+                    </Typography>
+                  </Box>
+                  <Typography variant="body2" color="text.secondary" sx={{ minHeight: 40, mb: 2, lineHeight: 1.5 }}>
+                    {action.description}
+                  </Typography>
+                  <Button
+                    fullWidth
+                    variant="outlined"
+                    size="small"
+                    onClick={() => router.push(action.path)}
+                    sx={{
+                      borderRadius: 2.5,
+                      textTransform: "none",
+                      fontWeight: 700,
+                      borderColor: action.border,
+                      color: action.textColor,
+                      "&:hover": {
+                        bgcolor: action.color,
+                        borderColor: action.textColor,
+                      },
+                    }}
+                  >
+                    Quick Access
+                  </Button>
+                </CardContent>
+              </Card>
+            </motion.div>
+          </Grid>
+        ))}
+      </Grid>
+    );
+  }
 }

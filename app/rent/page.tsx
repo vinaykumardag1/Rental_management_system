@@ -41,6 +41,7 @@ import {
   CheckCircle as CheckCircleIcon,
   Info as InfoIcon,
   AttachFile as AttachFileIcon,
+  AutoAwesome as AiIcon,
 } from "@mui/icons-material";
 import { useAuthStore } from "@/lib/store";
 import api from "@/lib/api";
@@ -1270,6 +1271,10 @@ export default function RentPage() {
         open={Boolean(remindAnchorEl)}
         onClose={handleCloseRemindMenu}
       >
+        <MenuItem onClick={() => handleSendReminder("ai_whatsapp")} sx={{ fontWeight: 600, color: "primary.main" }}>
+          <AiIcon fontSize="small" sx={{ mr: 1 }} />
+          AI Custom WhatsApp Reminder
+        </MenuItem>
         <MenuItem onClick={() => handleSendReminder("both")}>Remind via Email & WhatsApp</MenuItem>
         <MenuItem onClick={() => handleSendReminder("email")}>Remind via Email Only</MenuItem>
         <MenuItem onClick={() => handleSendReminder("whatsapp")}>Remind via WhatsApp Only</MenuItem>

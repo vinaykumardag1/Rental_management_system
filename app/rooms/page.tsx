@@ -50,7 +50,8 @@ import api from "@/lib/api";
 
 export default function RoomsPage() {
   const router = useRouter();
-  const { activePg } = useAuthStore();
+  const { activePg, user } = useAuthStore();
+  const isManagement = user?.role === "PG_OWNER" || user?.role === "MANAGER" || user?.role === "SUPER_ADMIN";
   const [loading, setLoading] = useState(true);
   const [floors, setFloors] = useState<any[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -517,26 +518,30 @@ export default function RoomsPage() {
                     <QrCodeIcon sx={{ fontSize: 16 }} />
                   </IconButton>
                 </Tooltip>
-                <Tooltip title="Edit Room">
-                  <IconButton
-                    size="small"
-                    color="warning"
-                    onClick={() => handleEditClick(room)}
-                    sx={{ ml: 0.25, p: 0.25 }}
-                  >
-                    <EditIcon sx={{ fontSize: 16 }} />
-                  </IconButton>
-                </Tooltip>
-                <Tooltip title="Delete Room">
-                  <IconButton
-                    size="small"
-                    color="error"
-                    onClick={() => handleDeleteClick(room)}
-                    sx={{ ml: 0.25, p: 0.25 }}
-                  >
-                    <DeleteIcon sx={{ fontSize: 16 }} />
-                  </IconButton>
-                </Tooltip>
+                {isManagement && (
+                  <>
+                    <Tooltip title="Edit Room">
+                      <IconButton
+                        size="small"
+                        color="warning"
+                        onClick={() => handleEditClick(room)}
+                        sx={{ ml: 0.25, p: 0.25 }}
+                      >
+                        <EditIcon sx={{ fontSize: 16 }} />
+                      </IconButton>
+                    </Tooltip>
+                    <Tooltip title="Delete Room">
+                      <IconButton
+                        size="small"
+                        color="error"
+                        onClick={() => handleDeleteClick(room)}
+                        sx={{ ml: 0.25, p: 0.25 }}
+                      >
+                        <DeleteIcon sx={{ fontSize: 16 }} />
+                      </IconButton>
+                    </Tooltip>
+                  </>
+                )}
               </Box>
               {room.floorNumber && (
                 <Typography variant="caption" color="text.secondary" sx={{ display: "flex", alignItems: "center", gap: 0.5, mt: 0.25, fontWeight: 600 }}>
@@ -731,17 +736,19 @@ export default function RoomsPage() {
             Manage room properties, check vacancy metrics, and track tenant allocations.
           </Typography>
         </Box>
-        <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
-          <Button variant="outlined" color="primary" startIcon={<ImportIcon />} onClick={() => router.push("/data-hub?tab=rooms")} disabled={activePg?.id === "all"} size="small">
-            Import CSV
-          </Button>
-          <Button variant="outlined" color="secondary" startIcon={<ExportIcon />} onClick={() => router.push("/data-hub?tab=rooms")} disabled={activePg?.id === "all"} size="small">
-            Export CSV
-          </Button>
-          <Button variant="contained" color="primary" startIcon={<AddIcon />} onClick={handleOpen} disabled={activePg?.id === "all"} size="small">
-            Add Room
-          </Button>
-        </Box>
+        {isManagement && (
+          <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+            <Button variant="outlined" color="primary" startIcon={<ImportIcon />} onClick={() => router.push("/data-hub?tab=rooms")} disabled={activePg?.id === "all"} size="small">
+              Import CSV
+            </Button>
+            <Button variant="outlined" color="secondary" startIcon={<ExportIcon />} onClick={() => router.push("/data-hub?tab=rooms")} disabled={activePg?.id === "all"} size="small">
+              Export CSV
+            </Button>
+            <Button variant="contained" color="primary" startIcon={<AddIcon />} onClick={handleOpen} disabled={activePg?.id === "all"} size="small">
+              Add Room
+            </Button>
+          </Box>
+        )}
       </Box>
 
       {error && (
@@ -1060,9 +1067,11 @@ export default function RoomsPage() {
             <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
               You haven&apos;t added any rooms to this PG yet. Click the Add Room button to set up your PG rooms configuration.
             </Typography>
-            <Button variant="contained" color="primary" startIcon={<AddIcon />} onClick={handleOpen}>
-              Add Room
-            </Button>
+            {isManagement && (
+              <Button variant="contained" color="primary" startIcon={<AddIcon />} onClick={handleOpen}>
+                Add Room
+              </Button>
+            )}
           </Paper>
         </Box>
       ) : filteredFloorsAndRooms.length === 0 && allFilteredRooms.length === 0 ? (

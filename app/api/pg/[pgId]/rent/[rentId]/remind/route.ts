@@ -74,7 +74,7 @@ export async function POST(
     }
 
     const isEmailRequired = reminderType === "email" || reminderType === "both";
-    const isWhatsappRequired = reminderType === "whatsapp" || reminderType === "both";
+    const isWhatsappRequired = reminderType === "whatsapp" || reminderType === "both" || reminderType === "ai_whatsapp";
 
     // Retrieve custom SMTP config for this PG
     const settings = rent.pg.settings;
@@ -218,8 +218,8 @@ export async function POST(
       where: { pgId },
     });
 
-    if ((reminderType === "whatsapp" || reminderType === "both") && (!whatsappConfig || !whatsappConfig.isActive)) {
-      if (reminderType === "whatsapp") {
+    if ((reminderType === "whatsapp" || reminderType === "both" || reminderType === "ai_whatsapp") && (!whatsappConfig || !whatsappConfig.isActive)) {
+      if (reminderType === "whatsapp" || reminderType === "ai_whatsapp") {
         return NextResponse.json(
           { error: "WhatsApp integration is not active or configured for this property." },
           { status: 400 }
@@ -275,6 +275,27 @@ export async function POST(
       } catch (err: any) {
         console.error("WhatsApp queue error:", err);
         errorDetails += `WhatsApp queuing failed: ${err.message}. `;
+      }
+    }
+
+    // 3. Dispatch AI WhatsApp Custom Text message
+    if (reminderType === "ai_whatsapp" && whatsappConfig && whatsappConfig.isActive) {
+      try {
+        const aiMessage = `Hello *${tenant.name}*! 👋\n\nThis is your friendly AI Assistant from *${rent.pg.name}*. 🤖\n\nI hope you're having a great day! This is a gentle reminder that your rent of *₹${Number(rent.totalAmount).toLocaleString()}* for *${monthName} ${rent.year}* is pending.\n\n📅 *Due Date:* ${dueDateString}\n\nCould you please take a moment to settle it? If you have already paid, please ignore this or send us the transaction details. Thank you! 🙏`;
+
+        await addWhatsAppJob({
+          pgId,
+          tenantId: tenant.id,
+          toPhone: tenant.phone,
+          messageType: "TEXT",
+          payload: {
+            text: aiMessage,
+          },
+        });
+        whatsappSent = true;
+      } catch (err: any) {
+        console.error("AI WhatsApp queue error:", err);
+        errorDetails += `AI WhatsApp queuing failed: ${err.message}. `;
       }
     }
 
