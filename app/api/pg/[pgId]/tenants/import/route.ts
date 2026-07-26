@@ -220,6 +220,8 @@ export async function POST(
               foodAmount: foodAmt,
               maintenanceAmount: maintAmt,
               totalAmount: totalAmt,
+              totalPaid: 0,
+              remainingBalance: totalAmt,
               status: "UNPAID",
               dueDate: new Date(currentYear, currentMonth - 1, 10), // Due by 10th of this month
             },

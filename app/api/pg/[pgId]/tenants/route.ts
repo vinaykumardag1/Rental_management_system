@@ -218,6 +218,8 @@ export async function POST(
     const currentMonth = currentDate.getMonth() + 1; // 1-indexed
     const currentYear = currentDate.getFullYear();
 
+    const totalAmount = bed.room.rentAmount.toNumber() + pg.foodCharges.toNumber() + bed.room.maintenanceAmount.toNumber();
+
     await prisma.rent.create({
       data: {
         tenantId: newTenant.id,
@@ -228,7 +230,9 @@ export async function POST(
         rentAmount: bed.room.rentAmount,
         foodAmount: pg.foodCharges,
         maintenanceAmount: bed.room.maintenanceAmount,
-        totalAmount: bed.room.rentAmount.toNumber() + pg.foodCharges.toNumber() + bed.room.maintenanceAmount.toNumber(),
+        totalAmount,
+        totalPaid: 0,
+        remainingBalance: totalAmount,
         status: "UNPAID",
         dueDate: new Date(currentYear, currentMonth - 1, 10), // Due by 10th of this month
       },
