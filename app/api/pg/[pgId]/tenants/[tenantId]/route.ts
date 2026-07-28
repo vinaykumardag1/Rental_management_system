@@ -57,6 +57,71 @@ async function checkAccess(request: Request, pgId: string) {
   return { authorized: true, role, userId };
 }
 
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ pgId: string; tenantId: string }> }
+) {
+  try {
+    const { pgId, tenantId } = await params;
+    console.log("[API GET TENANT] pgId parameter:", pgId);
+    console.log("[API GET TENANT] tenantId parameter:", tenantId);
+
+    const access = await checkAccess(request, pgId);
+    console.log("[API GET TENANT] Access check result:", access);
+    if (!access.authorized) {
+      return NextResponse.json({ error: access.error }, { status: access.status });
+    }
+
+    const tenant = await prisma.tenant.findUnique({
+      where: { id: tenantId },
+      include: {
+        user: {
+          select: {
+            id: true,
+            email: true,
+            status: true,
+          },
+        },
+        bed: {
+          include: {
+            room: {
+              include: {
+                floor: true,
+              },
+            },
+          },
+        },
+        documents: true,
+        rents: {
+          orderBy: [
+            { year: "desc" },
+            { month: "desc" },
+          ],
+        },
+        payments: {
+          orderBy: {
+            createdAt: "desc",
+          },
+        },
+        pg: {
+          include: {
+            settings: true,
+          },
+        },
+      },
+    });
+
+    if (!tenant || (access.role !== "SUPER_ADMIN" && tenant.pgId !== pgId)) {
+      return NextResponse.json({ error: "Tenant not found" }, { status: 404 });
+    }
+
+    return NextResponse.json(tenant);
+  } catch (error: any) {
+    console.error("Fetch tenant detail error:", error);
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+  }
+}
+
 export async function PUT(
   request: Request,
   { params }: { params: Promise<{ pgId: string; tenantId: string }> }

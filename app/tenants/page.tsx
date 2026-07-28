@@ -220,6 +220,8 @@ export default function TenantsPage() {
       name: tenant.name,
       date: new Date(tenant.joiningDate).toLocaleDateString(),
       consent: true,
+      tenantId: tenant.id,
+      pgId: tenant.pgId,
     });
     setDocViewerOpen(true);
   };
@@ -443,6 +445,15 @@ export default function TenantsPage() {
                         >
                           View Docs
                         </Button>
+                        <Button
+                          variant="outlined"
+                          color="secondary"
+                          size="small"
+                          startIcon={<ExportIcon />}
+                          onClick={() => window.open(`/tenants/${tenant.id}/pdf?pgId=${tenant.pgId}`, "_blank")}
+                        >
+                          PDF Report
+                        </Button>
                         <IconButton
                           color="warning"
                           size="small"
@@ -596,7 +607,20 @@ export default function TenantsPage() {
           <Typography component="span" variant="h6" sx={{ fontWeight: 700 }}>
             {docViewerTitle}
           </Typography>
-          <Button onClick={() => setDocViewerOpen(false)}>Close</Button>
+          <Box sx={{ display: "flex", gap: 1 }}>
+            {docViewerData.tenantId && (
+              <Button
+                variant="contained"
+                color="secondary"
+                size="small"
+                startIcon={<ExportIcon />}
+                onClick={() => window.open(`/tenants/${docViewerData.tenantId}/pdf?pgId=${docViewerData.pgId}`, "_blank")}
+              >
+                Download PDF Profile
+              </Button>
+            )}
+            <Button onClick={() => setDocViewerOpen(false)}>Close</Button>
+          </Box>
         </DialogTitle>
         <DialogContent dividers sx={{ p: 3 }}>
           <Grid container spacing={3}>
