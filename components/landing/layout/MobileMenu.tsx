@@ -29,13 +29,13 @@ export default function MobileMenu({
           className="lg:hidden border-t border-slate-800 bg-[#090d16] px-6 py-6 space-y-5 shadow-2xl"
         >
           <nav className="flex flex-col gap-3 text-base font-semibold text-slate-300">
-            <a href="#overview" onClick={onClose} className="py-1.5 hover:text-white">Overview</a>
-            <a href="#problems" onClick={onClose} className="py-1.5 hover:text-white">Why RentPGMS</a>
-            <a href="#preview" onClick={onClose} className="py-1.5 hover:text-white">Dashboard</a>
-            <a href="#features" onClick={onClose} className="py-1.5 hover:text-white">Features</a>
-            <a href="#whatsapp" onClick={onClose} className="py-1.5 hover:text-white">WhatsApp Automation</a>
-            <a href="#pricing" onClick={onClose} className="py-1.5 hover:text-white">Pricing</a>
-            <a href="#faq" onClick={onClose} className="py-1.5 hover:text-white">FAQ</a>
+            <a href="#overview" onClick={onClose} className="py-1.5 hover:text-white">{t.overview}</a>
+            <a href="#problems" onClick={onClose} className="py-1.5 hover:text-white">{t.whyRentPGMS}</a>
+            <a href="#preview" onClick={onClose} className="py-1.5 hover:text-white">{t.dashboard}</a>
+            <a href="#features" onClick={onClose} className="py-1.5 hover:text-white">{t.features}</a>
+            <a href="#whatsapp" onClick={onClose} className="py-1.5 hover:text-white">{t.whatsapp}</a>
+            <a href="#pricing" onClick={onClose} className="py-1.5 hover:text-white">{t.pricing}</a>
+            <a href="#faq" onClick={onClose} className="py-1.5 hover:text-white">{t.faq}</a>
           </nav>
           <div className="pt-4 border-t border-slate-800 flex flex-col gap-3">
             <select

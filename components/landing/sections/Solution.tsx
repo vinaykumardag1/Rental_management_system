@@ -1,24 +1,27 @@
 import React from "react";
 import { Check } from "lucide-react";
 import SectionHeading from "../common/SectionHeading";
+import { useLanguage } from "@/components/LanguageProvider";
 
 export default function Solution() {
+  const { t } = useLanguage();
+
   const benefits = [
     {
-      title: "Zero Manual Reconciliation",
-      desc: "Payments clear automatically via UPI webhooks. No matching screenshots needed.",
+      title: t.benefitTitle1,
+      desc: t.benefitDesc1,
     },
     {
-      title: "3x Faster Rent Recovery",
-      desc: "Automated WhatsApp pre-due reminders ensure rent arrives on the 1st of every month.",
+      title: t.benefitTitle2,
+      desc: t.benefitDesc2,
     },
     {
-      title: "Complete Room & Bed Control",
-      desc: "Track room occupancy, bed availability, and tenant move-outs in real-time.",
+      title: t.benefitTitle3,
+      desc: t.benefitDesc3,
     },
     {
-      title: "100% Tax & Audit Ready",
-      desc: "Download clean ledger exports, expense summaries, and GST receipts in one click.",
+      title: t.benefitTitle4,
+      desc: t.benefitDesc4,
     },
   ];
 
@@ -28,10 +31,10 @@ export default function Solution() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-6 space-y-6">
             <SectionHeading
-              eyebrow="The Modern Solution"
+              eyebrow={t.solutionEyebrow}
               eyebrowColor="text-emerald-400"
-              title="Turn Property Chaos Into Smooth Autopilot."
-              description="RentPGMS bridges room topology, payment collection, WhatsApp communication, and tenant maintenance into a single seamless workflow."
+              title={t.solutionTitle}
+              description={t.solutionDescription}
               align="left"
             />
 
@@ -58,10 +61,10 @@ export default function Solution() {
             <div className="p-6 rounded-3xl border border-slate-800 bg-slate-900/90 shadow-2xl space-y-6">
               <div className="flex items-center justify-between border-b border-slate-800 pb-4">
                 <span className="text-xs font-bold text-indigo-400 uppercase tracking-wider">
-                  Automated Rent Settlement Engine
+                  {t.engineTitle}
                 </span>
                 <span className="text-xs px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/30">
-                  Active
+                  {t.activeLabel}
                 </span>
               </div>
 
@@ -72,9 +75,9 @@ export default function Solution() {
                     01
                   </div>
                   <div className="text-xs">
-                    <span className="font-bold text-white block">Auto Invoice Generation</span>
+                    <span className="font-bold text-white block">{t.step1Title}</span>
                     <span className="text-slate-400">
-                      Rent bill generated on 25th of month with dynamic UPI QR code.
+                      {t.step1Desc}
                     </span>
                   </div>
                 </div>
@@ -84,9 +87,9 @@ export default function Solution() {
                     02
                   </div>
                   <div className="text-xs">
-                    <span className="font-bold text-white block">WhatsApp Automated Dispatch</span>
+                    <span className="font-bold text-white block">{t.step2Title}</span>
                     <span className="text-slate-400">
-                      Meta API pushes text notification & payment link directly to tenant.
+                      {t.step2Desc}
                     </span>
                   </div>
                 </div>
@@ -96,9 +99,9 @@ export default function Solution() {
                     03
                   </div>
                   <div className="text-xs">
-                    <span className="font-bold text-white block">Instant Settlement & Receipt</span>
+                    <span className="font-bold text-white block">{t.step3Title}</span>
                     <span className="text-slate-400">
-                      Tenant pays via PhonePe/GPay. PDF receipt auto-sent & ledger updated.
+                      {t.step3Desc}
                     </span>
                   </div>
                 </div>

@@ -1,27 +1,37 @@
 import React from "react";
 import { ChevronDown } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { faqs } from "../constants/faq";
 import { useFaq } from "../hooks/useFaq";
 import SectionHeading from "../common/SectionHeading";
+import { useLanguage } from "@/components/LanguageProvider";
 
 export default function FAQ() {
   const { openFaq, toggleFaq } = useFaq();
+  const { t } = useLanguage();
+
+  const faqsList = [
+    { q: t.faq1Q, a: t.faq1A },
+    { q: t.faq2Q, a: t.faq2A },
+    { q: t.faq3Q, a: t.faq3A },
+    { q: t.faq4Q, a: t.faq4A },
+    { q: t.faq5Q, a: t.faq5A },
+    { q: t.faq6Q, a: t.faq6A },
+  ];
 
   return (
     <section id="faq" className="py-24 px-6 border-t border-slate-800/80 relative z-10">
       <div className="mx-auto max-w-3xl">
         <SectionHeading
-          eyebrow="Got Questions?"
+          eyebrow={t.faqEyebrow}
           eyebrowColor="text-indigo-400"
-          title="Frequently Asked Questions"
-          description="Everything you need to know about setting up RentPGMS for your PG or co-living network."
+          title={t.faqTitle}
+          description={t.faqDesc}
           align="center"
           className="mb-16"
         />
 
         <div className="space-y-4">
-          {faqs.map((faq, i) => {
+          {faqsList.map((faq, i) => {
             const isOpen = openFaq === i;
             return (
               <div

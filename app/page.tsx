@@ -39,7 +39,7 @@ export default function LandingPage() {
         <Features />
         <WhatsAppAutomation />
         <Pricing onSelectPlan={contactForm.selectPlan} />
-        <Testimonials />
+        {/* <Testimonials /> */}
         <FAQ />
         <Contact
           formData={contactForm.formData}

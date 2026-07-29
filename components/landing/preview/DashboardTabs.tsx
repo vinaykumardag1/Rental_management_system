@@ -1,5 +1,6 @@
 import React from "react";
 import { QrCode, MessageSquare, Building2, BarChart3 } from "lucide-react";
+import { useLanguage } from "@/components/LanguageProvider";
 
 export type TabId = "ledger" | "whatsapp" | "rooms" | "analytics";
 
@@ -9,11 +10,13 @@ interface DashboardTabsProps {
 }
 
 export default function DashboardTabs({ activeTab, setActiveTab }: DashboardTabsProps) {
+  const { t } = useLanguage();
+
   const tabs = [
-    { id: "ledger" as TabId, label: "Rent Ledger & UPI QR", icon: QrCode },
-    { id: "whatsapp" as TabId, label: "WhatsApp Automation", icon: MessageSquare },
-    { id: "rooms" as TabId, label: "Room & Bed Grid", icon: Building2 },
-    { id: "analytics" as TabId, label: "Financial Telemetry", icon: BarChart3 },
+    { id: "ledger" as TabId, label: t.tabLedger, icon: QrCode },
+    { id: "whatsapp" as TabId, label: t.tabWhatsApp, icon: MessageSquare },
+    { id: "rooms" as TabId, label: t.tabRooms, icon: Building2 },
+    { id: "analytics" as TabId, label: t.tabAnalytics, icon: BarChart3 },
   ];
 
   return (

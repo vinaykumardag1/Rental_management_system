@@ -5,19 +5,21 @@ import LedgerTab from "../preview/LedgerTab";
 import WhatsAppTab from "../preview/WhatsAppTab";
 import RoomsTab from "../preview/RoomsTab";
 import AnalyticsTab from "../preview/AnalyticsTab";
+import { useLanguage } from "@/components/LanguageProvider";
 
 export default function InteractivePreview() {
   const [activeTab, setActiveTab] = useState<TabId>("ledger");
+  const { t } = useLanguage();
 
   return (
     <section id="preview" className="py-24 px-6 relative z-10">
       <div className="mx-auto max-w-7xl">
         <div className="mx-auto max-w-3xl text-center space-y-4 mb-12">
           <SectionHeading
-            eyebrow="Interactive Product Tour"
+            eyebrow={t.previewEyebrow}
             eyebrowColor="text-indigo-400"
-            title="Designed for Speed. Built for Scale."
-            description="Take a live look at how RentPGMS organizes properties, ledgers, WhatsApp notifications, and analytics."
+            title={t.previewTitle}
+            description={t.previewDescription}
           />
 
           <DashboardTabs activeTab={activeTab} setActiveTab={setActiveTab} />

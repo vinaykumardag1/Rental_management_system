@@ -2,8 +2,11 @@ import React from "react";
 import { motion } from "framer-motion";
 import { CheckCircle2 } from "lucide-react";
 import { fadeInUp } from "../animations/variants";
+import { useLanguage } from "@/components/LanguageProvider";
 
 export default function HeroMetrics() {
+  const { t } = useLanguage();
+
   return (
     <motion.div
       variants={fadeInUp}
@@ -11,15 +14,15 @@ export default function HeroMetrics() {
     >
       <div className="flex items-center gap-2">
         <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-        <span>No credit card required</span>
+        <span>{t.noCreditCard}</span>
       </div>
       <div className="flex items-center gap-2">
         <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-        <span>Setup in 10 minutes</span>
+        <span>{t.setupMinutes}</span>
       </div>
       <div className="flex items-center gap-2">
         <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-        <span>Meta Cloud Verified</span>
+        <span>{t.metaVerified}</span>
       </div>
     </motion.div>
   );

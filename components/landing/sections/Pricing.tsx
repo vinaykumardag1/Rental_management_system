@@ -3,6 +3,7 @@ import { Check } from "lucide-react";
 import { plans } from "../constants/plans";
 import { usePricing } from "../hooks/usePricing";
 import SectionHeading from "../common/SectionHeading";
+import { useLanguage } from "@/components/LanguageProvider";
 
 interface PricingProps {
   onSelectPlan: (planTitle: string) => void;
@@ -10,22 +11,86 @@ interface PricingProps {
 
 export default function Pricing({ onSelectPlan }: PricingProps) {
   const { isAnnual, toggleBilling } = usePricing();
+  const { language, t } = useLanguage();
+
+  const plansList = [
+    {
+      title: t.plan1Title,
+      badge: t.plan1Badge,
+      desc: t.plan1Desc,
+      priceMonthly: plans[0].priceMonthly,
+      priceAnnual: plans[0].priceAnnual,
+      limits: { pgs: t.plan1LimitPgs, tenants: t.plan1LimitTenants },
+      features: [
+        t.plan1Feature1,
+        t.plan1Feature2,
+        t.plan1Feature3,
+        t.plan1Feature4,
+        t.plan1Feature5,
+        t.plan1Feature6,
+        t.plan1Feature7,
+      ],
+      cta: t.plan1Cta,
+      popular: plans[0].popular,
+    },
+    {
+      title: t.plan2Title,
+      badge: t.plan2Badge,
+      desc: t.plan2Desc,
+      priceMonthly: plans[1].priceMonthly,
+      priceAnnual: plans[1].priceAnnual,
+      limits: { pgs: t.plan2LimitPgs, tenants: t.plan2LimitTenants },
+      features: [
+        t.plan2Feature1,
+        t.plan2Feature2,
+        t.plan2Feature3,
+        t.plan2Feature4,
+        t.plan2Feature5,
+        t.plan2Feature6,
+        t.plan2Feature7,
+        t.plan2Feature8,
+        t.plan2Feature9,
+      ],
+      cta: t.plan2Cta,
+      popular: plans[1].popular,
+    },
+    {
+      title: t.plan3Title,
+      badge: t.plan3Badge,
+      desc: t.plan3Desc,
+      priceMonthly: plans[2].priceMonthly,
+      priceAnnual: plans[2].priceAnnual,
+      limits: { pgs: t.plan3LimitPgs, tenants: t.plan3LimitTenants },
+      features: [
+        t.plan3Feature1,
+        t.plan3Feature2,
+        t.plan3Feature3,
+        t.plan3Feature4,
+        t.plan3Feature5,
+        t.plan3Feature6,
+        t.plan3Feature7,
+        t.plan3Feature8,
+      ],
+      cta: t.plan3Cta,
+      popular: plans[2].popular,
+    },
+  ];
 
   return (
     <section id="pricing" className="py-24 px-6 border-t border-slate-800/80 relative z-10">
       <div className="mx-auto max-w-7xl">
         <div className="mx-auto max-w-3xl text-center space-y-4 mb-12">
           <SectionHeading
-            eyebrow="Transparent Investment"
+            eyebrow={t.priceEyebrow}
             eyebrowColor="text-indigo-400"
-            title="Simple, Predictable Framework Pricing."
-            description="No hidden setup fees or surprise charges. All plans come with a 14-day money-back guarantee."
+            title={t.priceTitle}
+            description={t.priceDesc}
           />
 
           {/* Billing Cycle Toggle */}
           <div className="flex items-center justify-center gap-4 pt-6">
             <span className={`text-sm font-semibold ${!isAnnual ? "text-white" : "text-slate-400"}`}>
-              Monthly Billing
+              {t.monthlyBilling}
             </span>
             <button
               aria-label="Toggle annual or monthly billing"
@@ -40,10 +105,10 @@ export default function Pricing({ onSelectPlan }: PricingProps) {
             </button>
             <div className="flex items-center gap-2">
               <span className={`text-sm font-semibold ${isAnnual ? "text-white" : "text-slate-400"}`}>
-                Annual Billing
+                {t.annualBilling}
               </span>
               <span className="rounded-full bg-emerald-500/20 border border-emerald-500/30 px-2.5 py-0.5 text-xs font-bold text-emerald-400">
-                Save 20%
+                {t.savePercent}
               </span>
             </div>
           </div>
@@ -51,7 +116,7 @@ export default function Pricing({ onSelectPlan }: PricingProps) {
 
         {/* Pricing Cards Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch">
-          {plans.map((plan, i) => {
+          {plansList.map((plan, i) => {
             const price = isAnnual ? plan.priceAnnual : plan.priceMonthly;
             return (
               <div
@@ -76,10 +141,10 @@ export default function Pricing({ onSelectPlan }: PricingProps) {
 
                   <div className="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 text-xs font-semibold text-slate-300 space-y-1">
                     <div>
-                      🏢 Capacity: <span className="text-white font-bold">{plan.limits.pgs}</span>
+                      {language === "hi" ? "🏢 क्षमता:" : language === "te" ? "🏢 సామర్థ్యం:" : "🏢 Capacity:"} <span className="text-white font-bold">{plan.limits.pgs}</span>
                     </div>
                     <div>
-                      👥 Active Residents:{" "}
+                      {language === "hi" ? "👥 सक्रिय निवासी:" : language === "te" ? "👥 యాక్టివ్ నివాసితులు:" : "👥 Active Residents:"}{" "}
                       <span className="text-white font-bold">{plan.limits.tenants}</span>
                     </div>
                   </div>
@@ -88,7 +153,7 @@ export default function Pricing({ onSelectPlan }: PricingProps) {
                     <span className="text-4xl font-black text-white">
                       ₹{price.toLocaleString("en-IN")}
                     </span>
-                    <span className="text-xs text-slate-400 font-semibold">/ month</span>
+                    <span className="text-xs text-slate-400 font-semibold">{language === "hi" ? "/ महीना" : language === "te" ? "/ నెల" : "/ month"}</span>
                   </div>
 
                   <ul className="space-y-3 text-xs sm:text-sm text-slate-300 border-t border-slate-800 pt-6">

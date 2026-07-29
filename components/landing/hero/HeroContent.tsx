@@ -1,8 +1,11 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { fadeInUp } from "../animations/variants";
+import { useLanguage } from "@/components/LanguageProvider";
 
 export default function HeroContent() {
+  const { t } = useLanguage();
+
   return (
     <>
       {/* Eyebrow Badge */}
@@ -11,7 +14,7 @@ export default function HeroContent() {
         className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-1.5 text-xs font-bold text-emerald-400 backdrop-blur-md"
       >
         <span className="flex h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-        <span>The Operating System for Modern PG & Co-Living Networks</span>
+        <span>{t.heroEyebrow}</span>
       </motion.div>
 
       {/* Main Benefit Headline */}
@@ -19,9 +22,9 @@ export default function HeroContent() {
         variants={fadeInUp}
         className="text-4xl font-black tracking-tight text-white sm:text-5xl md:text-6xl lg:text-6xl leading-[1.1]"
       >
-        Run Your Entire Property Portfolio From <br />
+        {t.heroTitleLine1} <br />
         <span className="bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent">
-          One High-Precision OS.
+          {t.heroTitleLine2}
         </span>
       </motion.h1>
 
@@ -30,8 +33,7 @@ export default function HeroContent() {
         variants={fadeInUp}
         className="text-base sm:text-lg text-slate-300 max-w-2xl leading-relaxed"
       >
-        Automate monthly rent collection, generate dynamic UPI payment QRs, dispatch instant
-        WhatsApp invoices, and manage room allocations with zero spreadsheet headaches.
+        {t.heroDescription}
       </motion.p>
     </>
   );

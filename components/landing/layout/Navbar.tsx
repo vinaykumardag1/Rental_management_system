@@ -16,13 +16,13 @@ export default function Navbar() {
 
         {/* Desktop Navigation */}
         <nav className="hidden lg:flex items-center gap-8 text-sm font-semibold text-slate-300">
-          <a href="#overview" className="hover:text-white transition-colors">Overview</a>
-          <a href="#problems" className="hover:text-white transition-colors">Why RentPGMS</a>
-          <a href="#preview" className="hover:text-white transition-colors">Dashboard</a>
-          <a href="#features" className="hover:text-white transition-colors">Features</a>
-          <a href="#whatsapp" className="hover:text-white transition-colors">WhatsApp Automation</a>
-          <a href="#pricing" className="hover:text-white transition-colors">Pricing</a>
-          <a href="#faq" className="hover:text-white transition-colors">FAQ</a>
+          <a href="#overview" className="hover:text-white transition-colors">{t.overview}</a>
+          <a href="#problems" className="hover:text-white transition-colors">{t.whyRentPGMS}</a>
+          {/* <a href="#preview" className="hover:text-white transition-colors">{t.dashboard}</a> */}
+          <a href="#features" className="hover:text-white transition-colors">{t.features}</a>
+          {/* <a href="#whatsapp" className="hover:text-white transition-colors">{t.whatsapp}</a> */}
+          <a href="#pricing" className="hover:text-white transition-colors">{t.pricing}</a>
+          <a href="#faq" className="hover:text-white transition-colors">{t.faq}</a>
         </nav>
 
         {/* Right Action Menu */}
