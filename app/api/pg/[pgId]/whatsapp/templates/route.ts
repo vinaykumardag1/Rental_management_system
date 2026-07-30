@@ -14,16 +14,22 @@ export async function GET(
       return NextResponse.json({ error: "Forbidden: Owner, Manager or Admin privileges required" }, { status: 403 });
     }
 
-    // Verify access
+    // Verify access and check feature flags
+    const pgAccess = await prisma.pG.findUnique({
+      where: { id: pgId },
+    });
+
+    if (!pgAccess) {
+      return NextResponse.json({ error: "PG property not found" }, { status: 404 });
+    }
+
     if (role !== "SUPER_ADMIN") {
-      const pgAccess = await prisma.pG.findFirst({
-        where: {
-          id: pgId,
-          OR: [{ ownerId: userId }, { managerId: userId }],
-        },
-      });
-      if (!pgAccess) {
+      const isOwnerOrManager = pgAccess.ownerId === userId || pgAccess.managerId === userId;
+      if (!isOwnerOrManager) {
         return NextResponse.json({ error: "Access Denied" }, { status: 403 });
+      }
+      if (!pgAccess.allowedFeatures.includes("WHATSAPP")) {
+        return NextResponse.json({ error: "WhatsApp feature is disabled for this property" }, { status: 403 });
       }
     }
 

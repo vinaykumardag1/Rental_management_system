@@ -24,6 +24,24 @@ export async function GET(
       return NextResponse.json({ error: "Forbidden: Owner, Manager or Admin privileges required" }, { status: 403 });
     }
 
+    const pgAccess = await prisma.pG.findUnique({
+      where: { id: pgId },
+    });
+
+    if (!pgAccess) {
+      return NextResponse.json({ error: "PG property not found" }, { status: 404 });
+    }
+
+    if (role !== "SUPER_ADMIN") {
+      const isOwnerOrManager = pgAccess.ownerId === userId || pgAccess.managerId === userId;
+      if (!isOwnerOrManager) {
+        return NextResponse.json({ error: "Access Denied" }, { status: 403 });
+      }
+      if (!pgAccess.allowedFeatures.includes("WHATSAPP")) {
+        return NextResponse.json({ error: "WhatsApp feature is disabled for this property" }, { status: 403 });
+      }
+    }
+
     const config = await prisma.whatsAppConfig.findUnique({
       where: { pgId },
     });
@@ -62,16 +80,22 @@ export async function POST(
       return NextResponse.json({ error: "Forbidden: Owner, Manager or Admin privileges required" }, { status: 403 });
     }
 
-    // Verify access to the specific PG
+    // Verify access to the specific PG and check feature flags
+    const pgAccessPost = await prisma.pG.findUnique({
+      where: { id: pgId },
+    });
+
+    if (!pgAccessPost) {
+      return NextResponse.json({ error: "PG property not found" }, { status: 404 });
+    }
+
     if (role !== "SUPER_ADMIN") {
-      const pgAccess = await prisma.pG.findFirst({
-        where: {
-          id: pgId,
-          OR: [{ ownerId: userId }, { managerId: userId }],
-        },
-      });
-      if (!pgAccess) {
+      const isOwnerOrManager = pgAccessPost.ownerId === userId || pgAccessPost.managerId === userId;
+      if (!isOwnerOrManager) {
         return NextResponse.json({ error: "Access Denied" }, { status: 403 });
+      }
+      if (!pgAccessPost.allowedFeatures.includes("WHATSAPP")) {
+        return NextResponse.json({ error: "WhatsApp feature is disabled for this property" }, { status: 403 });
       }
     }
 
@@ -163,16 +187,22 @@ export async function DELETE(
       return NextResponse.json({ error: "Forbidden: Owner, Manager or Admin privileges required" }, { status: 403 });
     }
 
-    // Verify access to the specific PG
+    // Verify access to the specific PG and check feature flags
+    const pgAccessDel = await prisma.pG.findUnique({
+      where: { id: pgId },
+    });
+
+    if (!pgAccessDel) {
+      return NextResponse.json({ error: "PG property not found" }, { status: 404 });
+    }
+
     if (role !== "SUPER_ADMIN") {
-      const pgAccess = await prisma.pG.findFirst({
-        where: {
-          id: pgId,
-          OR: [{ ownerId: userId }, { managerId: userId }],
-        },
-      });
-      if (!pgAccess) {
+      const isOwnerOrManager = pgAccessDel.ownerId === userId || pgAccessDel.managerId === userId;
+      if (!isOwnerOrManager) {
         return NextResponse.json({ error: "Access Denied" }, { status: 403 });
+      }
+      if (!pgAccessDel.allowedFeatures.includes("WHATSAPP")) {
+        return NextResponse.json({ error: "WhatsApp feature is disabled for this property" }, { status: 403 });
       }
     }
 

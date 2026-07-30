@@ -18,6 +18,7 @@ const INITIAL_FORM_STATE = {
   maxPGs: 2, maxTenants: 100, pgName: "", pgAddress: "", pgPhone: "", pgDescription: "",
   foodCharges: 0, electricityRate: 0, waterRate: 0, maintenanceRate: 0, depositAmount: 0,
   smtpHost: "", smtpPort: "587", smtpUser: "", smtpPass: "", smtpFrom: "",
+  allowedFeatures: ["WHATSAPP", "STAFF_MANAGEMENT"],
 };
 
 export default function DashboardPage() {
@@ -121,6 +122,7 @@ export default function DashboardPage() {
       smtpUser: pgDetails.smtp?.user || "",
       smtpPass: pgDetails.smtp?.pass || "",
       smtpFrom: pgDetails.smtp?.from || "",
+      allowedFeatures: pgDetails.allowedFeatures || ["WHATSAPP", "STAFF_MANAGEMENT"],
     });
     setEditTab(0);
     setEditOpen(true);
@@ -281,7 +283,7 @@ export default function DashboardPage() {
 
       {/* Shared Platform Modals Container Layout */}
       <PGAccountDialog open={createOpen} onClose={() => setCreateOpen(false)} title="Create New PG Account & Owner" tabValue={createTab} onTabChange={setCreateTab} formState={createForm} onFormChange={setCreateForm} onSubmit={handleCreateSubmit} submitting={createSubmitting} />
-      <PGAccountDialog open={editOpen} onClose={() => setEditOpen(false)} title="Manage PG Account & Property" tabValue={editTab} onTabChange={editTab => setEditTab(editTab)} formState={editForm} onFormChange={setEditForm} onSubmit={handleEditSubmit} submitting={editSubmitting} />
+      <PGAccountDialog open={editOpen} onClose={() => setEditOpen(false)} title="Manage PG Account & Property" tabValue={editTab} onTabChange={editTab => setEditTab(editTab)} formState={editForm} onFormChange={setEditForm} onSubmit={handleEditSubmit} submitting={editSubmitting} isEditMode={true} />
       
       <AddPropertyDialog open={addPgOpen} onClose={() => setAddPgOpen(false)} title="Add Property to Existing Owner" tabValue={addPgTab} onTabChange={setAddPgTab} formState={addPgForm} onFormChange={setAddPgForm} onSubmit={handleAddPgSubmit} submitting={addPgSubmitting} />
 

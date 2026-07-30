@@ -23,10 +23,10 @@ interface SidebarProps {
   pathname: string;
   user: any;
   activePg: any;
-  availablePGs: Array<{ id: string; name: string; address?: string }>;
+  availablePGs: Array<{ id: string; name: string; address?: string; allowedFeatures?: string[] }>;
   onPgChange: (event: any) => void;
   onNavigate: (path: string) => void;
-  menuItems: Array<{ text: string; icon: React.ReactNode; path: string; roles: string[] }>;
+  menuItems: Array<{ text: string; icon: React.ReactNode; path: string; roles: string[]; featureFlag?: string }>;
 }
 
 export default function Sidebar({
@@ -116,7 +116,30 @@ export default function Sidebar({
 
       <List sx={{ px: 1 }}>
         {menuItems
-          .filter((item) => user && item.roles.includes(user.role))
+          .filter((item) => {
+            if (!user) return false;
+            if (!item.roles.includes(user.role)) return false;
+
+            // Bypass for Super Admin
+            if (user.role === "SUPER_ADMIN") return true;
+
+            // Check if feature is allowed
+            if (item.featureFlag) {
+              if (activePg?.id === "all") {
+                // If "all" view, show only if at least one available PG has the feature enabled
+                const hasFeature = availablePGs.some(
+                  (pg) => pg.id !== "all" && pg.allowedFeatures?.includes(item.featureFlag!)
+                );
+                if (!hasFeature) return false;
+              } else if (activePg) {
+                const allowed = activePg.allowedFeatures || [];
+                if (!allowed.includes(item.featureFlag)) {
+                  return false;
+                }
+              }
+            }
+            return true;
+          })
           .map((item) => {
             const isActive = pathname === item.path || pathname.startsWith(item.path + "/");
             return (

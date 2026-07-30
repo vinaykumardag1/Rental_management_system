@@ -201,6 +201,17 @@ if (REDIS_URL) {
 
 export async function addWhatsAppJob(data: WhatsAppJobData) {
   try {
+    // Verify feature toggle is enabled
+    const pg = await prisma.pG.findUnique({
+      where: { id: data.pgId },
+      select: { allowedFeatures: true },
+    });
+    
+    if (pg && !pg.allowedFeatures.includes("WHATSAPP")) {
+      console.log(`WhatsApp is disabled for PG: ${data.pgId}. Skipping message queuing.`);
+      return { status: "disabled" };
+    }
+
     const log = await prisma.whatsAppMessageLog.create({
       data: {
         pgId: data.pgId,

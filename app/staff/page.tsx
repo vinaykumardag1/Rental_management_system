@@ -307,6 +307,24 @@ export default function StaffPage() {
     );
   }
 
+  const isFeatureAllowed = user?.role === "SUPER_ADMIN" || (activePg && activePg.allowedFeatures?.includes("STAFF_MANAGEMENT"));
+
+  if (!isFeatureAllowed) {
+    return (
+      <DashboardLayout>
+        <Box sx={{ p: 4, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "50vh" }}>
+          <Paper sx={{ p: 5, borderRadius: 4, textAlign: "center", maxWidth: 500, boxShadow: "0 10px 30px rgba(0,0,0,0.05)", border: "1px solid", borderColor: "divider" }}>
+            <OtherIcon sx={{ fontSize: 64, color: "text.disabled", mb: 2 }} />
+            <Typography variant="h5" sx={{ fontWeight: 800, mb: 1 }}>Staff Management Disabled</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 3, lineHeight: 1.6 }}>
+              The Staff Management feature has been disabled for this PG property by the system administrator. Please contact support or your account administrator to activate it.
+            </Typography>
+          </Paper>
+        </Box>
+      </DashboardLayout>
+    );
+  }
+
   return (
     <DashboardLayout>
       {/* HEADER SECTION */}

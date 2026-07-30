@@ -35,6 +35,7 @@ export async function GET(request: Request) {
             id: true,
             name: true,
             address: true,
+            allowedFeatures: true,
           },
         },
         managedPGs: {
@@ -42,6 +43,7 @@ export async function GET(request: Request) {
             id: true,
             name: true,
             address: true,
+            allowedFeatures: true,
           },
         },
         tenantProfile: {
@@ -175,6 +177,7 @@ export async function PUT(request: Request) {
             id: true,
             name: true,
             address: true,
+            allowedFeatures: true,
           },
         },
         managedPGs: {
@@ -182,6 +185,7 @@ export async function PUT(request: Request) {
             id: true,
             name: true,
             address: true,
+            allowedFeatures: true,
           },
         },
         tenantProfile: {

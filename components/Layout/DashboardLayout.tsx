@@ -132,8 +132,8 @@ export default function DashboardLayout({ children }: Props) {
     { text: t.rentLedger, icon: <RentIcon />, path: "/rent", roles: ["SUPER_ADMIN", "PG_OWNER", "MANAGER", "STAFF", "TENANT"] },
     { text: t.complaints, icon: <ComplaintIcon />, path: "/complaints", roles: ["SUPER_ADMIN", "PG_OWNER", "MANAGER", "STAFF", "TENANT"] },
     { text: t.expenses, icon: <ExpenseIcon />, path: "/expenses", roles: ["SUPER_ADMIN", "PG_OWNER", "MANAGER"] },
-    { text: t.staff, icon: <StaffIcon />, path: "/staff", roles: ["SUPER_ADMIN", "PG_OWNER", "MANAGER"] },
-    { text: t.whatsapp, icon: <WhatsAppIcon />, path: "/whatsapp", roles: ["SUPER_ADMIN", "PG_OWNER", "MANAGER"] },
+    { text: t.staff, icon: <StaffIcon />, path: "/staff", roles: ["SUPER_ADMIN", "PG_OWNER", "MANAGER"], featureFlag: "STAFF_MANAGEMENT" },
+    { text: t.whatsapp, icon: <WhatsAppIcon />, path: "/whatsapp", roles: ["SUPER_ADMIN", "PG_OWNER", "MANAGER"], featureFlag: "WHATSAPP" },
     { text: t.dataHub, icon: <ImportExportIcon />, path: "/data-hub", roles: ["SUPER_ADMIN", "PG_OWNER", "MANAGER", "STAFF"] },
   ];
 

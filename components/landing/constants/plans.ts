@@ -15,7 +15,7 @@ export const plans = [
       "Basic Maintenance Ticket System",
       "CSV Data Export & Receipts"
     ],
-    cta: "Start 14-Day Free Trial",
+    cta: "Start 30-Day Free Trial",
     popular: false,
   },
   {

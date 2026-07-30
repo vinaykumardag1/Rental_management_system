@@ -36,6 +36,10 @@ async function checkAccess(request: Request, pgId: string) {
     return { authorized: false, error: "Access denied or PG not found", status: 403 };
   }
 
+  if (!pg.allowedFeatures.includes("STAFF_MANAGEMENT")) {
+    return { authorized: false, error: "Staff Management feature is disabled for this property", status: 403 };
+  }
+
   return { authorized: true, role, userId };
 }
 

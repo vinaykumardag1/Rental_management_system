@@ -32,6 +32,7 @@ const createAccountSchema = z.object({
   smtpUser: z.string().optional().nullable(),
   smtpPass: z.string().optional().nullable(),
   smtpFrom: z.string().optional().nullable(),
+  allowedFeatures: z.array(z.string()).default(["WHATSAPP", "STAFF_MANAGEMENT"]),
 });
 
 export async function GET(request: Request) {
@@ -99,7 +100,8 @@ export async function GET(request: Request) {
               user: smtpUser,
               pass: smtpPass,
               from: smtpFrom,
-            }
+            },
+            allowedFeatures: pg.allowedFeatures,
           };
         })
       };
@@ -191,6 +193,7 @@ export async function POST(request: Request) {
           maintenanceRate: data.maintenanceRate,
           depositAmount: data.depositAmount,
           ownerId: ownerUser.id,
+          allowedFeatures: data.allowedFeatures,
         },
       });
 

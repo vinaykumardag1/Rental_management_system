@@ -18,6 +18,7 @@ export interface PGInfo {
   id: string;
   name: string;
   address: string;
+  allowedFeatures?: string[];
 }
 
 interface AuthState {

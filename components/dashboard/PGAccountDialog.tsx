@@ -1,5 +1,6 @@
 import React from "react";
 import { Dialog, DialogTitle, Box, Tabs, Tab, DialogContent, Grid, TextField, DialogActions, Button, Typography } from "@mui/material";
+import { PLATFORM_FEATURES } from "@/lib/features";
 
 interface PGAccountDialogProps {
   open: boolean;
@@ -31,15 +32,33 @@ export default function PGAccountDialog({
     onFormChange({ ...formState, [field]: value });
   };
 
+  const handleFeatureToggle = (featureId: string) => {
+    const currentFeatures = formState.allowedFeatures || [];
+    let updatedFeatures: string[];
+    if (currentFeatures.includes(featureId)) {
+      updatedFeatures = currentFeatures.filter((f: string) => f !== featureId);
+    } else {
+      updatedFeatures = [...currentFeatures, featureId];
+    }
+    onFormChange({ ...formState, allowedFeatures: updatedFeatures });
+  };
+
   return (
     <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
       <DialogTitle sx={{ fontWeight: 700, pb: 1 }}>{title}</DialogTitle>
       <Box sx={{ borderBottom: 1, borderColor: "divider" }}>
-        <Tabs value={tabValue} onChange={(_, val) => onTabChange(val)} variant="fullWidth">
+        <Tabs
+          value={tabValue}
+          onChange={(_, val) => onTabChange(val)}
+          variant="scrollable"
+          scrollButtons="auto"
+          allowScrollButtonsMobile
+        >
           <Tab label={isEditMode ? "1. Owner Profile" : "1. Owner Credentials"} />
           <Tab label="2. Subscription Limits" />
           <Tab label="3. PG Property Details" />
           <Tab label="4. SMTP Config" />
+          <Tab label="5. Feature Permissions" />
         </Tabs>
       </Box>
       <form onSubmit={onSubmit}>
@@ -122,11 +141,62 @@ export default function PGAccountDialog({
               </Grid>
             </Grid>
           )}
+
+          {tabValue === 4 && (
+            <Grid container spacing={2}>
+              <Grid size={{ xs: 12 }}>
+                <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 2 }}>
+                  Configure platform feature flags for this PG property. Deselected features will be completely disabled for this property.
+                </Typography>
+              </Grid>
+              {PLATFORM_FEATURES.map((feature) => {
+                const isChecked = (formState.allowedFeatures || []).includes(feature.id);
+                return (
+                  <Grid size={{ xs: 12 }} key={feature.id}>
+                    <Box
+                      sx={{
+                        p: 2,
+                        borderRadius: 2,
+                        border: "1px solid",
+                        borderColor: isChecked ? "primary.main" : "divider",
+                        bgcolor: isChecked ? "action.hover" : "transparent",
+                        display: "flex",
+                        alignItems: "flex-start",
+                        gap: 2,
+                        cursor: "pointer",
+                        transition: "all 0.2s ease",
+                        "&:hover": {
+                          borderColor: "primary.main",
+                          bgcolor: "action.hover",
+                        },
+                      }}
+                      onClick={() => handleFeatureToggle(feature.id)}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={() => {}} // handled by box click
+                        style={{ marginTop: 4, cursor: "pointer", transform: "scale(1.2)" }}
+                      />
+                      <Box sx={{ ml: 1 }}>
+                        <Typography variant="subtitle1" sx={{ fontWeight: 700, color: isChecked ? "primary.main" : "text.primary" }}>
+                          {feature.name}
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                          {feature.description}
+                        </Typography>
+                      </Box>
+                    </Box>
+                  </Grid>
+                );
+              })}
+            </Grid>
+          )}
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 3 }}>
           <Button onClick={onClose}>Cancel</Button>
           {tabValue > 0 && <Button onClick={() => onTabChange(tabValue - 1)}>Back</Button>}
-          {tabValue < 3 ? (
+          {tabValue < 4 ? (
             <Button variant="outlined" onClick={() => onTabChange(tabValue + 1)}>Next</Button>
           ) : (
             <Button type="submit" variant="contained" disabled={submitting}>

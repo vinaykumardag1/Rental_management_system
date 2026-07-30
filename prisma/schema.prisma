@@ -182,6 +182,7 @@ model PG {
   whatsAppConfig WhatsAppConfig?
   whatsAppLogs   WhatsAppMessageLog[]
   qrCodes        QRCode[]
+  allowedFeatures String[]   @default(["WHATSAPP", "STAFF_MANAGEMENT"])
   
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt

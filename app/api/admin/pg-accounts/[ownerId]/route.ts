@@ -32,6 +32,7 @@ const updateAccountSchema = z.object({
   smtpUser: z.string().optional().nullable(),
   smtpPass: z.string().optional().nullable(),
   smtpFrom: z.string().optional().nullable(),
+  allowedFeatures: z.array(z.string()).default(["WHATSAPP", "STAFF_MANAGEMENT"]),
 });
 
 export async function PUT(
@@ -139,6 +140,7 @@ export async function PUT(
           waterRate: data.waterRate,
           maintenanceRate: data.maintenanceRate,
           depositAmount: data.depositAmount,
+          allowedFeatures: data.allowedFeatures,
         },
       });
 
