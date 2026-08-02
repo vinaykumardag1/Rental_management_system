@@ -31,6 +31,7 @@ import {
   TableRow,
   Switch,
   FormControlLabel,
+  Avatar,
 } from "@mui/material";
 import {
   Add as AddIcon,
@@ -49,6 +50,7 @@ import {
   MarkEmailUnread as NewIcon,
   Phone as PhoneIcon,
   WhatsApp as WhatsAppIcon,
+  Build as TechnicianIcon,
 } from "@mui/icons-material";
 import { useAuthStore } from "@/lib/store";
 import api from "@/lib/api";
@@ -109,11 +111,21 @@ export default function EnterpriseComplaintsDashboard() {
   const [selectedQrPrint, setSelectedQrPrint] = useState<any>(null);
 
   // Quick Action Dialogs
-  const [assignOpen, setAssignOpen] = useState(false);
   const [selectedTicket, setSelectedTicket] = useState<any>(null);
-  const [selectedStaffId, setSelectedStaffId] = useState("");
-  const [assignName, setAssignName] = useState("");
-  const [assignSubmitting, setAssignSubmitting] = useState(false);
+
+  // Edit Complaint State
+  const [editOpen, setEditOpen] = useState(false);
+  const [editTicket, setEditTicket] = useState<any>(null);
+  const [editRoomNumber, setEditRoomNumber] = useState("");
+  const [editResidentName, setEditResidentName] = useState("");
+  const [editMobileNumber, setEditMobileNumber] = useState("");
+  const [editCategoryId, setEditCategoryId] = useState("");
+  const [editCategoryName, setEditCategoryName] = useState("");
+  const [editTitle, setEditTitle] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [editPriority, setEditPriority] = useState<"LOW" | "MEDIUM" | "HIGH">("MEDIUM");
+  const [editPreferredVisitTime, setEditPreferredVisitTime] = useState("");
+  const [editSubmitting, setEditSubmitting] = useState(false);
 
   const [statusOpen, setStatusOpen] = useState(false);
   const [newStatus, setNewStatus] = useState("IN_PROGRESS");
@@ -291,27 +303,61 @@ export default function EnterpriseComplaintsDashboard() {
     }
   };
 
-  // Quick Assign Staff Action
-  const handleQuickAssign = async (e: React.FormEvent) => {
+  // Edit & Delete handlers
+  const handleOpenEdit = (ticket: any) => {
+    setEditTicket(ticket);
+    setEditRoomNumber(ticket.roomNumber || "");
+    setEditResidentName(ticket.residentName || "");
+    setEditMobileNumber(ticket.mobileNumber || "");
+    setEditCategoryId(ticket.categoryId || "");
+    setEditCategoryName(ticket.categoryName || "");
+    setEditTitle(ticket.title || "");
+    setEditDescription(ticket.description || "");
+    setEditPriority(ticket.priority || "MEDIUM");
+    setEditPreferredVisitTime(ticket.preferredVisitTime || "");
+    setEditOpen(true);
+  };
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedTicket || !activePg?.id) return;
-    setAssignSubmitting(true);
+    if (!editTicket) return;
+    setEditSubmitting(true);
+    setError(null);
+    setSuccess(null);
     try {
-      await api.patch(`/pg/${selectedTicket.pgId}/complaints?complaintId=${selectedTicket.id}`, {
-        assignedTo: assignName,
-        status: "ASSIGNED",
-        timelineRemarks: `Assigned maintenance technician: ${assignName}`,
+      await api.patch(`/complaints/${editTicket.id}`, {
+        roomNumber: editRoomNumber,
+        residentName: editResidentName,
+        mobileNumber: editMobileNumber,
+        categoryId: editCategoryId || null,
+        categoryName: editCategoryName,
+        title: editTitle,
+        description: editDescription,
+        priority: editPriority,
+        preferredVisitTime: editPreferredVisitTime,
       });
-      setAssignOpen(false);
-      setSelectedTicket(null);
-      setAssignName("");
+      setSuccess("Complaint ticket updated successfully.");
+      setEditOpen(false);
       fetchComplaints();
-      setSuccess("Assigned technician successfully.");
     } catch (err: any) {
       console.error(err);
-      setError("Failed to assign technician.");
+      setError(err.response?.data?.error || "Failed to update complaint ticket.");
     } finally {
-      setAssignSubmitting(false);
+      setEditSubmitting(false);
+    }
+  };
+
+  const handleDeleteComplaint = async (id: string) => {
+    if (!window.confirm("Are you sure you want to delete this complaint?")) return;
+    setError(null);
+    setSuccess(null);
+    try {
+      await api.delete(`/complaints/${id}`);
+      setSuccess("Complaint ticket deleted successfully.");
+      fetchComplaints();
+    } catch (err: any) {
+      console.error(err);
+      setError(err.response?.data?.error || "Failed to delete complaint ticket.");
     }
   };
 
@@ -494,6 +540,7 @@ export default function EnterpriseComplaintsDashboard() {
           <Tab label="Complaints Tickets" sx={{ fontWeight: 700 }} />
           <Tab label="Master Categories" icon={<CategoryIcon />} iconPosition="start" sx={{ fontWeight: 700 }} />
           <Tab label="QR Code Manager" icon={<QrCodeIcon />} iconPosition="start" sx={{ fontWeight: 700 }} />
+          <Tab label="Staff Directory" icon={<TechnicianIcon />} iconPosition="start" sx={{ fontWeight: 700 }} />
         </Tabs>
 
         {/* TAB 1: COMPLAINTS TICKET LIST */}
@@ -643,26 +690,56 @@ export default function EnterpriseComplaintsDashboard() {
                           <Divider sx={{ my: 1.5 }} />
 
                           <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
-                            <Box sx={{ display: "flex", gap: 2, fontSize: 13, color: "text.secondary" }}>
+                            <Box sx={{ display: "flex", gap: 2, fontSize: 13, color: "text.secondary", alignItems: "center", flexWrap: "wrap" }}>
                               <span>🏠 Room: <strong>{comp.roomNumber}</strong></span>
                               {comp.residentName && <span>👤 Resident: <strong>{comp.residentName}</strong></span>}
-                              {comp.mobileNumber && <span>📞 Phone: <strong>{comp.mobileNumber}</strong></span>}
-                              {comp.assignedTo && <span>🔧 Tech: <strong style={{ color: "#0284c7" }}>{comp.assignedTo}</strong></span>}
+                              {comp.mobileNumber && (
+                                <span style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                                  📞 Resident: <strong>{comp.mobileNumber}</strong>
+                                  <IconButton
+                                    size="small"
+                                    href={`tel:${comp.mobileNumber}`}
+                                    sx={{ p: 0.2, ml: 0.5 }}
+                                    color="info"
+                                    title="Call Resident"
+                                  >
+                                    <PhoneIcon sx={{ fontSize: 16 }} />
+                                  </IconButton>
+                                  <IconButton
+                                    size="small"
+                                    href={`https://wa.me/${comp.mobileNumber.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(
+                                      `Hi ${comp.residentName || "Resident"}, I am contacting you regarding your complaint: "${comp.title}" (Room ${comp.roomNumber}).`
+                                    )}`}
+                                    target="_blank"
+                                    sx={{ p: 0.2 }}
+                                    color="success"
+                                    title="WhatsApp Resident"
+                                  >
+                                    <WhatsAppIcon sx={{ fontSize: 16 }} />
+                                  </IconButton>
+                                </span>
+                              )}
                             </Box>
 
                             <Box sx={{ display: "flex", gap: 1 }}>
                               <Button
                                 size="small"
                                 variant="outlined"
-                                color="info"
-                                startIcon={<AssignIcon />}
-                                onClick={() => {
-                                  setSelectedTicket(comp);
-                                  setAssignName(comp.assignedTo || "");
-                                  setAssignOpen(true);
-                                }}
+                                color="primary"
+                                startIcon={<EditIcon />}
+                                onClick={() => handleOpenEdit(comp)}
                               >
-                                {comp.assignedTo ? "Reassign Tech" : "Assign Tech"}
+                                Edit
+                              </Button>
+
+                              <Button
+                                size="small"
+                                variant="outlined"
+                                color="error"
+                                startIcon={<DeleteIcon />}
+                                onClick={() => handleDeleteComplaint(comp.id)}
+                              >
+                                Delete
                               </Button>
 
                               <Button
@@ -851,6 +928,89 @@ export default function EnterpriseComplaintsDashboard() {
             )}
           </Box>
         </CustomTabPanel>
+
+        {/* TAB 4: STAFF DIRECTORY */}
+        <CustomTabPanel value={tabIndex} index={3}>
+          <Box sx={{ px: 3, pb: 3 }}>
+            <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 3 }}>
+              <Box>
+                <Typography variant="h6" sx={{ fontWeight: 800 }}>
+                  Property Maintenance Staff & Technicians
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  Direct contact information for property electricians, plumbers, caretakers, and cleaners.
+                </Typography>
+              </Box>
+            </Box>
+
+            {staffList.length === 0 ? (
+              <Box sx={{ textAlign: "center", py: 8, border: "2px dashed #cbd5e1", borderRadius: 3 }}>
+                <TechnicianIcon sx={{ fontSize: 48, color: "#94a3b8", mb: 1 }} />
+                <Typography color="text.secondary" sx={{ fontWeight: 600 }}>
+                  No staff members added for this property yet.
+                </Typography>
+                <Button variant="outlined" sx={{ mt: 2 }} component={Link} href="/staff">
+                  Add Staff Member
+                </Button>
+              </Box>
+            ) : (
+              <Grid container spacing={3}>
+                {staffList.map((staff) => (
+                  <Grid size={{ xs: 12, sm: 6, md: 4 }} key={staff.id}>
+                    <Card sx={{ border: "1px solid #e2e8f0", borderRadius: 3, p: 2 }}>
+                      <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 2 }}>
+                        <Avatar sx={{ bgcolor: "#0284c7", width: 44, height: 44, fontWeight: 700 }}>
+                          {staff.name.charAt(0).toUpperCase()}
+                        </Avatar>
+                        <Box sx={{ flexGrow: 1 }}>
+                          <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
+                            {staff.name}
+                          </Typography>
+                          <Chip
+                            label={staff.role}
+                            size="small"
+                            color="primary"
+                            sx={{ height: 20, fontSize: 10, fontWeight: 700 }}
+                          />
+                        </Box>
+                      </Box>
+
+                      <Typography variant="body2" sx={{ color: "#475569", mb: 2, fontWeight: 600 }}>
+                        📞 {staff.phone} {staff.shift && `(${staff.shift} Shift)`}
+                      </Typography>
+
+                      <Box sx={{ display: "flex", gap: 1 }}>
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          color="info"
+                          startIcon={<PhoneIcon />}
+                          href={`tel:${staff.phone}`}
+                          sx={{ textTransform: "none", flexGrow: 1 }}
+                        >
+                          Call
+                        </Button>
+                        <Button
+                          size="small"
+                          variant="contained"
+                          color="success"
+                          startIcon={<WhatsAppIcon />}
+                          href={`https://wa.me/${staff.phone.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(
+                            `Hello ${staff.name}, is there any update on the property tasks?`
+                          )}`}
+                          target="_blank"
+                          sx={{ textTransform: "none", flexGrow: 1 }}
+                        >
+                          WhatsApp
+                        </Button>
+                      </Box>
+                    </Card>
+                  </Grid>
+                ))}
+              </Grid>
+            )}
+          </Box>
+        </CustomTabPanel>
       </Paper>
 
       {/* Category Dialog */}
@@ -931,51 +1091,106 @@ export default function EnterpriseComplaintsDashboard() {
         </form>
       </Dialog>
 
-      {/* Quick Assign Dialog */}
-      <Dialog open={assignOpen} onClose={() => setAssignOpen(false)} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ fontWeight: 800 }}>Assign Maintenance Technician</DialogTitle>
-        <form onSubmit={handleQuickAssign}>
+      {/* Edit Complaint Dialog */}
+      <Dialog open={editOpen} onClose={() => setEditOpen(false)} maxWidth="sm" fullWidth>
+        <DialogTitle sx={{ fontWeight: 800 }}>Edit Complaint Ticket</DialogTitle>
+        <form onSubmit={handleSaveEdit}>
           <DialogContent>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-              Assign technician for Ticket #{selectedTicket?.complaintNumber} ({selectedTicket?.categoryName})
-            </Typography>
-
-            {staffList.length > 0 && (
-              <TextField
-                select
-                label="Select Staff / Technician"
-                fullWidth
-                value={selectedStaffId}
-                onChange={(e) => {
-                  const found = staffList.find((s) => s.id === e.target.value);
-                  if (found) {
-                    setSelectedStaffId(found.id);
-                    setAssignName(`${found.name} (${found.role}) - ${found.phone}`);
-                  }
-                }}
-                sx={{ mb: 2 }}
-              >
-                {staffList.map((s) => (
-                  <MenuItem key={s.id} value={s.id}>
-                    {s.name} ({s.role}) - {s.phone}
-                  </MenuItem>
-                ))}
-              </TextField>
-            )}
-
-            <TextField
-              label="Technician Name & Phone *"
-              placeholder="e.g. Kailash Sharma (Electrician) - 9876543224"
-              fullWidth
-              required
-              value={assignName}
-              onChange={(e) => setAssignName(e.target.value)}
-            />
+            <Grid container spacing={2}>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  label="Room Number *"
+                  fullWidth
+                  required
+                  value={editRoomNumber}
+                  onChange={(e) => setEditRoomNumber(e.target.value)}
+                />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  label="Resident Name"
+                  fullWidth
+                  value={editResidentName}
+                  onChange={(e) => setEditResidentName(e.target.value)}
+                />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  label="Resident Mobile"
+                  fullWidth
+                  value={editMobileNumber}
+                  onChange={(e) => setEditMobileNumber(e.target.value)}
+                />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  select
+                  label="Category *"
+                  fullWidth
+                  required
+                  value={editCategoryName}
+                  onChange={(e) => {
+                    setEditCategoryName(e.target.value);
+                    const matched = categories.find((c) => c.name === e.target.value);
+                    if (matched) setEditCategoryId(matched.id);
+                  }}
+                >
+                  {categories.map((cat) => (
+                    <MenuItem key={cat.id} value={cat.name}>
+                      {cat.name}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  select
+                  label="Priority *"
+                  fullWidth
+                  required
+                  value={editPriority}
+                  onChange={(e) => setEditPriority(e.target.value as any)}
+                >
+                  <MenuItem value="LOW">LOW</MenuItem>
+                  <MenuItem value="MEDIUM">MEDIUM</MenuItem>
+                  <MenuItem value="HIGH">HIGH</MenuItem>
+                </TextField>
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  label="Preferred Visit Time"
+                  fullWidth
+                  value={editPreferredVisitTime}
+                  onChange={(e) => setEditPreferredVisitTime(e.target.value)}
+                  placeholder="e.g. Morning, Evening"
+                />
+              </Grid>
+              <Grid size={{ xs: 12 }}>
+                <TextField
+                  label="Complaint Title *"
+                  fullWidth
+                  required
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                />
+              </Grid>
+              <Grid size={{ xs: 12 }}>
+                <TextField
+                  label="Description *"
+                  fullWidth
+                  required
+                  multiline
+                  rows={3}
+                  value={editDescription}
+                  onChange={(e) => setEditDescription(e.target.value)}
+                />
+              </Grid>
+            </Grid>
           </DialogContent>
           <DialogActions sx={{ p: 3 }}>
-            <Button onClick={() => setAssignOpen(false)}>Cancel</Button>
-            <Button type="submit" variant="contained" disabled={assignSubmitting}>
-              Confirm Assignment
+            <Button onClick={() => setEditOpen(false)}>Cancel</Button>
+            <Button type="submit" variant="contained" disabled={editSubmitting}>
+              {editSubmitting ? "Saving..." : "Save Changes"}
             </Button>
           </DialogActions>
         </form>

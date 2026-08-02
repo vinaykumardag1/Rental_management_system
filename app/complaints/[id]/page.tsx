@@ -33,6 +33,7 @@ import {
   WhatsApp as WhatsAppIcon,
   Image as ImageIcon,
   Edit as EditIcon,
+  Delete as DeleteIcon,
   CheckCircle as CheckCircleIcon,
   Build as TechnicianIcon,
   Person as PersonIcon,
@@ -63,10 +64,19 @@ export default function ComplaintDetailPage({
   const [statusRemarks, setStatusRemarks] = useState("");
   const [updating, setUpdating] = useState(false);
 
-  // Assign Tech State
-  const [assignOpen, setAssignOpen] = useState(false);
-  const [selectedStaffId, setSelectedStaffId] = useState("");
-  const [assignedToName, setAssignedToName] = useState("");
+  // Edit Complaint State
+  const [editOpen, setEditOpen] = useState(false);
+  const [editRoomNumber, setEditRoomNumber] = useState("");
+  const [editResidentName, setEditResidentName] = useState("");
+  const [editMobileNumber, setEditMobileNumber] = useState("");
+  const [editCategoryId, setEditCategoryId] = useState("");
+  const [editCategoryName, setEditCategoryName] = useState("");
+  const [editTitle, setEditTitle] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [editPriority, setEditPriority] = useState<"LOW" | "MEDIUM" | "HIGH">("MEDIUM");
+  const [editPreferredVisitTime, setEditPreferredVisitTime] = useState("");
+  const [editSubmitting, setEditSubmitting] = useState(false);
+  const [categories, setCategories] = useState<any[]>([]);
 
   // Internal Note State
   const [noteOpen, setNoteOpen] = useState(false);
@@ -84,7 +94,6 @@ export default function ComplaintDetailPage({
       const res = await api.get(`/complaints/${id}`);
       setComplaint(res.data);
       setNewStatus(res.data.status);
-      setAssignedToName(res.data.assignedTo || "");
 
       // Fetch Staff for PG
       if (res.data.pgId) {
@@ -93,6 +102,13 @@ export default function ComplaintDetailPage({
           const staffData = await staffRes.json();
           setStaffList(staffData);
         }
+      }
+
+      // Fetch Categories
+      const catRes = await fetch("/api/complaints/categories");
+      if (catRes.ok) {
+        const catData = await catRes.json();
+        setCategories(catData);
       }
     } catch (err: any) {
       console.error(err);
@@ -153,31 +169,58 @@ export default function ComplaintDetailPage({
     }
   };
 
-  const handleAssignTech = async (e: React.FormEvent) => {
+  const handleOpenEdit = () => {
+    setEditRoomNumber(complaint.roomNumber || "");
+    setEditResidentName(complaint.residentName || "");
+    setEditMobileNumber(complaint.mobileNumber || "");
+    setEditCategoryId(complaint.categoryId || "");
+    setEditCategoryName(complaint.categoryName || "");
+    setEditTitle(complaint.title || "");
+    setEditDescription(complaint.description || "");
+    setEditPriority(complaint.priority || "MEDIUM");
+    setEditPreferredVisitTime(complaint.preferredVisitTime || "");
+    setEditOpen(true);
+  };
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!assignedToName.trim()) return;
-    setUpdating(true);
+    setEditSubmitting(true);
+    setError(null);
+    setSuccess(null);
     try {
-      await api.patch(`/pg/${complaint.pgId}/complaints?complaintId=${complaint.id}`, {
-        assignedTo: assignedToName.trim(),
-        status: complaint.status === "NEW" ? "ASSIGNED" : complaint.status,
-        timelineRemarks: `Assigned technician: ${assignedToName.trim()}`,
+      await api.patch(`/complaints/${complaint.id}`, {
+        roomNumber: editRoomNumber,
+        residentName: editResidentName,
+        mobileNumber: editMobileNumber,
+        categoryId: editCategoryId || null,
+        categoryName: editCategoryName,
+        title: editTitle,
+        description: editDescription,
+        priority: editPriority,
+        preferredVisitTime: editPreferredVisitTime,
       });
-      setAssignOpen(false);
+      setSuccess("Complaint ticket updated successfully.");
+      setEditOpen(false);
       fetchDetail();
-      setSuccess("Technician assigned successfully.");
     } catch (err: any) {
       console.error(err);
-      setError("Failed to assign technician.");
+      setError(err.response?.data?.error || "Failed to update complaint ticket.");
     } finally {
-      setUpdating(false);
+      setEditSubmitting(false);
     }
   };
 
-  const handleSelectStaffForAssignment = (staffMember: any) => {
-    const formattedName = `${staffMember.name} (${staffMember.role}) - ${staffMember.phone}`;
-    setAssignedToName(formattedName);
-    setSelectedStaffId(staffMember.id);
+  const handleDeleteComplaint = async () => {
+    if (!window.confirm("Are you sure you want to delete this complaint?")) return;
+    setError(null);
+    setSuccess(null);
+    try {
+      await api.delete(`/complaints/${complaint.id}`);
+      router.push("/complaints");
+    } catch (err: any) {
+      console.error(err);
+      setError(err.response?.data?.error || "Failed to delete complaint ticket.");
+    }
   };
 
   const handleAddInternalNote = async (e: React.FormEvent) => {
@@ -299,8 +342,11 @@ export default function ComplaintDetailPage({
           </Box>
 
           <Box sx={{ display: "flex", gap: 1 }}>
-            <Button variant="outlined" color="info" startIcon={<AssignIcon />} onClick={() => setAssignOpen(true)}>
-              {complaint.assignedTo ? "Change Technician" : "Assign Technician"}
+            <Button variant="outlined" color="primary" startIcon={<EditIcon />} onClick={handleOpenEdit}>
+              Edit Ticket
+            </Button>
+            <Button variant="outlined" color="error" startIcon={<DeleteIcon />} onClick={handleDeleteComplaint}>
+              Delete Ticket
             </Button>
             <Button variant="outlined" color="warning" onClick={() => setStatusOpen(true)}>
               Change Status
@@ -433,18 +479,6 @@ export default function ComplaintDetailPage({
                               sx={{ textTransform: "none", flexGrow: 1 }}
                             >
                               WhatsApp
-                            </Button>
-                            <Button
-                              size="small"
-                              variant="contained"
-                              color="primary"
-                              onClick={() => {
-                                handleSelectStaffForAssignment(staff);
-                                setAssignOpen(true);
-                              }}
-                              sx={{ textTransform: "none" }}
-                            >
-                              Assign
                             </Button>
                           </Box>
                         </CardContent>
@@ -707,48 +741,106 @@ export default function ComplaintDetailPage({
         </form>
       </Dialog>
 
-      {/* Assign Tech Dialog */}
-      <Dialog open={assignOpen} onClose={() => setAssignOpen(false)} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ fontWeight: 800 }}>Assign Maintenance Staff</DialogTitle>
-        <form onSubmit={handleAssignTech}>
+      {/* Edit Complaint Dialog */}
+      <Dialog open={editOpen} onClose={() => setEditOpen(false)} maxWidth="sm" fullWidth>
+        <DialogTitle sx={{ fontWeight: 800 }}>Edit Complaint Ticket</DialogTitle>
+        <form onSubmit={handleSaveEdit}>
           <DialogContent>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-              Select a staff member from your property list or enter name below:
-            </Typography>
-
-            {staffList.length > 0 && (
-              <TextField
-                select
-                label="Select Staff Member"
-                fullWidth
-                value={selectedStaffId}
-                onChange={(e) => {
-                  const found = staffList.find((s) => s.id === e.target.value);
-                  if (found) handleSelectStaffForAssignment(found);
-                }}
-                sx={{ mb: 2 }}
-              >
-                {staffList.map((s) => (
-                  <MenuItem key={s.id} value={s.id}>
-                    {s.name} ({s.role}) - {s.phone}
-                  </MenuItem>
-                ))}
-              </TextField>
-            )}
-
-            <TextField
-              label="Assigned Person Name & Details *"
-              placeholder="e.g. Kailash Sharma (Electrician) - 9876543224"
-              fullWidth
-              required
-              value={assignedToName}
-              onChange={(e) => setAssignedToName(e.target.value)}
-            />
+            <Grid container spacing={2}>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  label="Room Number *"
+                  fullWidth
+                  required
+                  value={editRoomNumber}
+                  onChange={(e) => setEditRoomNumber(e.target.value)}
+                />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  label="Resident Name"
+                  fullWidth
+                  value={editResidentName}
+                  onChange={(e) => setEditResidentName(e.target.value)}
+                />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  label="Resident Mobile"
+                  fullWidth
+                  value={editMobileNumber}
+                  onChange={(e) => setEditMobileNumber(e.target.value)}
+                />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  select
+                  label="Category *"
+                  fullWidth
+                  required
+                  value={editCategoryName}
+                  onChange={(e) => {
+                    setEditCategoryName(e.target.value);
+                    const matched = categories.find((c) => c.name === e.target.value);
+                    if (matched) setEditCategoryId(matched.id);
+                  }}
+                >
+                  {categories.map((cat) => (
+                    <MenuItem key={cat.id} value={cat.name}>
+                      {cat.name}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  select
+                  label="Priority *"
+                  fullWidth
+                  required
+                  value={editPriority}
+                  onChange={(e) => setEditPriority(e.target.value as any)}
+                >
+                  <MenuItem value="LOW">LOW</MenuItem>
+                  <MenuItem value="MEDIUM">MEDIUM</MenuItem>
+                  <MenuItem value="HIGH">HIGH</MenuItem>
+                </TextField>
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  label="Preferred Visit Time"
+                  fullWidth
+                  value={editPreferredVisitTime}
+                  onChange={(e) => setEditPreferredVisitTime(e.target.value)}
+                  placeholder="e.g. Morning, Evening"
+                />
+              </Grid>
+              <Grid size={{ xs: 12 }}>
+                <TextField
+                  label="Complaint Title *"
+                  fullWidth
+                  required
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                />
+              </Grid>
+              <Grid size={{ xs: 12 }}>
+                <TextField
+                  label="Description *"
+                  fullWidth
+                  required
+                  multiline
+                  rows={3}
+                  value={editDescription}
+                  onChange={(e) => setEditDescription(e.target.value)}
+                />
+              </Grid>
+            </Grid>
           </DialogContent>
           <DialogActions sx={{ p: 3 }}>
-            <Button onClick={() => setAssignOpen(false)}>Cancel</Button>
-            <Button type="submit" variant="contained" disabled={updating}>
-              Confirm Assignment
+            <Button onClick={() => setEditOpen(false)}>Cancel</Button>
+            <Button type="submit" variant="contained" disabled={editSubmitting}>
+              {editSubmitting ? "Saving..." : "Save Changes"}
             </Button>
           </DialogActions>
         </form>

@@ -58,6 +58,44 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Property not found." }, { status: 404 });
     }
 
+    // 1.5 Rate Limiting Check (Dynamic MAX_COMPLAINTS_PER_DAY setting)
+    const limitSetting = await prisma.settings.findUnique({
+      where: {
+        pgId_key: {
+          pgId: propertyId,
+          key: "MAX_COMPLAINTS_PER_DAY",
+        },
+      },
+    });
+
+    const maxComplaintsPerDay = limitSetting && !isNaN(parseInt(limitSetting.value, 10))
+      ? parseInt(limitSetting.value, 10)
+      : 10;
+
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+
+    const endOfToday = new Date();
+    endOfToday.setHours(23, 59, 59, 999);
+
+    const complaintsCountToday = await prisma.complaint.count({
+      where: {
+        pgId: propertyId,
+        createdAt: {
+          gte: startOfToday,
+          lte: endOfToday,
+        },
+      },
+    });
+
+    if (complaintsCountToday >= maxComplaintsPerDay) {
+      return NextResponse.json(
+        { error: `The daily complaint submission limit (${maxComplaintsPerDay}) for this property has been reached. Please contact property staff directly.` },
+        { status: 429 }
+      );
+    }
+
+
     // 2. Resolve or verify Category ID
     let finalCategoryId = categoryId;
     let finalCategoryName = categoryName;

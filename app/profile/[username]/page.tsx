@@ -78,6 +78,7 @@ export default function ProfilePage({ params }: ProfilePageProps) {
     upiId: "",
     upiPayeeName: "",
     termsAndConditions: "",
+    maxComplaintsPerDay: "10",
   });
   const [settingsLoading, setSettingsLoading] = useState(false);
   const [settingsSubmitting, setSettingsSubmitting] = useState(false);
@@ -141,6 +142,7 @@ export default function ProfilePage({ params }: ProfilePageProps) {
           upiId: res.data.UPI_ID || "",
           upiPayeeName: res.data.UPI_PAYEE_NAME || "",
           termsAndConditions: res.data.TERMS_AND_CONDITIONS || "",
+          maxComplaintsPerDay: res.data.MAX_COMPLAINTS_PER_DAY || "10",
         });
       } catch (err: any) {
         console.error("Failed to load PG settings:", err);
@@ -170,6 +172,7 @@ export default function ProfilePage({ params }: ProfilePageProps) {
         UPI_ID: upiForm.upiId,
         UPI_PAYEE_NAME: upiForm.upiPayeeName,
         TERMS_AND_CONDITIONS: upiForm.termsAndConditions,
+        MAX_COMPLAINTS_PER_DAY: upiForm.maxComplaintsPerDay,
       });
       setSettingsSuccess("Property settings saved successfully.");
     } catch (err: any) {
@@ -179,6 +182,7 @@ export default function ProfilePage({ params }: ProfilePageProps) {
       setSettingsSubmitting(false);
     }
   };
+
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm((prev) => ({
@@ -652,6 +656,21 @@ export default function ProfilePage({ params }: ProfilePageProps) {
                           placeholder="e.g. Royal PG Accommodations"
                           disabled={settingsLoading}
                           helperText="Name displayed on the tenant's payment app during verification"
+                        />
+                      </Grid>
+
+                      <Grid size={{ xs: 12 }}>
+                        <TextField
+                          required
+                          fullWidth
+                          type="number"
+                          label="Daily Complaint Submission Limit"
+                          name="maxComplaintsPerDay"
+                          value={upiForm.maxComplaintsPerDay}
+                          onChange={handleUpiChange}
+                          placeholder="e.g. 10"
+                          disabled={settingsLoading}
+                          helperText="Maximum number of complaints allowed per day for this property (prevents spam and high API billing)"
                         />
                       </Grid>
 
