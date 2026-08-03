@@ -20,7 +20,11 @@ import {
   TableBody,
   Alert,
   IconButton,
+  TextField,
+  CircularProgress,
+  Snackbar,
 } from "@mui/material";
+import api from "@/lib/api";
 import {
   People as PeopleIcon,
   Bed as BedIcon,
@@ -62,6 +66,51 @@ export default function RegularUserOverview({
   const { language, t } = useLanguage();
 
   const isGlobalPortfolio = stats?.properties !== undefined;
+
+  // Support ticket states
+  const [supportComplaints, setSupportComplaints] = React.useState<any[]>([]);
+  const [loadingSupport, setLoadingSupport] = React.useState(true);
+  const [supportTitle, setSupportTitle] = React.useState("");
+  const [supportDesc, setSupportDesc] = React.useState("");
+  const [submittingSupport, setSubmittingSupport] = React.useState(false);
+  const [supportSnackbar, setSupportSnackbar] = React.useState({ open: false, message: "", severity: "success" as "success" | "error" });
+
+  const fetchSupportComplaints = React.useCallback(async () => {
+    try {
+      const res = await api.get("/owner/complaints");
+      if (res.data && res.data.complaints) {
+        setSupportComplaints(res.data.complaints);
+      }
+    } catch (err) {
+      console.error("Failed to load owner support complaints:", err);
+    } finally {
+      setLoadingSupport(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    fetchSupportComplaints();
+  }, [fetchSupportComplaints]);
+
+  const handleSupportSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!supportTitle.trim() || !supportDesc.trim()) return;
+    setSubmittingSupport(true);
+    try {
+      await api.post("/owner/complaints", {
+        title: supportTitle,
+        description: supportDesc,
+      });
+      setSupportSnackbar({ open: true, message: "Support ticket submitted to admin successfully!", severity: "success" });
+      setSupportTitle("");
+      setSupportDesc("");
+      fetchSupportComplaints();
+    } catch (err: any) {
+      setSupportSnackbar({ open: true, message: err.response?.data?.error || "Submission failed.", severity: "error" });
+    } finally {
+      setSubmittingSupport(false);
+    }
+  };
 
   const handlePropertyNavigate = (pgId: string, path: string) => {
     const selected = pgs.find((p) => p.id === pgId);
@@ -338,6 +387,7 @@ export default function RegularUserOverview({
           {language === "hi" ? "सबसे ज्यादा इस्तेमाल होने वाले फीचर्स" : language === "te" ? "ఎక్కువగా ఉపయోగించే విశేషాలు" : "Most Used Features"}
         </Typography>
         {renderQuickActions()}
+        {renderSupportSection()}
       </Box>
     );
   }
@@ -404,6 +454,7 @@ export default function RegularUserOverview({
         {language === "hi" ? "सबसे ज्यादा इस्तेमाल होने वाले फीचर्स" : language === "te" ? "ఎక్కువగా ఉపయోగించే విశేషాలు" : "Most Used Features"}
       </Typography>
       {renderQuickActions()}
+      {renderSupportSection()}
     </>
   );
 
@@ -532,6 +583,142 @@ export default function RegularUserOverview({
           </Grid>
         ))}
       </Grid>
+    );
+  }
+
+  function renderSupportSection() {
+    return (
+      <Box sx={{ mt: 5 }}>
+        <Typography variant="h6" sx={{ fontWeight: 800, mb: 2 }}>
+          {language === "hi" ? "प्लेटफ़ॉर्म सपोर्ट और फीडबैक" : language === "te" ? "ప్లాట్‌ఫారమ్ మద్దతు & అభిప్రాయం" : "Platform Support & Feedback"}
+        </Typography>
+        <Grid container spacing={3}>
+          <Grid size={{ xs: 12, md: 5 }}>
+            <Paper sx={{ p: 3, borderRadius: 4, border: "1px solid", borderColor: "divider" }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1 }}>
+                {language === "hi" ? "नया सपोर्ट टिकट सबमिट करें" : language === "te" ? "కొత్త మద్దతు టికెట్ సమర్పించండి" : "Submit a New Support Ticket"}
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
+                {language === "hi"
+                  ? "यदि आपको प्लेटफ़ॉर्म में कोई समस्या आ रही है, तो कृपया यहाँ विवरण लिखें। सुपर एडमिन इसे हल कर देंगे।"
+                  : language === "te"
+                  ? "మీరు ప్లాట్‌ఫారమ్‌లో ఏదైనా సమస్యను ఎదుర్కొంటే, దయచేసి వివరాలను ఇక్కడ రాయండి. సూపర్ అడ్మిన్ దానిని పరిష్కరిస్తారు."
+                  : "If you are facing any issues with the platform, please write details here. The platform admin will resolve it."}
+              </Typography>
+              <form onSubmit={handleSupportSubmit}>
+                <TextField
+                  label={language === "hi" ? "शीर्षक / विषय *" : language === "te" ? "శీర్షిక / విషయం *" : "Title / Subject *"}
+                  value={supportTitle}
+                  onChange={(e) => setSupportTitle(e.target.value)}
+                  fullWidth
+                  required
+                  size="small"
+                  sx={{ mb: 2 }}
+                />
+                <TextField
+                  label={language === "hi" ? "शिकायत का विवरण *" : language === "te" ? "ఫిర్యాదు వివరాలు *" : "Detailed Description *"}
+                  value={supportDesc}
+                  onChange={(e) => setSupportDesc(e.target.value)}
+                  fullWidth
+                  required
+                  multiline
+                  rows={4}
+                  size="small"
+                  sx={{ mb: 2.5 }}
+                />
+                <Button
+                  type="submit"
+                  variant="contained"
+                  fullWidth
+                  disabled={submittingSupport}
+                  sx={{ borderRadius: 2.5, textTransform: "none", fontWeight: 700 }}
+                >
+                  {submittingSupport
+                    ? (language === "hi" ? "भेज रहा है..." : language === "te" ? "పంపుతోంది..." : "Submitting...")
+                    : (language === "hi" ? "एडमिन को शिकायत भेजें" : language === "te" ? "అడ్మిన్‌కు పంపండి" : "Submit Ticket to Admin")}
+                </Button>
+              </form>
+            </Paper>
+          </Grid>
+          <Grid size={{ xs: 12, md: 7 }}>
+            <Paper sx={{ p: 3, borderRadius: 4, border: "1px solid", borderColor: "divider", minHeight: 330, display: "flex", flexDirection: "column" }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 2 }}>
+                {language === "hi" ? "टिकट का इतिहास और स्थिति" : language === "te" ? "టికెట్ చరిత్ర & స్థితి" : "Ticket History & Status"}
+              </Typography>
+              {loadingSupport ? (
+                <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}>
+                  <CircularProgress size={30} />
+                </Box>
+              ) : supportComplaints.length > 0 ? (
+                <TableContainer sx={{ flexGrow: 1, maxHeight: 320 }}>
+                  <Table size="small" stickyHeader>
+                    <TableHead>
+                      <TableRow>
+                        <TableCell sx={{ fontWeight: 700 }}>Ticket No</TableCell>
+                        <TableCell sx={{ fontWeight: 700 }}>Title</TableCell>
+                        <TableCell sx={{ fontWeight: 700 }} align="center">Status</TableCell>
+                        <TableCell sx={{ fontWeight: 700 }}>Remarks</TableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {supportComplaints.map((c) => {
+                        const isResolved = c.status === "RESOLVED";
+                        return (
+                          <TableRow key={c.id} hover>
+                            <TableCell sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>{c.complaintNumber}</TableCell>
+                            <TableCell>
+                              <Typography variant="body2" sx={{ fontWeight: 600 }}>{c.title}</Typography>
+                              <Typography variant="caption" color="text.secondary" sx={{ display: "block", maxWidth: 150, overflow: "hidden", textOverflow: "ellipsis" }}>
+                                {c.description}
+                              </Typography>
+                            </TableCell>
+                            <TableCell align="center">
+                              <Chip
+                                label={c.status}
+                                size="small"
+                                color={isResolved ? "success" : c.status === "IN_PROGRESS" ? "warning" : "info"}
+                                sx={{ fontWeight: 700, borderRadius: 1 }}
+                              />
+                            </TableCell>
+                            <TableCell>
+                              {c.resolutionNotes ? (
+                                <Typography variant="body2" color="success.main" sx={{ fontWeight: 550 }}>
+                                  {c.resolutionNotes}
+                                </Typography>
+                              ) : (
+                                <Typography variant="caption" color="text.secondary">
+                                  Awaiting resolution
+                                </Typography>
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+              ) : (
+                <Box sx={{ display: "flex", flexGrow: 1, alignItems: "center", justifyContent: "center", minHeight: 180 }}>
+                  <Typography variant="body2" color="text.secondary">
+                    No support tickets submitted yet.
+                  </Typography>
+                </Box>
+              )}
+            </Paper>
+          </Grid>
+        </Grid>
+
+        <Snackbar
+          open={supportSnackbar.open}
+          autoHideDuration={6000}
+          onClose={() => setSupportSnackbar({ ...supportSnackbar, open: false })}
+          anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+        >
+          <Alert severity={supportSnackbar.severity} sx={{ width: "100%", borderRadius: 2 }}>
+            {supportSnackbar.message}
+          </Alert>
+        </Snackbar>
+      </Box>
     );
   }
 }

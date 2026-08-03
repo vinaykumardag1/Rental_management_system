@@ -119,6 +119,7 @@ model User {
   notifications Notification[]
   subscriptions Subscription[]
   collectedPayments Payment[] @relation("PaymentCollector")
+  adminComplaints AdminComplaint[] @relation("UserAdminComplaints")
   
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
@@ -759,6 +760,22 @@ model ClientInquiry {
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
+  @@index([status])
+}
+
+model AdminComplaint {
+  id              String      @id @default(uuid())
+  complaintNumber String      @unique
+  ownerId         String
+  owner           User        @relation("UserAdminComplaints", fields: [ownerId], references: [id], onDelete: Cascade)
+  title           String
+  description     String
+  status          String      @default("NEW") // NEW, IN_PROGRESS, RESOLVED, CLOSED
+  resolutionNotes String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@index([ownerId])
   @@index([status])
 }
 

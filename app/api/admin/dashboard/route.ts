@@ -12,6 +12,39 @@ export async function GET(request: Request) {
 
     // 1. Fetch system-wide counts
     const totalPGs = await prisma.pG.count();
+    const totalRooms = await prisma.room.count();
+    const totalStaff = await prisma.staff.count();
+    const totalTenants = await prisma.tenant.count();
+
+    // Total access count (user login logs)
+    const totalAccessCount = await prisma.auditLog.count({
+      where: { action: "USER_LOGIN" }
+    });
+
+    // PGs with complaints
+    const complainedPgsData = await prisma.complaint.groupBy({
+      by: ["pgId"],
+      where: {
+        status: { in: ["NEW", "ASSIGNED", "IN_PROGRESS"] }
+      },
+    });
+    const complainedPgsCount = complainedPgsData.length;
+
+    // Get WhatsApp queue stats
+    const whatsappQueueStatsData = await prisma.whatsAppMessageLog.groupBy({
+      by: ["status"],
+      _count: true,
+    });
+    const whatsappQueueStats = {
+      QUEUED: 0,
+      SENT: 0,
+      FAILED: 0,
+    };
+    whatsappQueueStatsData.forEach((stat) => {
+      if (stat.status in whatsappQueueStats) {
+        whatsappQueueStats[stat.status as keyof typeof whatsappQueueStats] = stat._count;
+      }
+    });
     
     const roleCounts = await prisma.user.groupBy({
       by: ["role"],
@@ -106,13 +139,15 @@ export async function GET(request: Request) {
       },
     });
 
-    // 6. Detailed list of all PGs with metrics (Optimized to avoid loading full room/bed hierarchies)
+    // 6. Detailed list of all PGs with metrics
     const pgs = await prisma.pG.findMany({
       select: {
         id: true,
         name: true,
         address: true,
         phone: true,
+        ownerId: true,
+        managerId: true,
         owner: {
           select: {
             name: true,
@@ -120,57 +155,37 @@ export async function GET(request: Request) {
             phone: true,
           },
         },
-        _count: {
-          select: {
-            tenants: {
-              where: { status: "ACTIVE" },
-            },
-          },
-        },
       },
       orderBy: { createdAt: "desc" },
     });
 
-    // Batch fetch rooms and beds with precise selects
-    const roomsData = await prisma.room.findMany({
-      select: {
-        floor: {
-          select: { pgId: true },
-        },
-      },
+    // Get all login audit logs count grouped by user
+    const loginAuditLogs = await prisma.auditLog.groupBy({
+      by: ["userId"],
+      where: { action: "USER_LOGIN" },
+      _count: true,
     });
-
-    const bedsData = await prisma.bed.findMany({
-      select: {
-        status: true,
-        room: {
-          select: {
-            floor: {
-              select: { pgId: true },
-            },
-          },
-        },
-      },
-    });
-
-    const pgRoomsCount: Record<string, number> = {};
-    const pgBedsCount: Record<string, number> = {};
-    const pgOccupiedBedsCount: Record<string, number> = {};
-
-    roomsData.forEach((room) => {
-      const pgId = room.floor.pgId;
-      pgRoomsCount[pgId] = (pgRoomsCount[pgId] || 0) + 1;
-    });
-
-    bedsData.forEach((bed) => {
-      const pgId = bed.room.floor.pgId;
-      pgBedsCount[pgId] = (pgBedsCount[pgId] || 0) + 1;
-      if (bed.status === "OCCUPIED") {
-        pgOccupiedBedsCount[pgId] = (pgOccupiedBedsCount[pgId] || 0) + 1;
+    const userLoginCounts: Record<string, number> = {};
+    loginAuditLogs.forEach((log) => {
+      if (log.userId) {
+        userLoginCounts[log.userId] = log._count;
       }
     });
 
+    // Get active complaints grouped by PG
+    const activeComplaintsData = await prisma.complaint.groupBy({
+      by: ["pgId"],
+      where: { status: { in: ["NEW", "ASSIGNED", "IN_PROGRESS"] } },
+      _count: true,
+    });
+    const pgActiveComplaints: Record<string, number> = {};
+    activeComplaintsData.forEach((item) => {
+      pgActiveComplaints[item.pgId] = item._count;
+    });
+
     const pgDetailsList = pgs.map((pg) => {
+      const ownerLogins = pg.ownerId ? userLoginCounts[pg.ownerId] || 0 : 0;
+      const managerLogins = pg.managerId ? userLoginCounts[pg.managerId] || 0 : 0;
       return {
         id: pg.id,
         name: pg.name,
@@ -179,10 +194,8 @@ export async function GET(request: Request) {
         ownerName: pg.owner.name,
         ownerEmail: pg.owner.email,
         ownerPhone: pg.owner.phone || "",
-        roomsCount: pgRoomsCount[pg.id] || 0,
-        bedsCount: pgBedsCount[pg.id] || 0,
-        occupiedBedsCount: pgOccupiedBedsCount[pg.id] || 0,
-        activeTenantsCount: pg._count.tenants,
+        accessCount: ownerLogins + managerLogins,
+        activeComplaintsCount: pgActiveComplaints[pg.id] || 0,
       };
     });
 
@@ -241,6 +254,12 @@ export async function GET(request: Request) {
         complaints: {
           active: openComplaints,
         },
+        totalRooms,
+        totalStaff,
+        totalTenants,
+        totalAccessCount,
+        complainedPgsCount,
+        whatsappQueueStats,
       },
       pgsList: pgDetailsList,
       chartData,

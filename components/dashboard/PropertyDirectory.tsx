@@ -28,9 +28,8 @@ export default function PropertyDirectory({ pgsList, onCreateClick, onEditClick,
               <TableCell>Property Name</TableCell>
               <TableCell>Address</TableCell>
               <TableCell>Owner Details</TableCell>
-              <TableCell align="center">Rooms Count</TableCell>
-              <TableCell align="center">Beds Occupancy</TableCell>
-              <TableCell align="center">Active Tenants</TableCell>
+              <TableCell align="center">Access Count</TableCell>
+              <TableCell align="center">Active Complaints</TableCell>
               <TableCell align="center">Status</TableCell>
               <TableCell align="center">Actions</TableCell>
             </TableRow>
@@ -38,7 +37,6 @@ export default function PropertyDirectory({ pgsList, onCreateClick, onEditClick,
           <TableBody>
             {pgsList.length > 0 ? (
               pgsList.map((pg: any) => {
-                const occRate = pg.bedsCount > 0 ? Math.round((pg.occupiedBedsCount / pg.bedsCount) * 100) : 0;
                 return (
                   <TableRow key={pg.id} hover>
                     <TableCell sx={{ fontWeight: 600 }}>{pg.name}</TableCell>
@@ -50,20 +48,20 @@ export default function PropertyDirectory({ pgsList, onCreateClick, onEditClick,
                       <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>{pg.ownerEmail}</Typography>
                       <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>{pg.ownerPhone}</Typography>
                     </TableCell>
-                    <TableCell align="center">{pg.roomsCount}</TableCell>
                     <TableCell align="center">
-                      <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                          {pg.occupiedBedsCount} / {pg.bedsCount}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary">{occRate}% Occupied</Typography>
-                      </Box>
+                      <Chip label={`${pg.accessCount || 0} Logins`} size="small" color="info" variant="outlined" sx={{ fontWeight: 700 }} />
                     </TableCell>
                     <TableCell align="center">
-                      <Chip label={`${pg.activeTenantsCount} Tenants`} size="small" color="primary" variant="outlined" />
+                      <Chip 
+                        label={`${pg.activeComplaintsCount || 0} Open`} 
+                        size="small" 
+                        color={pg.activeComplaintsCount > 0 ? "error" : "success"}
+                        variant={pg.activeComplaintsCount > 0 ? "filled" : "outlined"}
+                        sx={{ fontWeight: 700 }}
+                      />
                     </TableCell>
                     <TableCell align="center">
-                      <Chip label={pg.bedsCount > 0 ? "OPERATIONAL" : "PENDING SETUP"} color={pg.bedsCount > 0 ? "success" : "warning"} size="small" />
+                      <Chip label="OPERATIONAL" color="success" size="small" sx={{ fontWeight: 700 }} />
                     </TableCell>
                     <TableCell align="center">
                       <Box sx={{ display: "flex", gap: 1, justifyContent: "center" }}>

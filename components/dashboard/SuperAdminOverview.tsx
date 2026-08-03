@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import {
   Grid,
   Box,
@@ -17,6 +17,14 @@ import {
   TableCell,
   TableBody,
   Button,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  TextField,
+  CircularProgress,
+  Alert,
+  Snackbar,
 } from "@mui/material";
 import {
   Business as PropertyIcon,
@@ -36,7 +44,7 @@ import RevenueChart from "./RevenueChart";
 import PropertyDirectory from "./PropertyDirectory";
 import ClientLeadsManager from "./ClientLeadsManager";
 import { useLanguage } from "@/components/LanguageProvider";
-
+import api from "@/lib/api";
 
 interface SuperAdminOverviewProps {
   adminStats: any;
@@ -63,6 +71,57 @@ export default function SuperAdminOverview({
   const userBreakdown = summary?.userBreakdown || {};
   const { language, t } = useLanguage();
 
+  // Support Complaints management
+  const [complaints, setComplaints] = useState<any[]>([]);
+  const [loadingComplaints, setLoadingComplaints] = useState(true);
+  const [resolveOpen, setResolveOpen] = useState(false);
+  const [selectedComplaint, setSelectedComplaint] = useState<any>(null);
+  const [resolutionNotes, setResolutionNotes] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [snackbar, setSnackbar] = useState({ open: false, message: "", severity: "success" as "success" | "error" });
+
+  const fetchComplaints = async () => {
+    try {
+      const res = await api.get("/admin/complaints");
+      if (res.data && res.data.complaints) {
+        setComplaints(res.data.complaints);
+      }
+    } catch (err) {
+      console.error("Failed to fetch admin complaints:", err);
+    } finally {
+      setLoadingComplaints(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchComplaints();
+  }, []);
+
+  const handleResolveOpen = (complaint: any) => {
+    setSelectedComplaint(complaint);
+    setResolutionNotes(complaint.resolutionNotes || "");
+    setResolveOpen(true);
+  };
+
+  const handleResolveSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedComplaint) return;
+    setSubmitting(true);
+    try {
+      await api.patch(`/admin/complaints/${selectedComplaint.id}`, {
+        status: "RESOLVED",
+        resolutionNotes,
+      });
+      setSnackbar({ open: true, message: "Support ticket marked as resolved successfully!", severity: "success" });
+      setResolveOpen(false);
+      fetchComplaints();
+    } catch (err: any) {
+      setSnackbar({ open: true, message: err.response?.data?.error || "Failed to resolve complaint.", severity: "error" });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
     <>
       <Box sx={{ mb: 4 }}>
@@ -80,16 +139,19 @@ export default function SuperAdminOverview({
           <KPIBlock title={language === "hi" ? "संपत्तियां (पीजी)" : language === "te" ? "ఆస్తులు (PGలు)" : "Properties (PGs)"} value={summary.totalPGs || 0} caption={language === "hi" ? "पंजीकृत संपत्तियां" : language === "te" ? "నమోదిత ఆస్తులు" : "Registered properties"} icon={<PropertyIcon />} iconBg="primary.light" />
         </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2 }}>
-          <KPIBlock title={language === "hi" ? "सक्रिय किरायेदार" : language === "te" ? "యాక్టివ్ టెనెంట్లు" : "Active Tenants"} value={summary.activeTenants || 0} caption={language === "hi" ? "चेक-इन किए गए निवासी" : language === "te" ? "నివాసితులు చెక్ ఇన్ చేసారు" : "Residents checked in"} icon={<PeopleIcon />} iconBg="success.light" />
+          <KPIBlock title={language === "hi" ? "कुल कमरे" : language === "te" ? "మొత్తం గదులు" : "Total Rooms"} value={summary.totalRooms || 0} caption={language === "hi" ? "सक्रिय कमरे" : language === "te" ? "యాక్టివ్ గదులు" : "Active system rooms"} icon={<BedIcon />} iconBg="info.light" />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2.4 }}>
-          <KPIBlock title={language === "hi" ? "प्रणाली अधिभोग" : language === "te" ? "సిస్టమ్ ఆక్యుపెన్సీ" : "System Occupancy"} value={`${summary.occupiedBeds || 0} / ${summary.totalBeds || 0}`} caption={`${summary.occupancyRate || 0}% ${language === "hi" ? "अधिभोग दर" : language === "te" ? "ఆక్యుపెన్సీ రేటు" : "Occupancy rate"}`} icon={<BedIcon />} iconBg="info.light" />
+        <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2 }}>
+          <KPIBlock title={language === "hi" ? "कुल किरायेदार" : language === "te" ? "మొత్తం టెనెంట్లు" : "Total Tenants"} value={summary.totalTenants || 0} caption={language === "hi" ? "पंजीकृत निवासी" : language === "te" ? "నమోదిత నివాసితులు" : "Registered residents"} icon={<PeopleIcon />} iconBg="success.light" />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2.8 }}>
-          <KPIBlock title={language === "hi" ? "मासिक राजस्व" : language === "te" ? "నెలవారీ రాబడి" : "Monthly Revenue"} value={`₹${(summary.rent?.collected || 0).toLocaleString()}`} caption={`${language === "hi" ? "इनवॉइस किया गया" : language === "te" ? "ఇన్‌వాయిస్ చేయబడింది" : "Invoiced"}: ₹${(summary.rent?.totalInvoiced || 0).toLocaleString()}`} icon={<IncomeIcon />} iconBg="success.light" valueColor="success.main" />
+        <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2 }}>
+          <KPIBlock title={language === "hi" ? "कुल कर्मचारी" : language === "te" ? "మొత్తం సిబ్బంది" : "Total Staff"} value={summary.totalStaff || 0} caption={language === "hi" ? "परिचालन कर्मचारी" : language === "te" ? "కార్యాచరణ సిబ్బంది" : "Operational staff"} icon={<StaffIcon />} iconBg="warning.light" />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2.8 }}>
-          <KPIBlock title={language === "hi" ? "प्रणाली व्यय" : language === "te" ? "సిస్టమ్ खर्च" : "System Expenses"} value={`₹${(summary.expenses?.monthly || 0).toLocaleString()}`} caption={language === "hi" ? "परिचालन परिव्यय" : language === "te" ? "కార్యాచరణ వ్యయం" : "Operational outflow"} icon={<ExpenseIcon />} iconBg="warning.light" valueColor="error.main" />
+        <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2 }}>
+          <KPIBlock title={language === "hi" ? "सिस्टम लॉगिन्स" : language === "te" ? "సిస్టమ్ లాగిన్లు" : "System Logins"} value={summary.totalAccessCount || 0} caption={language === "hi" ? "कुल पहुंच इतिहास" : language === "te" ? "మొత్తం యాక్సెస్ చరిత్ర" : "Total access logs"} icon={<AdminIcon />} iconBg="secondary.light" />
+        </Grid>
+        <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2 }}>
+          <KPIBlock title={language === "hi" ? "शिकायत वाले पीजी" : language === "te" ? "ఫిర్యాదు ఉన్న PGలు" : "Complained PGs"} value={summary.complainedPgsCount || 0} caption={language === "hi" ? "खुले मुद्दों वाले पीजी" : language === "te" ? "ఓపెన్ ఇష్యూలతో PGలు" : "PGs with open issues"} icon={<ComplaintIcon />} iconBg="error.light" valueColor="error.main" />
         </Grid>
       </Grid>
 
@@ -118,7 +180,7 @@ export default function SuperAdminOverview({
               <Divider component="li" />
               <ListItem sx={{ px: 0, py: 1.5 }}>
                 <Avatar sx={{ bgcolor: "info.main", mr: 2 }}><StaffIcon /></Avatar>
-                <ListItemText primary={language === "hi" ? "प्रबंधक और कर्मचारी" : language === "te" ? "నిర్వాహకులు & సిబ్బంది" : "Managers & Staff"} secondary={language === "hi" ? "परिचालन संचालक" : language === "te" ? "కార్యాచరణ హ్యాండ్లర్లు" : "Operational handlers"} />
+                <ListItemText primary={language === "hi" ? "प्रबंधक और कर्मचारी" : language === "te" ? "నిర్వాహకులు & సిబ్బంది" : "Managers & Staff"} secondary={language === "hi" ? "परिचालन संचालक" : language === "te" ? "కార్యాచరణ ह్యాండ్లర్లు" : "Operational handlers"} />
                 <Chip label={(userBreakdown.MANAGER || 0) + (userBreakdown.STAFF || 0)} size="small" color="info" variant="outlined" />
               </ListItem>
               <Divider component="li" />
@@ -231,6 +293,187 @@ export default function SuperAdminOverview({
 
       {/* Existing Property Directory list */}
       <PropertyDirectory pgsList={pgsList} onCreateClick={onOpenCreate} onEditClick={onOpenEdit} onDeleteClick={onDeleteAccount} />
+
+      <Box sx={{ height: 24 }} />
+
+      {/* Owner complaints & Support requests */}
+      <Paper sx={{ p: 3, borderRadius: 3, mb: 4, border: "1px solid", borderColor: "divider" }}>
+        <Typography variant="h6" sx={{ fontWeight: 700, mb: 2, display: "flex", alignItems: "center", gap: 1 }}>
+          <ComplaintIcon color="error" /> PG Owners Support & Feedback Tickets
+        </Typography>
+        <Divider sx={{ mb: 3 }} />
+        {loadingComplaints ? (
+          <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}>
+            <CircularProgress size={30} />
+          </Box>
+        ) : complaints.length > 0 ? (
+          <TableContainer>
+            <Table size="small">
+              <TableHead sx={{ bgcolor: "action.hover" }}>
+                <TableRow>
+                  <TableCell sx={{ fontWeight: 700 }}>Ticket No</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>Owner Details</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>Title & Issue Details</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>Submitted Date</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }} align="center">Status</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }} align="center">Actions</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {complaints.map((c) => {
+                  const isResolved = c.status === "RESOLVED";
+                  return (
+                    <TableRow key={c.id} hover>
+                      <TableCell sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>{c.complaintNumber}</TableCell>
+                      <TableCell>
+                        <Typography variant="body2" sx={{ fontWeight: 600 }}>{c.owner?.name}</Typography>
+                        <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>{c.owner?.email}</Typography>
+                      </TableCell>
+                      <TableCell>
+                        <Typography variant="body2" sx={{ fontWeight: 600 }}>{c.title}</Typography>
+                        <Typography variant="caption" color="text.secondary" sx={{ display: "block", maxWidth: 300, overflow: "hidden", textOverflow: "ellipsis" }}>
+                          {c.description}
+                        </Typography>
+                        {c.resolutionNotes && (
+                          <Box sx={{ mt: 1, p: 1, bgcolor: "success.light", color: "success.contrastText", borderRadius: 1, fontSize: 11 }}>
+                            <strong>Resolution Remarks:</strong> {c.resolutionNotes}
+                          </Box>
+                        )}
+                      </TableCell>
+                      <TableCell sx={{ whiteSpace: "nowrap" }}>{new Date(c.createdAt).toLocaleDateString()}</TableCell>
+                      <TableCell align="center">
+                        <Chip
+                          label={c.status}
+                          size="small"
+                          color={isResolved ? "success" : c.status === "IN_PROGRESS" ? "warning" : "info"}
+                          sx={{ fontWeight: 700, borderRadius: 1 }}
+                        />
+                      </TableCell>
+                      <TableCell align="center">
+                        <Button
+                          variant="outlined"
+                          size="small"
+                          onClick={() => handleResolveOpen(c)}
+                          sx={{ borderRadius: 1.5, textTransform: "none", fontWeight: 700 }}
+                        >
+                          {isResolved ? "View Info" : "Resolve"}
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        ) : (
+          <Typography variant="body2" color="text.secondary" align="center" sx={{ py: 3 }}>
+            No platform support requests or complaints received from owners.
+          </Typography>
+        )}
+      </Paper>
+
+      {/* Background Services & Scheduler Status */}
+      <Paper sx={{ p: 3, borderRadius: 3, mb: 4, border: "1px solid", borderColor: "divider" }}>
+        <Typography variant="h6" sx={{ fontWeight: 700, mb: 2, display: "flex", alignItems: "center", gap: 1 }}>
+          <AdminIcon color="primary" /> Background Services & System Scheduler (Cron)
+        </Typography>
+        <Divider sx={{ mb: 3 }} />
+        <Grid container spacing={3}>
+          <Grid size={{ xs: 12, md: 6 }}>
+            <Box sx={{ p: 2.5, borderRadius: 2, bgcolor: "action.hover", height: "100%" }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1, display: "flex", alignItems: "center", gap: 1 }}>
+                <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: "success.main", display: "inline-block" }} />
+                WhatsApp Message Queue Polling
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                Runs every <strong>3 seconds</strong> to process queued WhatsApp logs and dispatch templates/messages using Meta cloud APIs.
+              </Typography>
+              <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap" }}>
+                <Chip label={`Queued: ${summary.whatsappQueueStats?.QUEUED || 0}`} color="warning" size="small" sx={{ fontWeight: 600 }} />
+                <Chip label={`Sent: ${summary.whatsappQueueStats?.SENT || 0}`} color="success" size="small" sx={{ fontWeight: 600 }} />
+                <Chip label={`Failed: ${summary.whatsappQueueStats?.FAILED || 0}`} color="error" size="small" sx={{ fontWeight: 600 }} />
+              </Box>
+            </Box>
+          </Grid>
+          <Grid size={{ xs: 12, md: 6 }}>
+            <Box sx={{ p: 2.5, borderRadius: 2, bgcolor: "action.hover", height: "100%" }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1, display: "flex", alignItems: "center", gap: 1 }}>
+                <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: "info.main", display: "inline-block" }} />
+                Daily Database Backup Job
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                Executes daily at <strong>12:00 AM (00:00)</strong> using <code>scripts/backup.ts</code> to export Postgres snapshots into local dumps.
+              </Typography>
+              <Chip label="Next run: Tonight at 12:00 AM" variant="outlined" color="primary" size="small" sx={{ fontWeight: 600 }} />
+            </Box>
+          </Grid>
+        </Grid>
+      </Paper>
+
+      {/* Resolve Dialog */}
+      <Dialog open={resolveOpen} onClose={() => setResolveOpen(false)} fullWidth maxWidth="sm">
+        <DialogTitle sx={{ fontWeight: 700 }}>
+          Resolve Ticket {selectedComplaint?.complaintNumber}
+        </DialogTitle>
+        <form onSubmit={handleResolveSubmit}>
+          <DialogContent>
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
+              Ticket Details:
+            </Typography>
+            <Box sx={{ p: 2, bgcolor: "action.hover", borderRadius: 2, mb: 3 }}>
+              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                {selectedComplaint?.title}
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                {selectedComplaint?.description}
+              </Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1.5 }}>
+                Submitted by: {selectedComplaint?.owner?.name} ({selectedComplaint?.owner?.email})
+              </Typography>
+            </Box>
+            {selectedComplaint?.status === "RESOLVED" ? (
+              <Box sx={{ p: 2, bgcolor: "success.light", color: "success.contrastText", borderRadius: 2 }}>
+                <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                  Already Resolved:
+                </Typography>
+                <Typography variant="body2" sx={{ mt: 0.5 }}>
+                  {selectedComplaint?.resolutionNotes}
+                </Typography>
+              </Box>
+            ) : (
+              <TextField
+                label="Resolution Remarks / Action Taken"
+                value={resolutionNotes}
+                onChange={(e) => setResolutionNotes(e.target.value)}
+                fullWidth
+                multiline
+                rows={4}
+                required
+                placeholder="Provide a resolution message for the PG owner..."
+              />
+            )}
+          </DialogContent>
+          <DialogActions sx={{ p: 3 }}>
+            <Button onClick={() => setResolveOpen(false)}>Close</Button>
+            {selectedComplaint?.status !== "RESOLVED" && (
+              <Button type="submit" variant="contained" disabled={submitting}>
+                {submitting ? "Saving..." : "Mark as Resolved"}
+              </Button>
+            )}
+          </DialogActions>
+        </form>
+      </Dialog>
+
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={6000}
+        onClose={() => setSnackbar({ ...snackbar, open: false })}
+        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+      >
+        <Alert severity={snackbar.severity} sx={{ width: "100%", borderRadius: 2 }}>
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
     </>
   );
 }
