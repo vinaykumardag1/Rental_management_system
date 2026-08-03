@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { notifyPgOwners, notifyTenantUser } from "@/lib/notificationService";
 import { z } from "zod";
 import { addWhatsAppJob } from "@/lib/whatsappQueue";
 import { buildPaymentConfirmationComponents } from "@/lib/whatsapp";
@@ -117,7 +118,7 @@ export async function POST(
     const txResult = await prisma.$transaction(async (tx) => {
       const rent = await tx.rent.findUnique({
         where: { id: rentId },
-        include: { tenant: true },
+        include: { tenant: true, bed: { include: { room: true } } },
       });
 
       if (!rent || rent.pgId !== pgId) {
@@ -172,8 +173,23 @@ export async function POST(
       // Update Rent aggregates and status dynamically
       const updatedRent = await updateRentTotalsAndStatus(tx, rentId);
 
-      return { payment, updatedRent };
+      return { payment, updatedRent, rent };
     });
+
+    // Notify PG Owner and Tenant
+    notifyPgOwners(
+      pgId,
+      `Payment Received: ₹${amount}`,
+      `Payment of ₹${amount} (${method}) recorded for ${txResult.rent.tenant.name} (Room ${txResult.rent.bed.room.number}).`,
+      "RENT_PENDING"
+    ).catch((e) => console.error("Notification error:", e));
+
+    notifyTenantUser(
+      txResult.rent.tenantId,
+      `Payment Confirmation: ₹${amount}`,
+      `Your payment of ₹${amount} via ${method} has been received. Remaining balance: ₹${txResult.updatedRent.remainingBalance}.`,
+      "RENT_PENDING"
+    ).catch((e) => console.error("Notification error:", e));
 
     // Auto-generate invoice if fully paid and not exists
     let invoice = await prisma.invoice.findUnique({

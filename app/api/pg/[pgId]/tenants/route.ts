@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { notifyPgOwners } from "@/lib/notificationService";
 import { z } from "zod";
 
 const approvalSchema = z.object({
@@ -212,6 +213,14 @@ export async function POST(
       where: { id: registrationId },
       data: { status: "APPROVED" },
     });
+
+    // Send notification to PG Owner / Manager
+    notifyPgOwners(
+      pgId,
+      `New Tenant Onboarded`,
+      `${newTenant.name} has been onboarded into Room ${bed.room.number} (Bed ${bed.number}) at ${pg.name}.`,
+      "TENANT"
+    ).catch((e) => console.error("Notification error:", e));
 
     // Create initial rent record for this month
     const currentDate = new Date();

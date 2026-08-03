@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { sendMail } from "@/lib/mail";
+import { notifySuperAdmins } from "@/lib/notificationService";
 
 export async function POST(request: Request) {
   try {
@@ -31,6 +32,13 @@ export async function POST(request: Request) {
         status: "NEW",
       },
     });
+
+    // Notify Super Admins in App
+    notifySuperAdmins(
+      `New Lead Inquiry: ${inquiry.name}`,
+      `New lead ${inquiry.name} (${inquiry.phone}) interested in ${inquiry.planInterest} for property ${inquiry.propertyName || "N/A"}.`,
+      "LEAD"
+    ).catch((err) => console.error("Error creating lead notification:", err));
 
     // Send email notification to Admin
     const adminEmail = process.env.ADMIN_EMAIL || process.env.SMTP_FROM?.match(/<([^>]+)>/)?.[1] || "admin@rentpgms.com";

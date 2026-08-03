@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { notifySuperAdmins } from "@/lib/notificationService";
 import { z } from "zod";
 
 const ownerComplaintSchema = z.object({
@@ -42,7 +43,19 @@ export async function POST(request: Request) {
         description: description.trim(),
         status: "NEW",
       },
+      include: {
+        owner: {
+          select: { name: true, email: true },
+        },
+      },
     });
+
+    // Notify Super Admins
+    notifySuperAdmins(
+      `New Support Ticket #${complaintNumber}`,
+      `PG Owner ${complaint.owner.name} submitted ticket: "${title.trim()}"`,
+      "COMPLAINT"
+    ).catch((e) => console.error("Error notifying super admins:", e));
 
     return NextResponse.json({ success: true, complaint }, { status: 201 });
   } catch (error: any) {

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { notifySuperAdmins } from "@/lib/notificationService";
 import type { PG } from "@prisma/client";
 import { z } from "zod";
 
@@ -117,7 +118,18 @@ export async function POST(request: Request) {
         depositAmount: data.depositAmount,
         ownerId: userId,
       },
+      include: {
+        owner: {
+          select: { name: true, email: true },
+        },
+      },
     });
+
+    notifySuperAdmins(
+      `New PG Property Created`,
+      `Owner ${pg.owner.name} registered a new property: "${pg.name}" at ${pg.address}.`,
+      "ALERT"
+    ).catch((e) => console.error("Notification error:", e));
 
     return NextResponse.json(pg, { status: 201 });
   } catch (error: any) {

@@ -17,7 +17,6 @@ import {
 } from "@mui/material";
 import {
   Menu as MenuIcon,
-  Notifications as BellIcon,
   Logout as LogoutIcon,
   Palette as PaletteIcon,
   LightMode as LightIcon,
@@ -27,6 +26,7 @@ import {
   Fullscreen as FullscreenIcon,
   FullscreenExit as FullscreenExitIcon,
 } from "@mui/icons-material";
+import NotificationPopover from "@/components/notifications/NotificationPopover";
 import type { ThemeMode, ThemePreset } from "@/lib/themeStore";
 import { LANGUAGE_OPTIONS, useLanguage } from "@/components/LanguageProvider";
 
@@ -184,11 +184,7 @@ useEffect(() => {
               <PaletteIcon fontSize="small" />
             </IconButton>
 
-            <IconButton color="inherit" size="small">
-              <Badge color="secondary" variant="dot">
-                <BellIcon fontSize="small" />
-              </Badge>
-            </IconButton>
+            <NotificationPopover />
 
             <IconButton onClick={onProfileMenuOpen} sx={{ p: 0, ml: 0.5 }}>
               <Avatar sx={{ bgcolor: "primary.main", width: 34, height: 34, fontSize: 14, fontWeight: 700 }}>
