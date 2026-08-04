@@ -1,9 +1,634 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
 datasource db {
   provider = "postgresql"
 }
 
-generator client {
-  provider = "prisma-client-js"
+model User {
+  id                String           @id @default(uuid())
+  email             String           @unique
+  passwordHash      String
+  name              String
+  phone             String?
+  role              Role             @default(PG_OWNER)
+  status            UserStatus       @default(ACTIVE)
+  isEmailVerified   Boolean          @default(false)
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  activityLogs      ActivityLog[]
+  adminComplaints   AdminComplaint[] @relation("UserAdminComplaints")
+  auditLogs         AuditLog[]
+  notifications     Notification[]
+  managedPGs        PG[]             @relation("PGManager")
+  ownedPGs          PG[]             @relation("PGOwner")
+  collectedPayments Payment[]        @relation("PaymentCollector")
+  staffProfile      Staff?           @relation("StaffUser")
+  subscriptions     Subscription[]
+  tenantProfile     Tenant?          @relation("TenantUser")
+}
+
+model Subscription {
+  id         String   @id @default(uuid())
+  userId     String
+  planName   String
+  price      Decimal  @db.Decimal(10, 2)
+  status     String
+  startDate  DateTime
+  endDate    DateTime
+  maxPGs     Int      @default(1)
+  maxTenants Int      @default(50)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PG {
+  id               String               @id @default(uuid())
+  name             String
+  address          String
+  phone            String
+  description      String?
+  images           String[]
+  foodCharges      Decimal              @default(0) @db.Decimal(10, 2)
+  electricityRate  Decimal              @default(0) @db.Decimal(10, 2)
+  waterRate        Decimal              @default(0) @db.Decimal(10, 2)
+  maintenanceRate  Decimal              @default(0) @db.Decimal(10, 2)
+  depositAmount    Decimal              @default(0) @db.Decimal(10, 2)
+  ownerId          String
+  managerId        String?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  allowedFeatures  String[]             @default(["WHATSAPP", "STAFF_MANAGEMENT"])
+  complaints       Complaint[]
+  electricityBills ElectricityBill[]
+  expenses         Expense[]
+  floors           Floor[]
+  foodMenus        FoodMenu[]
+  inventory        Inventory[]
+  maintenanceBills MaintenanceBill[]
+  notices          Notice[]
+  manager          User?                @relation("PGManager", fields: [managerId], references: [id])
+  owner            User                 @relation("PGOwner", fields: [ownerId], references: [id])
+  payments         Payment[]
+  purchases        Purchase[]
+  qrCodes          QRCode[]
+  registrations    Registration[]
+  rents            Rent[]
+  settings         Settings[]
+  staff            Staff[]
+  suppliers        Supplier[]
+  tenants          Tenant[]
+  visitors         Visitor[]
+  waterBills       WaterBill[]
+  whatsAppConfig   WhatsAppConfig?
+  whatsAppLogs     WhatsAppMessageLog[]
+}
+
+model Floor {
+  id        String   @id @default(uuid())
+  pgId      String
+  number    Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  pg        PG       @relation(fields: [pgId], references: [id], onDelete: Cascade)
+  rooms     Room[]
+
+  @@unique([pgId, number])
+}
+
+model Room {
+  id                String   @id @default(uuid())
+  floorId           String
+  number            String
+  type              String
+  rentAmount        Decimal  @db.Decimal(10, 2)
+  depositAmount     Decimal  @default(0) @db.Decimal(10, 2)
+  maintenanceAmount Decimal  @default(0) @db.Decimal(10, 2)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  beds              Bed[]
+  floor             Floor    @relation(fields: [floorId], references: [id], onDelete: Cascade)
+
+  @@unique([floorId, number])
+}
+
+model Bed {
+  id        String    @id @default(uuid())
+  roomId    String
+  number    String
+  status    BedStatus @default(VACANT)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  room      Room      @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  rents     Rent[]
+  tenant    Tenant?   @relation("TenantBed")
+
+  @@unique([roomId, number])
+}
+
+model Registration {
+  id            String             @id @default(uuid())
+  pgId          String
+  code          String             @unique
+  tenantDetails Json
+  documents     Json
+  status        RegistrationStatus @default(PENDING_APPROVAL)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  pg            PG                 @relation(fields: [pgId], references: [id], onDelete: Cascade)
+}
+
+model Tenant {
+  id               String               @id @default(uuid())
+  userId           String?              @unique
+  pgId             String
+  bedId            String?              @unique
+  name             String
+  fatherName       String?
+  dob              DateTime?
+  gender           String?
+  phone            String
+  email            String
+  address          String?
+  emergencyContact String?
+  occupation       String?
+  company          String?
+  bloodGroup       String?
+  vehicleNum       String?
+  aadhaarNum       String?
+  panNum           String?
+  passportNum      String?
+  policeVerified   Boolean              @default(false)
+  joiningDate      DateTime             @default(now())
+  status           String               @default("ACTIVE")
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  attendance       Attendance[]
+  documents        Document[]
+  mealAttendance   MealAttendance[]
+  payments         Payment[]
+  rents            Rent[]
+  bed              Bed?                 @relation("TenantBed", fields: [bedId], references: [id])
+  pg               PG                   @relation(fields: [pgId], references: [id], onDelete: Cascade)
+  user             User?                @relation("TenantUser", fields: [userId], references: [id])
+  whatsAppLogs     WhatsAppMessageLog[]
+
+  @@index([pgId])
+  @@index([pgId, status])
+  @@index([phone])
+  @@index([bedId])
+}
+
+model Document {
+  id        String   @id @default(uuid())
+  tenantId  String
+  type      String
+  url       String
+  createdAt DateTime @default(now())
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+model Rent {
+  id                String    @id @default(uuid())
+  tenantId          String
+  pgId              String
+  bedId             String?
+  month             Int
+  year              Int
+  rentAmount        Decimal   @db.Decimal(10, 2)
+  foodAmount        Decimal   @default(0) @db.Decimal(10, 2)
+  electricityAmount Decimal   @default(0) @db.Decimal(10, 2)
+  waterAmount       Decimal   @default(0) @db.Decimal(10, 2)
+  laundryAmount     Decimal   @default(0) @db.Decimal(10, 2)
+  maintenanceAmount Decimal   @default(0) @db.Decimal(10, 2)
+  parkingAmount     Decimal   @default(0) @db.Decimal(10, 2)
+  lateFee           Decimal   @default(0) @db.Decimal(10, 2)
+  prevBalance       Decimal   @default(0) @db.Decimal(10, 2)
+  totalAmount       Decimal   @db.Decimal(10, 2)
+  status            String    @default("UNPAID")
+  dueDate           DateTime
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  remainingBalance  Decimal   @default(0) @db.Decimal(10, 2)
+  totalPaid         Decimal   @default(0) @db.Decimal(10, 2)
+  invoice           Invoice?
+  payments          Payment[]
+  bed               Bed?      @relation(fields: [bedId], references: [id])
+  pg                PG        @relation(fields: [pgId], references: [id], onDelete: Cascade)
+  tenant            Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, month, year])
+  @@index([pgId, month, year])
+  @@index([pgId, status])
+  @@index([dueDate])
+}
+
+model Invoice {
+  id            String   @id @default(uuid())
+  rentId        String   @unique
+  invoiceNumber String   @unique
+  url           String?
+  createdAt     DateTime @default(now())
+  rent          Rent     @relation(fields: [rentId], references: [id], onDelete: Cascade)
+}
+
+model Payment {
+  id            String        @id @default(uuid())
+  tenantId      String
+  pgId          String
+  rentId        String?
+  amount        Decimal       @db.Decimal(10, 2)
+  method        PaymentMethod
+  referenceId   String?
+  status        PaymentStatus @default(PENDING)
+  receiptNumber String?       @unique
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  attachmentUrl String?
+  bankName      String?
+  chequeDate    DateTime?
+  chequeNumber  String?
+  collectedById String?
+  notes         String?
+  collectedBy   User?         @relation("PaymentCollector", fields: [collectedById], references: [id])
+  pg            PG            @relation(fields: [pgId], references: [id], onDelete: Cascade)
+  rent          Rent?         @relation(fields: [rentId], references: [id])
+  tenant        Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([pgId, status])
+}
+
+model Complaint {
+  id                 String              @id @default(uuid())
+  pgId               String
+  title              String
+  description        String
+  status             ComplaintStatus     @default(NEW)
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  assignedTo         String?
+  branchId           String?
+  building           String?
+  categoryId         String?
+  categoryName       String
+  closedAt           DateTime?
+  complaintNumber    String              @unique
+  floor              String?
+  internalNotes      String?
+  mobileNumber       String?
+  preferredVisitTime String?
+  priority           ComplaintPriority   @default(MEDIUM)
+  residentName       String?
+  resolutionNotes    String?
+  resolvedAt         DateTime?
+  roomNumber         String
+  category           ComplaintCategory?  @relation(fields: [categoryId], references: [id])
+  pg                 PG                  @relation(fields: [pgId], references: [id], onDelete: Cascade)
+  images             ComplaintImage[]
+  timeline           ComplaintTimeline[]
+
+  @@index([pgId, status])
+  @@index([pgId, priority])
+  @@index([pgId, createdAt])
+  @@index([resolvedAt])
+  @@index([complaintNumber])
+}
+
+model ComplaintImage {
+  id          String    @id @default(uuid())
+  complaintId String
+  imageUrl    String
+  type        String    @default("SUBMISSION")
+  createdAt   DateTime  @default(now())
+  complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+}
+
+model ComplaintCategory {
+  id          String      @id @default(uuid())
+  name        String      @unique
+  description String?
+  isActive    Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  complaints  Complaint[]
+}
+
+model ComplaintTimeline {
+  id          String    @id @default(uuid())
+  complaintId String
+  action      String
+  remarks     String?
+  createdBy   String
+  createdAt   DateTime  @default(now())
+  complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+}
+
+model QRCode {
+  id         String   @id @default(uuid())
+  propertyId String
+  branchId   String?
+  building   String?
+  floor      String?
+  roomNumber String?
+  token      String   @unique
+  qrImage    String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  pg         PG       @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([propertyId])
+}
+
+model Staff {
+  id          String       @id @default(uuid())
+  userId      String?      @unique
+  pgId        String
+  name        String
+  phone       String
+  role        StaffRole
+  salary      Decimal      @db.Decimal(10, 2)
+  shift       String?
+  joiningDate DateTime     @default(now())
+  address     String?
+  aadhaarNum  String?
+  documents   String[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  attendance  Attendance[]
+  pg          PG           @relation(fields: [pgId], references: [id], onDelete: Cascade)
+  user        User?        @relation("StaffUser", fields: [userId], references: [id])
+}
+
+model Attendance {
+  id        String           @id @default(uuid())
+  pgId      String?
+  type      String
+  tenantId  String?
+  staffId   String?
+  date      DateTime
+  status    AttendanceStatus
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  staff     Staff?           @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  tenant    Tenant?          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, date])
+  @@unique([staffId, date])
+}
+
+model Expense {
+  id          String   @id @default(uuid())
+  pgId        String
+  title       String
+  amount      Decimal  @db.Decimal(10, 2)
+  category    String
+  date        DateTime
+  reference   String?
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  pg          PG       @relation(fields: [pgId], references: [id], onDelete: Cascade)
+
+  @@index([pgId, date])
+}
+
+model Inventory {
+  id        String     @id @default(uuid())
+  pgId      String
+  itemName  String
+  stock     Decimal    @default(0) @db.Decimal(10, 2)
+  threshold Decimal    @default(0) @db.Decimal(10, 2)
+  unit      String
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  pg        PG         @relation(fields: [pgId], references: [id], onDelete: Cascade)
+  purchases Purchase[]
+}
+
+model Supplier {
+  id            String     @id @default(uuid())
+  pgId          String
+  name          String
+  contactPerson String?
+  phone         String
+  address       String?
+  email         String?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  purchases     Purchase[]
+  pg            PG         @relation(fields: [pgId], references: [id], onDelete: Cascade)
+}
+
+model Purchase {
+  id           String    @id @default(uuid())
+  pgId         String
+  itemId       String
+  supplierId   String
+  quantity     Decimal   @db.Decimal(10, 2)
+  unitPrice    Decimal   @db.Decimal(10, 2)
+  totalPrice   Decimal   @db.Decimal(10, 2)
+  purchaseDate DateTime  @default(now())
+  expiryDate   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  item         Inventory @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  pg           PG        @relation(fields: [pgId], references: [id], onDelete: Cascade)
+  supplier     Supplier  @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+}
+
+model Visitor {
+  id         String    @id @default(uuid())
+  pgId       String
+  name       String
+  phone      String
+  purpose    String
+  roomNumber String?
+  photoUrl   String?
+  checkIn    DateTime  @default(now())
+  checkOut   DateTime?
+  createdAt  DateTime  @default(now())
+  pg         PG        @relation(fields: [pgId], references: [id], onDelete: Cascade)
+}
+
+model Notice {
+  id        String   @id @default(uuid())
+  pgId      String
+  title     String
+  content   String
+  target    String   @default("ALL")
+  date      DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  pg        PG       @relation(fields: [pgId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  type      String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model FoodMenu {
+  id        String   @id @default(uuid())
+  pgId      String
+  dayOfWeek String
+  breakfast String?
+  lunch     String?
+  snacks    String?
+  dinner    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  pg        PG       @relation(fields: [pgId], references: [id], onDelete: Cascade)
+
+  @@unique([pgId, dayOfWeek])
+}
+
+model MealAttendance {
+  id        String   @id @default(uuid())
+  tenantId  String
+  date      DateTime
+  mealType  MealType
+  attending Boolean  @default(true)
+  createdAt DateTime @default(now())
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, date, mealType])
+}
+
+model ElectricityBill {
+  id         String   @id @default(uuid())
+  pgId       String
+  billDate   DateTime
+  amount     Decimal  @db.Decimal(10, 2)
+  paidStatus Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  pg         PG       @relation(fields: [pgId], references: [id], onDelete: Cascade)
+}
+
+model WaterBill {
+  id         String   @id @default(uuid())
+  pgId       String
+  billDate   DateTime
+  amount     Decimal  @db.Decimal(10, 2)
+  paidStatus Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  pg         PG       @relation(fields: [pgId], references: [id], onDelete: Cascade)
+}
+
+model MaintenanceBill {
+  id          String   @id @default(uuid())
+  pgId        String
+  billDate    DateTime
+  amount      Decimal  @db.Decimal(10, 2)
+  description String
+  paidStatus  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  pg          PG       @relation(fields: [pgId], references: [id], onDelete: Cascade)
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  action    String
+  details   String
+  ipAddress String?
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id])
+}
+
+model ActivityLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  action    String
+  details   String
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id])
+}
+
+model Settings {
+  id        String   @id @default(uuid())
+  pgId      String
+  key       String
+  value     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  pg        PG       @relation(fields: [pgId], references: [id], onDelete: Cascade)
+
+  @@unique([pgId, key])
+}
+
+model WhatsAppConfig {
+  id                   String   @id @default(uuid())
+  pgId                 String   @unique
+  accessTokenEncrypted String
+  phoneNumberId        String
+  wabaId               String
+  verifiedNumber       String
+  isActive             Boolean  @default(true)
+  webhookVerifyToken   String   @default(uuid())
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+  pg                   PG       @relation(fields: [pgId], references: [id], onDelete: Cascade)
+}
+
+model WhatsAppMessageLog {
+  id            String   @id @default(uuid())
+  pgId          String
+  tenantId      String
+  tenantPhone   String
+  messageType   String
+  status        String
+  errorMessage  String?
+  metaMessageId String?  @unique
+  retryCount    Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  pg            PG       @relation(fields: [pgId], references: [id], onDelete: Cascade)
+  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([pgId])
+  @@index([pgId, status])
+  @@index([tenantId])
+}
+
+model ClientInquiry {
+  id           String     @id @default(uuid())
+  name         String
+  email        String
+  phone        String
+  propertyName String?
+  city         String?
+  planInterest String?
+  message      String?
+  status       LeadStatus @default(NEW)
+  notes        String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@index([status])
+}
+
+model AdminComplaint {
+  id              String   @id @default(uuid())
+  complaintNumber String   @unique
+  ownerId         String
+  title           String
+  description     String
+  status          String   @default("NEW")
+  resolutionNotes String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  owner           User     @relation("UserAdminComplaints", fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId])
+  @@index([status])
 }
 
 enum Role {
@@ -36,16 +661,17 @@ enum BedStatus {
 enum PaymentStatus {
   PENDING
   SUCCESS
-  COMPLETED
   FAILED
-  CANCELLED
   REFUNDED
+  COMPLETED
+  CANCELLED
 }
 
 enum PaymentMethod {
-  CASH
   UPI
+  CASH
   BANK_TRANSFER
+  ONLINE
   NEFT
   RTGS
   IMPS
@@ -54,7 +680,6 @@ enum PaymentMethod {
   CHEQUE
   WALLET
   OTHER
-  ONLINE
 }
 
 enum ComplaintStatus {
@@ -99,688 +724,10 @@ enum MealType {
   DINNER
 }
 
-model User {
-  id              String     @id @default(uuid())
-  email           String     @unique
-  passwordHash    String
-  name            String
-  phone           String?
-  role            Role       @default(PG_OWNER)
-  status          UserStatus @default(ACTIVE)
-  isEmailVerified Boolean    @default(false)
-
-  // Relations
-  ownedPGs          PG[]             @relation("PGOwner")
-  managedPGs        PG[]             @relation("PGManager")
-  tenantProfile     Tenant?          @relation("TenantUser")
-  staffProfile      Staff?           @relation("StaffUser")
-  auditLogs         AuditLog[]
-  activityLogs      ActivityLog[]
-  notifications     Notification[]
-  subscriptions     Subscription[]
-  collectedPayments Payment[]        @relation("PaymentCollector")
-  adminComplaints   AdminComplaint[] @relation("UserAdminComplaints")
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
-model Subscription {
-  id         String   @id @default(uuid())
-  userId     String
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  planName   String // e.g. Basic, Standard, Premium
-  price      Decimal  @db.Decimal(10, 2)
-  status     String // ACTIVE, EXPIRED, CANCELLED
-  startDate  DateTime
-  endDate    DateTime
-  maxPGs     Int      @default(1)
-  maxTenants Int      @default(50)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-}
-
-model PG {
-  id          String   @id @default(uuid())
-  name        String
-  address     String
-  phone       String
-  description String?
-  images      String[] // Cloudinary URLs
-
-  // Rules and charges
-  foodCharges     Decimal @default(0) @db.Decimal(10, 2)
-  electricityRate Decimal @default(0) @db.Decimal(10, 2)
-  waterRate       Decimal @default(0) @db.Decimal(10, 2)
-  maintenanceRate Decimal @default(0) @db.Decimal(10, 2)
-  depositAmount   Decimal @default(0) @db.Decimal(10, 2)
-
-  // Owner & Manager Relations
-  ownerId   String
-  owner     User    @relation("PGOwner", fields: [ownerId], references: [id])
-  managerId String?
-  manager   User?   @relation("PGManager", fields: [managerId], references: [id])
-
-  // Hierarchy
-  floors           Floor[]
-  tenants          Tenant[]
-  registrations    Registration[]
-  rents            Rent[]
-  payments         Payment[]
-  complaints       Complaint[]
-  staff            Staff[]
-  expenses         Expense[]
-  inventory        Inventory[]
-  suppliers        Supplier[]
-  purchases        Purchase[]
-  visitors         Visitor[]
-  notices          Notice[]
-  foodMenus        FoodMenu[]
-  electricityBills ElectricityBill[]
-  waterBills       WaterBill[]
-  maintenanceBills MaintenanceBill[]
-  settings         Settings[]
-  whatsAppConfig   WhatsAppConfig?
-  whatsAppLogs     WhatsAppMessageLog[]
-  qrCodes          QRCode[]
-  allowedFeatures  String[]             @default(["WHATSAPP", "STAFF_MANAGEMENT"])
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
-model Floor {
-  id        String   @id @default(uuid())
-  pgId      String
-  pg        PG       @relation(fields: [pgId], references: [id], onDelete: Cascade)
-  number    Int
-  rooms     Room[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@unique([pgId, number])
-}
-
-model Room {
-  id                String   @id @default(uuid())
-  floorId           String
-  floor             Floor    @relation(fields: [floorId], references: [id], onDelete: Cascade)
-  number            String
-  type              String // e.g., Single, Double, Triple
-  rentAmount        Decimal  @db.Decimal(10, 2)
-  depositAmount     Decimal  @default(0) @db.Decimal(10, 2)
-  maintenanceAmount Decimal  @default(0) @db.Decimal(10, 2)
-  beds              Bed[]
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
-
-  @@unique([floorId, number])
-}
-
-model Bed {
-  id     String    @id @default(uuid())
-  roomId String
-  room   Room      @relation(fields: [roomId], references: [id], onDelete: Cascade)
-  number String
-  status BedStatus @default(VACANT)
-
-  // Relations
-  tenant Tenant? @relation("TenantBed")
-  rents  Rent[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@unique([roomId, number])
-}
-
-model Registration {
-  id   String @id @default(uuid())
-  pgId String
-  pg   PG     @relation(fields: [pgId], references: [id], onDelete: Cascade)
-  code String @unique // Unique shareable code/token e.g., pg-reg-xyz
-
-  tenantDetails Json // JSON with name, phone, dob, emergencyContact, company, address etc.
-  documents     Json // JSON with Document types & URLs
-  status        RegistrationStatus @default(PENDING_APPROVAL)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
-model Tenant {
-  id     String  @id @default(uuid())
-  userId String? @unique
-  user   User?   @relation("TenantUser", fields: [userId], references: [id])
-
-  pgId String
-  pg   PG     @relation(fields: [pgId], references: [id], onDelete: Cascade)
-
-  bedId String? @unique
-  bed   Bed?    @relation("TenantBed", fields: [bedId], references: [id])
-
-  // Personal Info
-  name             String
-  fatherName       String?
-  dob              DateTime?
-  gender           String?
-  phone            String
-  email            String
-  address          String?
-  emergencyContact String?
-
-  // Professional Details
-  occupation String?
-  company    String?
-  bloodGroup String?
-  vehicleNum String?
-
-  // Documents & Verification
-  aadhaarNum     String?
-  panNum         String?
-  passportNum    String?
-  policeVerified Boolean  @default(false)
-  joiningDate    DateTime @default(now())
-  status         String   @default("ACTIVE") // ACTIVE, INACTIVE
-
-  // Relations
-  documents      Document[]
-  rents          Rent[]
-  payments       Payment[]
-  mealAttendance MealAttendance[]
-  attendance     Attendance[]
-  whatsAppLogs   WhatsAppMessageLog[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([pgId])
-  @@index([pgId, status])
-  @@index([phone])
-  @@index([bedId])
-}
-
-model Document {
-  id        String   @id @default(uuid())
-  tenantId  String
-  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  type      String // AadhaarFront, AadhaarBack, PAN, Passport, DrivingLicense, Photo
-  url       String // Cloudinary / Storage URL
-  createdAt DateTime @default(now())
-}
-
-model Rent {
-  id       String  @id @default(uuid())
-  tenantId String
-  tenant   Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  pgId     String
-  pg       PG      @relation(fields: [pgId], references: [id], onDelete: Cascade)
-  bedId    String?
-  bed      Bed?    @relation(fields: [bedId], references: [id], onDelete: SetNull)
-
-  month Int
-  year  Int
-
-  // Items
-  rentAmount        Decimal @db.Decimal(10, 2)
-  foodAmount        Decimal @default(0) @db.Decimal(10, 2)
-  electricityAmount Decimal @default(0) @db.Decimal(10, 2)
-  waterAmount       Decimal @default(0) @db.Decimal(10, 2)
-  laundryAmount     Decimal @default(0) @db.Decimal(10, 2)
-  maintenanceAmount Decimal @default(0) @db.Decimal(10, 2)
-  parkingAmount     Decimal @default(0) @db.Decimal(10, 2)
-  lateFee           Decimal @default(0) @db.Decimal(10, 2)
-  prevBalance       Decimal @default(0) @db.Decimal(10, 2)
-  totalAmount       Decimal @db.Decimal(10, 2)
-  totalPaid         Decimal @default(0) @db.Decimal(10, 2)
-  remainingBalance  Decimal @default(0) @db.Decimal(10, 2)
-
-  status  String   @default("UNPAID") // PAID, UNPAID, PARTIAL
-  dueDate DateTime
-
-  // Relations
-  invoice  Invoice?
-  payments Payment[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@unique([tenantId, month, year])
-  @@index([pgId, month, year])
-  @@index([pgId, status])
-  @@index([dueDate])
-}
-
-model Invoice {
-  id            String   @id @default(uuid())
-  rentId        String   @unique
-  rent          Rent     @relation(fields: [rentId], references: [id], onDelete: Cascade)
-  invoiceNumber String   @unique
-  url           String? // PDF storage URL
-  createdAt     DateTime @default(now())
-}
-
-model Payment {
-  id       String  @id @default(uuid())
-  tenantId String
-  tenant   Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  pgId     String
-  pg       PG      @relation(fields: [pgId], references: [id], onDelete: Cascade)
-  rentId   String?
-  rent     Rent?   @relation(fields: [rentId], references: [id])
-
-  amount        Decimal       @db.Decimal(10, 2)
-  method        PaymentMethod
-  referenceId   String? // Bank txn id or UPI txn id
-  status        PaymentStatus @default(PENDING)
-  receiptNumber String?       @unique
-
-  // New fields
-  chequeNumber  String?
-  bankName      String?
-  chequeDate    DateTime?
-  notes         String?
-  attachmentUrl String?
-  collectedById String?
-  collectedBy   User?     @relation("PaymentCollector", fields: [collectedById], references: [id], onDelete: SetNull)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([pgId, status])
-}
-
-model Complaint {
-  id                 String             @id @default(uuid())
-  complaintNumber    String             @unique
-  pgId               String
-  pg                 PG                 @relation(fields: [pgId], references: [id], onDelete: Cascade)
-  branchId           String?
-  building           String?
-  floor              String?
-  roomNumber         String
-  residentName       String?
-  mobileNumber       String?
-  categoryId         String?
-  category           ComplaintCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  categoryName       String
-  title              String
-  description        String
-  priority           ComplaintPriority  @default(MEDIUM)
-  status             ComplaintStatus    @default(NEW)
-  preferredVisitTime String?
-  assignedTo         String?
-  internalNotes      String?
-  resolutionNotes    String?
-
-  images   ComplaintImage[]
-  timeline ComplaintTimeline[]
-
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
-  resolvedAt DateTime?
-  closedAt   DateTime?
-
-  @@index([pgId, status])
-  @@index([pgId, priority])
-  @@index([pgId, createdAt])
-  @@index([resolvedAt])
-  @@index([complaintNumber])
-}
-
-model ComplaintImage {
-  id          String    @id @default(uuid())
-  complaintId String
-  complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
-  imageUrl    String
-  type        String    @default("SUBMISSION") // SUBMISSION, RESOLUTION
-  createdAt   DateTime  @default(now())
-}
-
-model ComplaintCategory {
-  id          String      @id @default(uuid())
-  name        String      @unique
-  description String?
-  isActive    Boolean     @default(true)
-  complaints  Complaint[]
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
-}
-
-model ComplaintTimeline {
-  id          String    @id @default(uuid())
-  complaintId String
-  complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
-  action      String
-  remarks     String?
-  createdBy   String
-  createdAt   DateTime  @default(now())
-}
-
-model QRCode {
-  id         String   @id @default(uuid())
-  propertyId String
-  pg         PG       @relation(fields: [propertyId], references: [id], onDelete: Cascade)
-  branchId   String?
-  building   String?
-  floor      String?
-  roomNumber String?
-  token      String   @unique
-  qrImage    String?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-
-  @@index([propertyId])
-}
-
-model Staff {
-  id     String  @id @default(uuid())
-  userId String? @unique
-  user   User?   @relation("StaffUser", fields: [userId], references: [id])
-  pgId   String
-  pg     PG      @relation(fields: [pgId], references: [id], onDelete: Cascade)
-
-  name        String
-  phone       String
-  role        StaffRole
-  salary      Decimal   @db.Decimal(10, 2)
-  shift       String? // Day, Night, Custom
-  joiningDate DateTime  @default(now())
-  address     String?
-  aadhaarNum  String?
-  documents   String[] // Doc links
-
-  attendance Attendance[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
-model Attendance {
-  id       String  @id @default(uuid())
-  pgId     String?
-  type     String // TENANT, STAFF
-  tenantId String?
-  tenant   Tenant? @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  staffId  String?
-  staff    Staff?  @relation(fields: [staffId], references: [id], onDelete: Cascade)
-
-  date   DateTime
-  status AttendanceStatus
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@unique([tenantId, date])
-  @@unique([staffId, date])
-}
-
-model Expense {
-  id   String @id @default(uuid())
-  pgId String
-  pg   PG     @relation(fields: [pgId], references: [id], onDelete: Cascade)
-
-  title       String
-  amount      Decimal  @db.Decimal(10, 2)
-  category    String // Electricity, Water, Gas, Groceries, Vegetables, Milk, Internet, StaffSalary, Maintenance, Cleaning, Furniture, Repair, Medicine, Transport, Others
-  date        DateTime
-  reference   String?
-  description String?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([pgId, date])
-}
-
-model Inventory {
-  id        String  @id @default(uuid())
-  pgId      String
-  pg        PG      @relation(fields: [pgId], references: [id], onDelete: Cascade)
-  itemName  String
-  stock     Decimal @default(0) @db.Decimal(10, 2)
-  threshold Decimal @default(0) @db.Decimal(10, 2) // Alerts when stock <= threshold
-  unit      String // kg, L, Pack, items
-
-  purchases Purchase[]
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
-}
-
-model Supplier {
-  id            String     @id @default(uuid())
-  pgId          String
-  pg            PG         @relation(fields: [pgId], references: [id], onDelete: Cascade)
-  name          String
-  contactPerson String?
-  phone         String
-  address       String?
-  email         String?
-  purchases     Purchase[]
-  createdAt     DateTime   @default(now())
-  updatedAt     DateTime   @updatedAt
-}
-
-model Purchase {
-  id         String    @id @default(uuid())
-  pgId       String
-  pg         PG        @relation(fields: [pgId], references: [id], onDelete: Cascade)
-  itemId     String
-  item       Inventory @relation(fields: [itemId], references: [id], onDelete: Cascade)
-  supplierId String
-  supplier   Supplier  @relation(fields: [supplierId], references: [id], onDelete: Cascade)
-
-  quantity     Decimal   @db.Decimal(10, 2)
-  unitPrice    Decimal   @db.Decimal(10, 2)
-  totalPrice   Decimal   @db.Decimal(10, 2)
-  purchaseDate DateTime  @default(now())
-  expiryDate   DateTime?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
-model Visitor {
-  id   String @id @default(uuid())
-  pgId String
-  pg   PG     @relation(fields: [pgId], references: [id], onDelete: Cascade)
-
-  name       String
-  phone      String
-  purpose    String
-  roomNumber String?
-  photoUrl   String?
-  checkIn    DateTime  @default(now())
-  checkOut   DateTime?
-
-  createdAt DateTime @default(now())
-}
-
-model Notice {
-  id      String   @id @default(uuid())
-  pgId    String
-  pg      PG       @relation(fields: [pgId], references: [id], onDelete: Cascade)
-  title   String
-  content String
-  target  String   @default("ALL") // ALL, TENANTS, STAFF
-  date    DateTime @default(now())
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
-model Notification {
-  id        String   @id @default(uuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  title     String
-  message   String
-  isRead    Boolean  @default(false)
-  type      String // ALERT, RENT_PENDING, COMPLAINT, VISITOR
-  createdAt DateTime @default(now())
-}
-
-model FoodMenu {
-  id        String  @id @default(uuid())
-  pgId      String
-  pg        PG      @relation(fields: [pgId], references: [id], onDelete: Cascade)
-  dayOfWeek String // Monday, Tuesday, etc.
-  breakfast String?
-  lunch     String?
-  snacks    String?
-  dinner    String?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@unique([pgId, dayOfWeek])
-}
-
-model MealAttendance {
-  id        String   @id @default(uuid())
-  tenantId  String
-  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  date      DateTime
-  mealType  MealType
-  attending Boolean  @default(true)
-  createdAt DateTime @default(now())
-
-  @@unique([tenantId, date, mealType])
-}
-
-model ElectricityBill {
-  id         String   @id @default(uuid())
-  pgId       String
-  pg         PG       @relation(fields: [pgId], references: [id], onDelete: Cascade)
-  billDate   DateTime
-  amount     Decimal  @db.Decimal(10, 2)
-  paidStatus Boolean  @default(false)
-  createdAt  DateTime @default(now())
-}
-
-model WaterBill {
-  id         String   @id @default(uuid())
-  pgId       String
-  pg         PG       @relation(fields: [pgId], references: [id], onDelete: Cascade)
-  billDate   DateTime
-  amount     Decimal  @db.Decimal(10, 2)
-  paidStatus Boolean  @default(false)
-  createdAt  DateTime @default(now())
-}
-
-model MaintenanceBill {
-  id          String   @id @default(uuid())
-  pgId        String
-  pg          PG       @relation(fields: [pgId], references: [id], onDelete: Cascade)
-  billDate    DateTime
-  amount      Decimal  @db.Decimal(10, 2)
-  description String
-  paidStatus  Boolean  @default(false)
-  createdAt   DateTime @default(now())
-}
-
-model AuditLog {
-  id        String   @id @default(uuid())
-  userId    String?
-  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
-  action    String
-  details   String
-  ipAddress String?
-  createdAt DateTime @default(now())
-}
-
-model ActivityLog {
-  id        String   @id @default(uuid())
-  userId    String?
-  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
-  action    String
-  details   String
-  createdAt DateTime @default(now())
-}
-
-model Settings {
-  id        String   @id @default(uuid())
-  pgId      String
-  pg        PG       @relation(fields: [pgId], references: [id], onDelete: Cascade)
-  key       String
-  value     String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@unique([pgId, key])
-}
-
-model WhatsAppConfig {
-  id                   String   @id @default(uuid())
-  pgId                 String   @unique
-  pg                   PG       @relation(fields: [pgId], references: [id], onDelete: Cascade)
-  accessTokenEncrypted String // Encrypted Meta token (must be encrypted/decrypted via AES-256 in app code)
-  phoneNumberId        String
-  wabaId               String
-  verifiedNumber       String
-  isActive             Boolean  @default(true)
-  webhookVerifyToken   String   @default(uuid())
-  createdAt            DateTime @default(now())
-  updatedAt            DateTime @updatedAt
-}
-
-model WhatsAppMessageLog {
-  id            String   @id @default(uuid())
-  pgId          String
-  pg            PG       @relation(fields: [pgId], references: [id], onDelete: Cascade)
-  tenantId      String
-  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  tenantPhone   String
-  messageType   String // TEXT, TEMPLATE, RECEIPT, IMAGE
-  status        String // SENT, DELIVERED, READ, FAILED
-  errorMessage  String?
-  metaMessageId String?  @unique
-  retryCount    Int      @default(0)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-
-  @@index([pgId])
-  @@index([pgId, status])
-  @@index([tenantId])
-}
-
 enum LeadStatus {
   NEW
   CONTACTED
   CALL_SCHEDULED
   CONVERTED
   REJECTED
-}
-
-model ClientInquiry {
-  id           String     @id @default(uuid())
-  name         String
-  email        String
-  phone        String
-  propertyName String?
-  city         String?
-  planInterest String?
-  message      String?
-  status       LeadStatus @default(NEW)
-  notes        String?
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
-
-  @@index([status])
-}
-
-model AdminComplaint {
-  id              String   @id @default(uuid())
-  complaintNumber String   @unique
-  ownerId         String
-  owner           User     @relation("UserAdminComplaints", fields: [ownerId], references: [id], onDelete: Cascade)
-  title           String
-  description     String
-  status          String   @default("NEW") // NEW, IN_PROGRESS, RESOLVED, CLOSED
-  resolutionNotes String?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  @@index([ownerId])
-  @@index([status])
 }
