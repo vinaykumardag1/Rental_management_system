@@ -176,11 +176,12 @@ export async function POST(
       return { payment, updatedRent, rent };
     });
 
-    // Notify PG Owner and Tenant
+    const roomNum = txResult.rent.bed?.room?.number ? `Room ${txResult.rent.bed.room.number}` : "N/A";
+
     notifyPgOwners(
       pgId,
       `Payment Received: ₹${amount}`,
-      `Payment of ₹${amount} (${method}) recorded for ${txResult.rent.tenant.name} (Room ${txResult.rent.bed.room.number}).`,
+      `Payment of ₹${amount} (${method}) recorded for ${txResult.rent.tenant.name} (${roomNum}).`,
       "RENT_PENDING"
     ).catch((e) => console.error("Notification error:", e));
 

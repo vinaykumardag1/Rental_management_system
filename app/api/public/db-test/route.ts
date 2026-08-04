@@ -3,11 +3,16 @@ import prisma from "@/lib/prisma";
 
 export async function GET() {
   try {
-    await prisma.$queryRaw`SELECT 1`;
+    const result = await prisma.$queryRaw<[{ size: string }]>`
+      SELECT pg_size_pretty(pg_database_size(current_database())) AS size;
+    `;
+
+    const size = result[0]?.size ?? "Unknown";
 
     return NextResponse.json({
       status: "healthy",
       database: "connected",
+      size,
       timestamp: new Date().toISOString(),
     });
   } catch (error) {
@@ -20,4 +25,4 @@ export async function GET() {
       { status: 500 }
     );
   }
-}
+}
