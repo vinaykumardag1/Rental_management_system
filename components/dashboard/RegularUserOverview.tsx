@@ -40,6 +40,8 @@ import {
   OpenInNew as LaunchIcon,
   WhatsApp as WhatsAppIcon,
   MeetingRoom as RoomIcon,
+  Assessment as ReportIcon,
+  PictureAsPdf as PdfIcon,
 } from "@mui/icons-material";
 import KPIBlock from "./KPIBlock";
 import RevenueChart from "./RevenueChart";
@@ -157,15 +159,35 @@ export default function RegularUserOverview({
               {t.consolidatedStats}
             </Typography>
           </Box>
-          <Button
-            variant="contained"
-            color="primary"
-            startIcon={<ManagerIcon />}
-            onClick={onManageManagers}
-            sx={{ borderRadius: 2.5, px: 3, py: 1, fontWeight: 700 }}
-          >
-            {t.manageManagers} ({managers.length})
-          </Button>
+          <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
+            <Button
+              variant="outlined"
+              color="info"
+              startIcon={<ReportIcon />}
+              onClick={() => router.push("/reports/monthly")}
+              sx={{ borderRadius: 2.5, px: 2.5, py: 1, fontWeight: 700 }}
+            >
+              Expense PDF Report
+            </Button>
+            <Button
+              variant="outlined"
+              color="success"
+              startIcon={<PdfIcon />}
+              onClick={() => router.push("/reports/all-invoices")}
+              sx={{ borderRadius: 2.5, px: 2.5, py: 1, fontWeight: 700 }}
+            >
+              Batch Tenant Invoices
+            </Button>
+            <Button
+              variant="contained"
+              color="primary"
+              startIcon={<ManagerIcon />}
+              onClick={onManageManagers}
+              sx={{ borderRadius: 2.5, px: 3, py: 1, fontWeight: 700 }}
+            >
+              {t.manageManagers} ({managers.length})
+            </Button>
+          </Box>
         </Box>
 
         {/* Smart Insights Panel */}

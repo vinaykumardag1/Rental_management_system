@@ -1,4 +1,5 @@
 import React from "react";
+import Link from "next/link";
 import Logo from "@/components/Logo";
 import { Shield } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
@@ -90,16 +91,16 @@ export default function Footer() {
 
       <div className="mx-auto max-w-7xl pt-8 border-t border-slate-800/80 flex flex-col sm:flex-row justify-between items-center gap-4 text-center sm:text-left">
         <span>{language === "hi" ? `© ${new Date().getFullYear()} RentPGMS प्लेटफॉर्म। सर्वाधिकार सुरक्षित।` : language === "te" ? `© ${new Date().getFullYear()} RentPGMS ప్లాట్‌ఫారమ్. అన్ని హక్కులు ప్రత్యేకించబడ్డాయి.` : `© ${new Date().getFullYear()} RentPGMS Platform. All rights reserved.`}</span>
-        <div className="flex items-center gap-6 text-slate-400">
-          <a href="#" className="hover:text-white transition">
+        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-4 sm:gap-6 text-slate-400">
+          <Link href="/privacy" className="hover:text-cyan-400 transition">
             {t.footerPrivacy}
-          </a>
-          <a href="#" className="hover:text-white transition">
-            {t.footerTerms}
-          </a>
-          <a href="#" className="hover:text-white transition">
-            {t.footerSecurity}
-          </a>
+          </Link>
+          <Link href="/terms?type=tenant" className="hover:text-cyan-400 transition">
+            Tenant Terms
+          </Link>
+          <Link href="/terms?type=owner" className="hover:text-cyan-400 transition">
+            Owner Terms
+          </Link>
         </div>
       </div>
     </footer>

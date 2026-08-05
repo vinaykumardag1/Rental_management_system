@@ -8,6 +8,7 @@ import {
   Add as AddIcon,
   CloudUpload as ImportIcon,
   FileDownload as ExportIcon,
+  Assessment as ReportIcon,
 } from "@mui/icons-material";
 import { useAuthStore } from "@/lib/store";
 import api from "@/lib/api";
@@ -126,6 +127,15 @@ export default function ExpensesPage() {
           Expense Management
         </Typography>
         <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+          <Button
+            variant="contained"
+            color="info"
+            startIcon={<ReportIcon />}
+            onClick={() => router.push(`/reports/monthly?pgId=${activePg?.id || ""}`)}
+            size="small"
+          >
+            Expense PDF Report
+          </Button>
           <Button
             variant="outlined"
             color="primary"

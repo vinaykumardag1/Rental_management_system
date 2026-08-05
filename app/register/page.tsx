@@ -16,6 +16,9 @@ import {
   Alert,
   CircularProgress,
   Link,
+  Checkbox,
+  FormControlLabel,
+  FormHelperText,
 } from "@mui/material";
 import { AppRegistrationOutlined } from "@mui/icons-material";
 import axios from "axios";
@@ -26,6 +29,9 @@ const registerSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
   phone: z.string().min(10, "Phone number must be at least 10 digits"),
   password: z.string().min(6, "Password must be at least 6 characters"),
+  agreeTerms: z.boolean().refine((val) => val === true, {
+    message: "You must accept the Owner Registry Terms & Conditions",
+  }),
 });
 
 type RegisterFormValues = z.infer<typeof registerSchema>;
@@ -49,6 +55,7 @@ export default function RegisterOwnerPage() {
       email: "",
       phone: "",
       password: "",
+      agreeTerms: false as unknown as true,
     },
   });
 
@@ -187,8 +194,38 @@ export default function RegisterOwnerPage() {
                 error={Boolean(errors.password)}
                 helperText={errors.password?.message}
                 disabled={submitting}
-                sx={{ mb: 3 }}
+                sx={{ mb: 2 }}
               />
+
+              <Box sx={{ mb: 2 }}>
+                <FormControlLabel
+                  control={
+                    <Checkbox
+                      {...register("agreeTerms")}
+                      color="primary"
+                      disabled={submitting}
+                    />
+                  }
+                  label={
+                    <Typography variant="caption" sx={{ color: "text.secondary" }}>
+                      I agree to the{" "}
+                      <Link href="/terms?type=owner" target="_blank" rel="noopener" sx={{ fontWeight: 600 }}>
+                        Owner Registry Terms
+                      </Link>{" "}
+                      &{" "}
+                      <Link href="/privacy" target="_blank" rel="noopener" sx={{ fontWeight: 600 }}>
+                        Privacy Policy
+                      </Link>
+                      . Zero data sale guaranteed.
+                    </Typography>
+                  }
+                />
+                {errors.agreeTerms && (
+                  <FormHelperText error sx={{ ml: 1 }}>
+                    {errors.agreeTerms.message}
+                  </FormHelperText>
+                )}
+              </Box>
 
               <Button
                 type="submit"

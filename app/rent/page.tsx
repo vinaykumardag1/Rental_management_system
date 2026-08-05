@@ -42,6 +42,7 @@ import {
   Info as InfoIcon,
   AttachFile as AttachFileIcon,
   AutoAwesome as AiIcon,
+  Description as DocIcon,
 } from "@mui/icons-material";
 import { useAuthStore } from "@/lib/store";
 import api from "@/lib/api";
@@ -609,6 +610,15 @@ export default function RentPage() {
                     <TableCell>{new Date(rent.dueDate).toLocaleDateString()}</TableCell>
                     <TableCell align="right">
                       <Box sx={{ display: "inline-flex", gap: 1, alignItems: "center" }}>
+                        <Button
+                          variant="outlined"
+                          color="info"
+                          size="small"
+                          startIcon={<DocIcon />}
+                          onClick={() => window.open(`/invoices/${rent.id}`, "_blank")}
+                        >
+                          Invoice PDF
+                        </Button>
                         {!isPaid && (
                           <>
                             <Button

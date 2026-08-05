@@ -31,6 +31,7 @@ import {
   DialogTitle,
   DialogContent,
   DialogActions,
+  Link as MuiLink,
 } from "@mui/material";
 import {
   Home as HomeIcon,
@@ -1495,7 +1496,20 @@ export default function PublicTenantRegistrationPage() {
                           {pgInfo?.settings?.find((s: any) => s.key === "TERMS_AND_CONDITIONS")?.value ||
                             "1. I confirm that all details provided in this registration form are accurate and complete.\n2. I acknowledge that the property management may run background verification and police checks as required.\n3. I agree to abide by the standard rules and regulations set by the PG accommodation management."}
                         </Typography>
-                        <Divider sx={{ my: 1 }} />
+                        <Box sx={{ mt: 1, p: 1.5, bg: "action.hover", borderRadius: 1.5, border: "1px border-slate-200" }}>
+                          <Typography variant="caption" sx={{ color: "text.secondary", display: "block" }}>
+                            🔒 <strong>Data Security & Privacy Protection:</strong> Identity details are sanitized and stored in the encrypted Tenant Identity Vault. We strictly <strong>DO NOT SELL resident data</strong> to any third parties or advertisers. Data is processed solely for mobile check-in, dynamic receipts, and accommodation services.
+                          </Typography>
+                          <Box sx={{ mt: 1, display: "flex", gap: 2 }}>
+                            <MuiLink href="/terms?type=tenant" target="_blank" rel="noopener" variant="caption" underline="hover" sx={{ fontWeight: 600, color: "primary.main" }}>
+                              View Tenant Registry Terms →
+                            </MuiLink>
+                            <MuiLink href="/privacy" target="_blank" rel="noopener" variant="caption" underline="hover" sx={{ fontWeight: 600, color: "primary.main" }}>
+                              View Privacy Policy →
+                            </MuiLink>
+                          </Box>
+                        </Box>
+                        <Divider sx={{ my: 1.5 }} />
                         <Typography variant="caption" sx={{ fontWeight: 600, display: "block" }}>
                           Applicant Name: {tenantName || "(Please fill name above first)"}
                         </Typography>
@@ -1521,7 +1535,15 @@ export default function PublicTenantRegistrationPage() {
                           }
                           label={
                             <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                              I have read, understood, and agree to the terms and conditions. *
+                              I have read, understood, and agree to the{" "}
+                              <MuiLink href="/terms?type=tenant" target="_blank" rel="noopener" sx={{ fontWeight: 600 }}>
+                                Tenant Registry Terms & Conditions
+                              </MuiLink>{" "}
+                              and{" "}
+                              <MuiLink href="/privacy" target="_blank" rel="noopener" sx={{ fontWeight: 600 }}>
+                                Privacy Policy
+                              </MuiLink>
+                              . *
                             </Typography>
                           }
                         />

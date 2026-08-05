@@ -1,9 +1,31 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { verifyToken } from "./lib/jwt";
+import { checkRateLimit } from "./lib/rateLimit";
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // Rate Limiting Enforcement for key sensitive endpoints
+  if (pathname.startsWith("/api/")) {
+    let rateLimitResult: NextResponse | null = null;
+
+    if (pathname.startsWith("/api/auth/login") || pathname.startsWith("/api/auth/register")) {
+      rateLimitResult = checkRateLimit(request, "auth");
+    } else if (pathname.startsWith("/api/notifications")) {
+      rateLimitResult = checkRateLimit(request, "notifications");
+    } else if (pathname.includes("/remind") || pathname.includes("/whatsapp")) {
+      rateLimitResult = checkRateLimit(request, "messaging");
+    } else if (pathname.includes("/payment")) {
+      rateLimitResult = checkRateLimit(request, "payments");
+    } else {
+      rateLimitResult = checkRateLimit(request, "apiDefault");
+    }
+
+    if (rateLimitResult) {
+      return rateLimitResult;
+    }
+  }
 
   // Define public paths that bypass auth checks
   const isPublicPath =
