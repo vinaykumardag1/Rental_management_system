@@ -43,6 +43,7 @@ import {
   AttachFile as AttachFileIcon,
   AutoAwesome as AiIcon,
   Description as DocIcon,
+  PictureAsPdf as PdfIcon,
 } from "@mui/icons-material";
 import { useAuthStore } from "@/lib/store";
 import api from "@/lib/api";
@@ -544,9 +545,22 @@ export default function RentPage() {
           Rent Ledger
         </Typography>
         {isManagement && (
-          <Button variant="contained" color="primary" startIcon={<GenerateIcon />} onClick={handleOpenGen} disabled={activePg?.id === "all"} size="small">
-            Generate Monthly Rent
-          </Button>
+          <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
+            <Button
+              variant="contained"
+              color="success"
+              startIcon={<PdfIcon />}
+              onClick={() => window.open(`/reports/all-invoices?pgId=${activePg?.id || ""}`, "_blank")}
+              disabled={activePg?.id === "all" || rents.length === 0}
+              size="small"
+              sx={{ fontWeight: 700 }}
+            >
+              Download All Invoices (Single PDF)
+            </Button>
+            <Button variant="contained" color="primary" startIcon={<GenerateIcon />} onClick={handleOpenGen} disabled={activePg?.id === "all"} size="small">
+              Generate Monthly Rent
+            </Button>
+          </Box>
         )}
       </Box>
 
