@@ -9,7 +9,11 @@ import "./globals.css";
 
 const siteUrl =
   process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ||
-  "https://rentpgms.com";
+  (process.env.NEXT_PUBLIC_VERCEL_URL
+    ? `https://${process.env.NEXT_PUBLIC_VERCEL_URL}`
+    : process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : "https://rentpgms.com");
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -42,8 +46,8 @@ export const metadata: Metadata = {
     },
   ],
 
-  creator: "RentPGMS",
-  publisher: "RentPGMS",
+  creator: "vinaydaggupati",
+  publisher: "vinaydaggupati",
 
   alternates: {
     canonical: siteUrl,
@@ -87,10 +91,10 @@ export const metadata: Metadata = {
 
     images: [
       {
-        url: `${siteUrl}/og-image.png`,
+        url: "/og-image.svg",
         width: 1200,
         height: 630,
-        alt: "RentPGMS Dashboard Preview",
+        alt: "RentPGMS - PG & Co-Living Management Software",
       },
     ],
   },
@@ -105,7 +109,7 @@ export const metadata: Metadata = {
 
     creator: "@RentPGMS",
 
-    images: [`${siteUrl}/og-image.png`],
+    images: ["/og-image.svg"],
   },
 
   applicationName: "RentPGMS",
@@ -130,7 +134,7 @@ export default function RootLayout({
 
     url: siteUrl,
 
-    image: `${siteUrl}/og-image.png`,
+    image: `${siteUrl}/og-image.svg`,
 
     logo: `${siteUrl}/logo.png`,
 
