@@ -91,7 +91,7 @@ export const metadata: Metadata = {
 
     images: [
       {
-        url: "/og-image.svg",
+        url: "/og-image.png",
         width: 1200,
         height: 630,
         alt: "RentPGMS - PG & Co-Living Management Software",
@@ -109,7 +109,7 @@ export const metadata: Metadata = {
 
     creator: "@RentPGMS",
 
-    images: ["/og-image.svg"],
+    images: ["/og-image.png"],
   },
 
   applicationName: "RentPGMS",
@@ -134,7 +134,7 @@ export default function RootLayout({
 
     url: siteUrl,
 
-    image: `${siteUrl}/og-image.svg`,
+    image: `${siteUrl}/og-image.png`,
 
     logo: `${siteUrl}/logo.png`,
 
