@@ -91,9 +91,11 @@ export const metadata: Metadata = {
 
     images: [
       {
-        url: "/og-image.png",
+        url: `${siteUrl}/og-image.png`,
+        secureUrl: `${siteUrl}/og-image.png`,
         width: 1200,
         height: 630,
+        type: "image/png",
         alt: "RentPGMS - PG & Co-Living Management Software",
       },
     ],
@@ -109,7 +111,7 @@ export const metadata: Metadata = {
 
     creator: "@RentPGMS",
 
-    images: ["/og-image.png"],
+    images: [`${siteUrl}/og-image.png`],
   },
 
   applicationName: "RentPGMS",
