@@ -68,24 +68,12 @@ export const translations = {
     heroTitleLine1: "Run Your Entire Property Portfolio From",
     heroTitleLine2: "One High-Precision OS.",
     heroDescription: "Automate monthly rent collection, generate dynamic UPI payment QRs, dispatch instant WhatsApp invoices, and manage room allocations with zero spreadsheet headaches.",
-    heroCtaTrial: "Start Free 30-Day Trial",
+    heroCtaTrial: "Join Pilot Program",
     heroCtaDemo: "Explore Interactive Demo",
     noCreditCard: "No credit card required",
     setupMinutes: "Setup in 10 minutes",
     metaVerified: "Meta Cloud Verified",
 
-    // Trusted Brands
-    trustedByBrands: "Trusted by 450+ High-Growth PG Chains & Co-Living Brands",
-
-    // Statistics
-    statRentLbl: "Monthly Rent Collected",
-    statRentDet: "Processed automatically via UPI & Cards",
-    statSettlementLbl: "On-Time Rent Settlement",
-    statSettlementDet: "Drastic drop in overdue balances within 30 days",
-    statActiveLbl: "Active PG Residents",
-    statActiveDet: "Across 420+ properties nationwide",
-    statSavedLbl: "Time Saved per Owner",
-    statSavedDet: "Eliminates manual payment verification call loops",
 
     // Problems
     problemsEyebrow: "The Hidden Costs of Legacy Management",
@@ -382,24 +370,12 @@ export const translations = {
     heroTitleLine1: "अपना संपूर्ण प्रॉपर्टी पोर्टफोलियो चलाएं",
     heroTitleLine2: "एक उच्च-सटीक ओएस से।",
     heroDescription: "मासिक किराया संग्रह को स्वचालित करें, गतिशील यूपीआई भुगतान क्यूआर उत्पन्न करें, त्वरित व्हाट्सएप इनवॉइस भेजें, और बिना किसी स्प्रेडशीट के कमरे के आवंटन को प्रबंधित करें।",
-    heroCtaTrial: "14-दिवसीय मुफ्त परीक्षण शुरू करें",
+    heroCtaTrial: "पायलट प्रोग्राम से जुड़ें",
     heroCtaDemo: "इंटरैक्टिव डेमो एक्सप्लोर करें",
     noCreditCard: "कोई क्रेडिट कार्ड आवश्यक नहीं",
     setupMinutes: "10 मिनट में सेटअप",
     metaVerified: "मेटा क्लाउड सत्यापित",
 
-    // Trusted Brands
-    trustedByBrands: "450+ उच्च-विकास पीजी चेन और को-लिविंग ब्रांडों द्वारा विश्वसनीय",
-
-    // Statistics
-    statRentLbl: "मासिक किराया एकत्र",
-    statRentDet: "यूपीआई और कार्ड के माध्यम से स्वचालित रूप से संसाधित",
-    statSettlementLbl: "समय पर किराया निपटान",
-    statSettlementDet: "30 दिनों के भीतर बकाया राशि में भारी गिरावट",
-    statActiveLbl: "सक्रिय पीजी निवासी",
-    statActiveDet: "देश भर में 420+ संपत्तियों में",
-    statSavedLbl: "प्रति मालिक बचाया गया समय",
-    statSavedDet: "मैन्युअल भुगतान सत्यापन कॉल लूप को समाप्त करता है",
 
     // Problems
     problemsEyebrow: "विरासत प्रबंधन की छिपी हुई लागत",
@@ -695,24 +671,12 @@ export const translations = {
     heroTitleLine1: "మీ మొత్తం ప్రాపర్టీ పోర్ట్‌ఫోలియోను రన్ చేయండి",
     heroTitleLine2: "ఒక హై-ప్రిసిషన్ OS నుండి.",
     heroDescription: "నెలవారీ అద్దె సేకరణను ఆటోమేట్ చేయండి, డైనమిక్ యుపిఐ చెల్లింపు క్యూఆర్ కోడ్‌లను సృష్టించండి, తక్షణ వాట్సాప్ ఇన్‌వాయిస్‌లను పంపండి మరియు స్ప్రెడ్‌షీట్ తలనొప్పి లేకుండా గదుల కేటాయింపులను నిర్వహించండి.",
-    heroCtaTrial: "14-రోజుల ఉచిత ట్రయల్ ప్రారంభించండి",
+    heroCtaTrial: "పైలట్ ప్రోగ్రామ్‌లో చేరండి",
     heroCtaDemo: "ఇంటరాక్టివ్ డెమోను అన్వేషించండి",
     noCreditCard: "క్రెడిట్ కార్డ్ అవసరం లేదు",
     setupMinutes: "10 నిమిషాల్లో సెటప్",
     metaVerified: "మెటా క్లౌడ్ ధృవీకరించబడింది",
 
-    // Trusted Brands
-    trustedByBrands: "450+ వేగంగా అభివృద్ధి చెందుతున్న పిజి చెయిన్లు & కో-లివింగ్ బ్రాండ్‌ల నమ్మకం",
-
-    // Statistics
-    statRentLbl: "నెలవారీ అద్దె సేకరించబడింది",
-    statRentDet: "UPI & కార్డ్‌ల ద్వారా ఆటోమేటిక్‌గా ప్రాసెస్ చేయబడింది",
-    statSettlementLbl: "సమయానికి అద్దె సెటిల్‌మెంట్",
-    statSettlementDet: "30 రోజుల్లో బకాయిలలో భారీ తగ్గింపు",
-    statActiveLbl: "యాక్టివ్ పిజి నివాసితులు",
-    statActiveDet: "దేశవ్యాప్తంగా 420+ ఆస్తులలో",
-    statSavedLbl: "యజమానికి ఆదా అయిన సమయం",
-    statSavedDet: "మాన్యువల్ చెల్లింపు ధృవీకరణ కాల్ లూప్‌లను నివారిస్తుంది",
 
     // Problems
     problemsEyebrow: "పాత పద్ధతుల నిర్వహణ యొక్క దాచిన ఖర్చులు",

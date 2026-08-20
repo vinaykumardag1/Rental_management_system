@@ -5,8 +5,6 @@ import BackgroundEffects from "@/components/landing/layout/BackgroundEffects";
 import AnnouncementBanner from "@/components/landing/layout/AnnouncementBanner";
 import Navbar from "@/components/landing/layout/Navbar";
 import Hero from "@/components/landing/hero/Hero";
-import TrustedBrands from "@/components/landing/sections/TrustedBrands";
-import Statistics from "@/components/landing/sections/Statistics";
 import Problems from "@/components/landing/sections/Problems";
 import Solution from "@/components/landing/sections/Solution";
 import InteractivePreview from "@/components/landing/sections/InteractivePreview";
@@ -31,8 +29,6 @@ export default function LandingPage() {
 
       <main className="relative z-10">
         <Hero />
-        <TrustedBrands />
-        <Statistics />
         <Problems />
         <Solution />
         <InteractivePreview />
