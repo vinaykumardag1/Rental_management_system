@@ -57,7 +57,8 @@ export default function LoginPage() {
 
       router.push("/dashboard");
     } catch (err: any) {
-      setError(err.response?.data?.message || "Failed to login. Please check your credentials.");
+      console.log(err);
+      setError(err.response?.data?.error || err.response?.data?.message || "Failed to login. Please check your credentials.");
     }
   };
 
