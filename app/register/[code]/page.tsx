@@ -184,7 +184,7 @@ export default function PublicTenantRegistrationPage() {
   const [viewImageSrc, setViewImageSrc] = useState<string | null>(null);
 
   // Webcam Capture States
-  const [cameraActive, setCameraActive] = useState(false);
+  const [activeCameraTarget, setActiveCameraTarget] = useState<"profile" | "aadhaarFront" | "aadhaarBack" | null>(null);
   const [capturedPhoto, setCapturedPhoto] = useState<string | null>(null);
   const [cameraPermissionError, setCameraPermissionError] = useState<string | null>(null);
   const [stream, setStream] = useState<MediaStream | null>(null);
@@ -398,13 +398,14 @@ export default function PublicTenantRegistrationPage() {
   };
 
   // Webcam Handlers
-  const startCamera = async () => {
+  const startCamera = async (target: "profile" | "aadhaarFront" | "aadhaarBack") => {
     setFormError(null);
     setCameraPermissionError(null);
     setCapturedPhoto(null);
+    setActiveCameraTarget(target);
     try {
       const mediaStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+        video: { facingMode: target === "profile" ? "user" : "environment", width: { ideal: 640 }, height: { ideal: 480 } },
         audio: false,
       });
       setStream(mediaStream);
@@ -414,11 +415,9 @@ export default function PublicTenantRegistrationPage() {
           console.error("Video playback failed", err);
         });
       }
-      setCameraActive(true);
     } catch (err) {
       console.error("Camera access error:", err);
       setCameraPermissionError("Unable to access camera. Please allow camera access or upload an image instead.");
-      setCameraActive(true);
     }
   };
 
@@ -448,25 +447,46 @@ export default function PublicTenantRegistrationPage() {
   };
 
   const useCapturedPhoto = async () => {
-    if (capturedPhoto) {
+    if (capturedPhoto && activeCameraTarget) {
       const errorMsg = await validateCapturedPhoto(capturedPhoto);
       if (errorMsg) {
         setFormError(errorMsg);
-        setPhotoError(errorMsg);
+        if (activeCameraTarget === "profile") setPhotoError(errorMsg);
         return;
       }
 
-      setPhotoFilename("captured_selfie.jpg");
-      simulateBase64Upload(
-        capturedPhoto,
-        (progress) => setPhotoProgress(progress),
-        (dataUrl) => {
-          setPhoto(dataUrl);
-          setPhotoError(null);
-        }
-      );
+      if (activeCameraTarget === "profile") {
+        setPhotoFilename("captured_selfie.jpg");
+        simulateBase64Upload(
+          capturedPhoto,
+          (progress) => setPhotoProgress(progress),
+          (dataUrl) => {
+            setPhoto(dataUrl);
+            setPhotoError(null);
+          }
+        );
+      } else if (activeCameraTarget === "aadhaarFront") {
+        setAadhaarFrontFilename("captured_aadhaar_front.jpg");
+        simulateBase64Upload(
+          capturedPhoto,
+          (progress) => setAadhaarFrontProgress(progress),
+          (dataUrl) => {
+            setAadhaarFront(dataUrl);
+          }
+        );
+      } else if (activeCameraTarget === "aadhaarBack") {
+        setAadhaarBackFilename("captured_aadhaar_back.jpg");
+        simulateBase64Upload(
+          capturedPhoto,
+          (progress) => setAadhaarBackProgress(progress),
+          (dataUrl) => {
+            setAadhaarBack(dataUrl);
+          }
+        );
+      }
       stopCamera();
       setCapturedPhoto(null);
+      setActiveCameraTarget(null);
     }
   };
 
@@ -475,12 +495,13 @@ export default function PublicTenantRegistrationPage() {
       stream.getTracks().forEach((track) => track.stop());
       setStream(null);
     }
-    setCameraActive(false);
+    setActiveCameraTarget(null);
   };
 
   const cancelCamera = () => {
     stopCamera();
     setCapturedPhoto(null);
+    setActiveCameraTarget(null);
   };
 
   // Upload Handlers
@@ -644,6 +665,104 @@ export default function PublicTenantRegistrationPage() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const renderCameraView = (target: "profile" | "aadhaarFront" | "aadhaarBack") => {
+    if (activeCameraTarget !== target) return null;
+
+    const isMirrored = target === "profile";
+    const transformStyle = isMirrored ? "scaleX(-1)" : "none";
+
+    return (
+      <Box sx={{ width: "100%", maxWidth: 320, position: "relative", mb: 2, mx: "auto" }}>
+        {cameraPermissionError ? (
+          <Box sx={{ mb: 2 }}>
+            <Alert severity="error" sx={{ mb: 1.5, borderRadius: 2, textAlign: "left" }}>
+              {cameraPermissionError}
+            </Alert>
+            <Button variant="outlined" color="error" size="small" onClick={cancelCamera}>
+              Close Camera
+            </Button>
+          </Box>
+        ) : (
+          <Box sx={{ width: "100%", position: "relative" }}>
+            {/* Live Video View */}
+            <video
+              ref={videoRef}
+              style={{
+                width: "100%",
+                borderRadius: 12,
+                transform: transformStyle,
+                display: capturedPhoto ? "none" : "block",
+              }}
+              playsInline
+              muted
+            />
+
+            {/* Captured Image View */}
+            {capturedPhoto && (
+              <img
+                src={capturedPhoto}
+                alt="Captured preview"
+                style={{
+                  width: "100%",
+                  borderRadius: 12,
+                  transform: transformStyle,
+                  objectFit: "cover",
+                }}
+              />
+            )}
+
+            {/* Action Buttons depending on state */}
+            {!capturedPhoto ? (
+              <Box sx={{ display: "flex", gap: 1, justifyContent: "center", mt: 1.5 }}>
+                <Button
+                  variant="contained"
+                  color="success"
+                  size="small"
+                  startIcon={<CameraIcon />}
+                  onClick={capturePhoto}
+                  disabled={submitting}
+                >
+                  Capture
+                </Button>
+                <Button
+                  variant="outlined"
+                  color="error"
+                  size="small"
+                  onClick={cancelCamera}
+                  disabled={submitting}
+                >
+                  Cancel
+                </Button>
+              </Box>
+            ) : (
+              <Box sx={{ display: "flex", gap: 1, justifyContent: "center", mt: 1.5 }}>
+                <Button
+                  variant="contained"
+                  color="success"
+                  size="small"
+                  startIcon={<CheckCircleIcon />}
+                  onClick={useCapturedPhoto}
+                  disabled={submitting}
+                >
+                  Use Photo
+                </Button>
+                <Button
+                  variant="outlined"
+                  color="warning"
+                  size="small"
+                  onClick={retakePhoto}
+                  disabled={submitting}
+                >
+                  Retake
+                </Button>
+              </Box>
+            )}
+          </Box>
+        )}
+      </Box>
+    );
   };
 
   if (loading) {
@@ -1034,95 +1153,8 @@ export default function PublicTenantRegistrationPage() {
                       Passport Size Photo *
                     </Typography>
 
-                    {cameraActive ? (
-                      <Box sx={{ width: "100%", maxWidth: 320, position: "relative", mb: 2 }}>
-                        {cameraPermissionError ? (
-                          <Box sx={{ mb: 2 }}>
-                            <Alert severity="error" sx={{ mb: 1.5, borderRadius: 2, textAlign: "left" }}>
-                              {cameraPermissionError}
-                            </Alert>
-                            <Button variant="outlined" color="error" size="small" onClick={cancelCamera}>
-                              Close Camera
-                            </Button>
-                          </Box>
-                        ) : (
-                          <Box sx={{ width: "100%", position: "relative" }}>
-                            {/* Live Video View */}
-                            <video
-                              ref={videoRef}
-                              style={{
-                                width: "100%",
-                                borderRadius: 12,
-                                transform: "scaleX(-1)",
-                                display: capturedPhoto ? "none" : "block",
-                              }}
-                              playsInline
-                              muted
-                            />
-
-                            {/* Captured Image View */}
-                            {capturedPhoto && (
-                              <img
-                                src={capturedPhoto}
-                                alt="Captured preview"
-                                style={{
-                                  width: "100%",
-                                  borderRadius: 12,
-                                  transform: "scaleX(-1)",
-                                  objectFit: "cover",
-                                }}
-                              />
-                            )}
-
-                            {/* Action Buttons depending on state */}
-                            {!capturedPhoto ? (
-                              <Box sx={{ display: "flex", gap: 1, justifyContent: "center", mt: 1.5 }}>
-                                <Button
-                                  variant="contained"
-                                  color="success"
-                                  size="small"
-                                  startIcon={<CameraIcon />}
-                                  onClick={capturePhoto}
-                                  disabled={submitting}
-                                >
-                                  Capture
-                                </Button>
-                                <Button
-                                  variant="outlined"
-                                  color="error"
-                                  size="small"
-                                  onClick={cancelCamera}
-                                  disabled={submitting}
-                                >
-                                  Cancel
-                                </Button>
-                              </Box>
-                            ) : (
-                              <Box sx={{ display: "flex", gap: 1, justifyContent: "center", mt: 1.5 }}>
-                                <Button
-                                  variant="contained"
-                                  color="success"
-                                  size="small"
-                                  startIcon={<CheckCircleIcon />}
-                                  onClick={useCapturedPhoto}
-                                  disabled={submitting}
-                                >
-                                  Use Photo
-                                </Button>
-                                <Button
-                                  variant="outlined"
-                                  color="warning"
-                                  size="small"
-                                  onClick={retakePhoto}
-                                  disabled={submitting}
-                                >
-                                  Retake
-                                </Button>
-                              </Box>
-                            )}
-                          </Box>
-                        )}
-                      </Box>
+                    {activeCameraTarget === "profile" ? (
+                      renderCameraView("profile")
                     ) : (
                       <Box sx={{ mb: 2, width: "100%" }}>
                         {photo ? (
@@ -1236,7 +1268,7 @@ export default function PublicTenantRegistrationPage() {
                                 color="primary"
                                 size="small"
                                 startIcon={<CameraIcon />}
-                                onClick={startCamera}
+                                onClick={() => startCamera("profile")}
                                 disabled={submitting}
                               >
                                 Take Selfie
@@ -1284,69 +1316,93 @@ export default function PublicTenantRegistrationPage() {
 
                     {/* Aadhaar Front */}
                     <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-                      <Box
-                        sx={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          p: 1.5,
-                          border: "1px solid",
-                          borderColor: aadhaarFront ? "success.light" : "divider",
-                          borderRadius: 2,
-                          bgcolor: aadhaarFront 
-                            ? (theme) => theme.palette.mode === "dark" ? "rgba(16, 185, 129, 0.15)" : "#f0fdf4" 
-                            : "transparent",
-                        }}
-                      >
-                        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                          {aadhaarFront ? <CheckCircleIcon color="success" /> : <UploadIcon color="action" />}
-                          <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                            {aadhaarFront ? "Aadhaar Front Uploaded" : "Aadhaar Front (Optional)"}
-                          </Typography>
+                      {activeCameraTarget === "aadhaarFront" ? (
+                        renderCameraView("aadhaarFront")
+                      ) : (
+                        <Box
+                          sx={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            p: 1.5,
+                            border: "1px solid",
+                            borderColor: aadhaarFront ? "success.light" : "divider",
+                            borderRadius: 2,
+                            bgcolor: aadhaarFront 
+                              ? (theme) => theme.palette.mode === "dark" ? "rgba(16, 185, 129, 0.15)" : "#f0fdf4" 
+                              : "transparent",
+                          }}
+                        >
+                          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                            {aadhaarFront ? <CheckCircleIcon color="success" /> : <UploadIcon color="action" />}
+                            <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                              {aadhaarFront ? "Aadhaar Front Uploaded" : "Aadhaar Front (Optional)"}
+                            </Typography>
+                          </Box>
+                          <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap", justifyContent: "flex-end" }}>
+                            {aadhaarFront ? (
+                              <>
+                                <IconButton
+                                  size="small"
+                                  color="primary"
+                                  onClick={() => setViewImageSrc(aadhaarFront)}
+                                  title="View Document"
+                                >
+                                  <ViewIcon fontSize="small" />
+                                </IconButton>
+                                <IconButton
+                                  size="small"
+                                  color="primary"
+                                  onClick={() => startCamera("aadhaarFront")}
+                                  title="Retake with Camera"
+                                  disabled={submitting}
+                                >
+                                  <CameraIcon fontSize="small" />
+                                </IconButton>
+                                <IconButton size="small" color="primary" component="label" disabled={submitting} title="Upload New">
+                                  <ReplaceIcon fontSize="small" />
+                                  <input
+                                    type="file"
+                                    accept="image/jpeg,image/jpg,image/png"
+                                    hidden
+                                    onChange={(e) => handleAadhaarUpload(e, "front")}
+                                  />
+                                </IconButton>
+                                <IconButton
+                                  size="small"
+                                  color="error"
+                                  onClick={deleteAadhaarFront}
+                                  disabled={submitting}
+                                  title="Delete Document"
+                                >
+                                  <DeleteIcon fontSize="small" />
+                                </IconButton>
+                              </>
+                            ) : (
+                              <Box sx={{ display: "flex", gap: 1 }}>
+                                <Button
+                                  variant="outlined"
+                                  size="small"
+                                  startIcon={<CameraIcon />}
+                                  onClick={() => startCamera("aadhaarFront")}
+                                  disabled={submitting}
+                                >
+                                  Camera
+                                </Button>
+                                <Button variant="outlined" component="label" size="small" disabled={submitting} startIcon={<UploadIcon />}>
+                                  Upload
+                                  <input
+                                    type="file"
+                                    accept="image/jpeg,image/jpg,image/png"
+                                    hidden
+                                    onChange={(e) => handleAadhaarUpload(e, "front")}
+                                  />
+                                </Button>
+                              </Box>
+                            )}
+                          </Box>
                         </Box>
-                        <Box sx={{ display: "flex", gap: 0.5 }}>
-                          {aadhaarFront ? (
-                            <>
-                              <IconButton
-                                size="small"
-                                color="primary"
-                                onClick={() => setViewImageSrc(aadhaarFront)}
-                                title="View Document"
-                              >
-                                <ViewIcon fontSize="small" />
-                              </IconButton>
-                              <IconButton size="small" color="primary" component="label" disabled={submitting}>
-                                <ReplaceIcon fontSize="small" />
-                                <input
-                                  type="file"
-                                  accept="image/jpeg,image/jpg,image/png"
-                                  hidden
-                                  onChange={(e) => handleAadhaarUpload(e, "front")}
-                                />
-                              </IconButton>
-                              <IconButton
-                                size="small"
-                                color="error"
-                                onClick={deleteAadhaarFront}
-                                disabled={submitting}
-                                title="Delete Document"
-                              >
-                                <DeleteIcon fontSize="small" />
-                              </IconButton>
-                            </>
-                          ) : (
-                            <Button variant="text" component="label" size="small" disabled={submitting}>
-                              Upload
-                              <input
-                                type="file"
-                                accept="image/jpeg,image/jpg,image/png"
-                                hidden
-                                onChange={(e) => handleAadhaarUpload(e, "front")}
-                              />
-                            </Button>
-                          )}
-                        </Box>
-                      </Box>
+                      )}
 
                       {aadhaarFrontProgress !== null && (
                         <Box sx={{ px: 1 }}>
@@ -1370,69 +1426,93 @@ export default function PublicTenantRegistrationPage() {
 
                     {/* Aadhaar Back */}
                     <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-                      <Box
-                        sx={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          p: 1.5,
-                          border: "1px solid",
-                          borderColor: aadhaarBack ? "success.light" : "divider",
-                          borderRadius: 2,
-                          bgcolor: aadhaarBack 
-                            ? (theme) => theme.palette.mode === "dark" ? "rgba(16, 185, 129, 0.15)" : "#f0fdf4" 
-                            : "transparent",
-                        }}
-                      >
-                        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                          {aadhaarBack ? <CheckCircleIcon color="success" /> : <UploadIcon color="action" />}
-                          <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                            {aadhaarBack ? "Aadhaar Back Uploaded" : "Aadhaar Back (Optional)"}
-                          </Typography>
+                      {activeCameraTarget === "aadhaarBack" ? (
+                        renderCameraView("aadhaarBack")
+                      ) : (
+                        <Box
+                          sx={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            p: 1.5,
+                            border: "1px solid",
+                            borderColor: aadhaarBack ? "success.light" : "divider",
+                            borderRadius: 2,
+                            bgcolor: aadhaarBack 
+                              ? (theme) => theme.palette.mode === "dark" ? "rgba(16, 185, 129, 0.15)" : "#f0fdf4" 
+                              : "transparent",
+                          }}
+                        >
+                          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                            {aadhaarBack ? <CheckCircleIcon color="success" /> : <UploadIcon color="action" />}
+                            <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                              {aadhaarBack ? "Aadhaar Back Uploaded" : "Aadhaar Back (Optional)"}
+                            </Typography>
+                          </Box>
+                          <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap", justifyContent: "flex-end" }}>
+                            {aadhaarBack ? (
+                              <>
+                                <IconButton
+                                  size="small"
+                                  color="primary"
+                                  onClick={() => setViewImageSrc(aadhaarBack)}
+                                  title="View Document"
+                                >
+                                  <ViewIcon fontSize="small" />
+                                </IconButton>
+                                <IconButton
+                                  size="small"
+                                  color="primary"
+                                  onClick={() => startCamera("aadhaarBack")}
+                                  title="Retake with Camera"
+                                  disabled={submitting}
+                                >
+                                  <CameraIcon fontSize="small" />
+                                </IconButton>
+                                <IconButton size="small" color="primary" component="label" disabled={submitting} title="Upload New">
+                                  <ReplaceIcon fontSize="small" />
+                                  <input
+                                    type="file"
+                                    accept="image/jpeg,image/jpg,image/png"
+                                    hidden
+                                    onChange={(e) => handleAadhaarUpload(e, "back")}
+                                  />
+                                </IconButton>
+                                <IconButton
+                                  size="small"
+                                  color="error"
+                                  onClick={deleteAadhaarBack}
+                                  disabled={submitting}
+                                  title="Delete Document"
+                                >
+                                  <DeleteIcon fontSize="small" />
+                                </IconButton>
+                              </>
+                            ) : (
+                              <Box sx={{ display: "flex", gap: 1 }}>
+                                <Button
+                                  variant="outlined"
+                                  size="small"
+                                  startIcon={<CameraIcon />}
+                                  onClick={() => startCamera("aadhaarBack")}
+                                  disabled={submitting}
+                                >
+                                  Camera
+                                </Button>
+                                <Button variant="outlined" component="label" size="small" disabled={submitting} startIcon={<UploadIcon />}>
+                                  Upload
+                                  <input
+                                    type="file"
+                                    accept="image/jpeg,image/jpg,image/png"
+                                    hidden
+                                    onChange={(e) => handleAadhaarUpload(e, "back")}
+                                  />
+                                </Button>
+                              </Box>
+                            )}
+                          </Box>
                         </Box>
-                        <Box sx={{ display: "flex", gap: 0.5 }}>
-                          {aadhaarBack ? (
-                            <>
-                              <IconButton
-                                size="small"
-                                color="primary"
-                                onClick={() => setViewImageSrc(aadhaarBack)}
-                                title="View Document"
-                              >
-                                <ViewIcon fontSize="small" />
-                              </IconButton>
-                              <IconButton size="small" color="primary" component="label" disabled={submitting}>
-                                <ReplaceIcon fontSize="small" />
-                                <input
-                                  type="file"
-                                  accept="image/jpeg,image/jpg,image/png"
-                                  hidden
-                                  onChange={(e) => handleAadhaarUpload(e, "back")}
-                                />
-                              </IconButton>
-                              <IconButton
-                                size="small"
-                                color="error"
-                                onClick={deleteAadhaarBack}
-                                disabled={submitting}
-                                title="Delete Document"
-                              >
-                                <DeleteIcon fontSize="small" />
-                              </IconButton>
-                            </>
-                          ) : (
-                            <Button variant="text" component="label" size="small" disabled={submitting}>
-                              Upload
-                              <input
-                                type="file"
-                                accept="image/jpeg,image/jpg,image/png"
-                                hidden
-                                onChange={(e) => handleAadhaarUpload(e, "back")}
-                              />
-                            </Button>
-                          )}
-                        </Box>
-                      </Box>
+                      )}
 
                       {aadhaarBackProgress !== null && (
                         <Box sx={{ px: 1 }}>
