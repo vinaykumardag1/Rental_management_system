@@ -3,8 +3,8 @@ export const plans = [
     title: "Starter Pack",
     badge: "Small Landlords & Single PG",
     desc: "Ideal for landlords managing independent properties or single-building hostels.",
-    priceMonthly: 999,
-    priceAnnual: 799,
+    priceMonthly: 699,
+    priceAnnual: 499,
     limits: { pgs: "Up to 2 Properties", tenants: "50 Active Residents" },
     features: [
       "Up to 2 PG Properties (50 Beds)",
@@ -22,8 +22,8 @@ export const plans = [
     title: "Growth Suite",
     badge: "Most Popular for Multi-PG Operators",
     desc: "Built for scaling co-living operators who demand complete autopilot billing & WhatsApp CRM.",
-    priceMonthly: 2499,
-    priceAnnual: 1999,
+    priceMonthly: 1999,
+    priceAnnual: 1499,
     limits: { pgs: "Up to 10 Properties", tenants: "300 Active Residents" },
     features: [
       "Up to 10 PG Properties (300 Beds)",
@@ -43,8 +43,8 @@ export const plans = [
     title: "Scale Ecosystem",
     badge: "Co-Living Chains & Enterprise",
     desc: "Custom-tuned for institutional co-living brands, PG franchises, and multi-city operations.",
-    priceMonthly: 4999,
-    priceAnnual: 3999,
+    priceMonthly: 2999,
+    priceAnnual: 2499,
     limits: { pgs: "Unlimited Properties", tenants: "Unlimited Residents" },
     features: [
       "Unlimited PG Properties & Residents",
