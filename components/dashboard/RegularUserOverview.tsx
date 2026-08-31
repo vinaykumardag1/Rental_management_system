@@ -42,6 +42,7 @@ import {
   MeetingRoom as RoomIcon,
   Assessment as ReportIcon,
   PictureAsPdf as PdfIcon,
+  Delete as DeleteIcon,
 } from "@mui/icons-material";
 import KPIBlock from "./KPIBlock";
 import RevenueChart from "./RevenueChart";
@@ -111,6 +112,17 @@ export default function RegularUserOverview({
       setSupportSnackbar({ open: true, message: err.response?.data?.error || "Submission failed.", severity: "error" });
     } finally {
       setSubmittingSupport(false);
+    }
+  };
+
+  const handleDeleteSupportComplaint = async (id: string) => {
+    if (!window.confirm("Are you sure you want to delete this support ticket?")) return;
+    try {
+      await api.delete(`/owner/complaints/${id}`);
+      setSupportSnackbar({ open: true, message: "Support ticket deleted successfully!", severity: "success" });
+      fetchSupportComplaints();
+    } catch (err: any) {
+      setSupportSnackbar({ open: true, message: err.response?.data?.error || "Failed to delete ticket.", severity: "error" });
     }
   };
 
@@ -680,6 +692,7 @@ export default function RegularUserOverview({
                         <TableCell sx={{ fontWeight: 700 }}>Title</TableCell>
                         <TableCell sx={{ fontWeight: 700 }} align="center">Status</TableCell>
                         <TableCell sx={{ fontWeight: 700 }}>Remarks</TableCell>
+                        <TableCell sx={{ fontWeight: 700 }} align="center">Actions</TableCell>
                       </TableRow>
                     </TableHead>
                     <TableBody>
@@ -712,6 +725,16 @@ export default function RegularUserOverview({
                                   Awaiting resolution
                                 </Typography>
                               )}
+                            </TableCell>
+                            <TableCell align="center">
+                              <IconButton
+                                size="small"
+                                color="error"
+                                onClick={() => handleDeleteSupportComplaint(c.id)}
+                                title="Delete Ticket"
+                              >
+                                <DeleteIcon fontSize="small" />
+                              </IconButton>
                             </TableCell>
                           </TableRow>
                         );

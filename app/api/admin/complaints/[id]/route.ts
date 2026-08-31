@@ -46,3 +46,27 @@ export async function PATCH(
     return NextResponse.json({ error: "Failed to update support request" }, { status: 500 });
   }
 }
+
+export async function DELETE(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params;
+    const userId = request.headers.get("x-user-id");
+    const role = request.headers.get("x-user-role");
+
+    if (!userId || role !== "SUPER_ADMIN") {
+      return NextResponse.json({ error: "Forbidden: Super Admin only" }, { status: 403 });
+    }
+
+    await prisma.adminComplaint.delete({
+      where: { id },
+    });
+
+    return NextResponse.json({ success: true, message: "Support ticket deleted" });
+  } catch (error: any) {
+    console.error("Admin support complaint deletion error:", error);
+    return NextResponse.json({ error: "Failed to delete support request" }, { status: 500 });
+  }
+}

@@ -122,6 +122,17 @@ export default function SuperAdminOverview({
     }
   };
 
+  const handleDeleteComplaint = async (id: string) => {
+    if (!window.confirm("Are you sure you want to delete this support ticket?")) return;
+    try {
+      await api.delete(`/admin/complaints/${id}`);
+      setSnackbar({ open: true, message: "Support ticket deleted successfully!", severity: "success" });
+      fetchComplaints();
+    } catch (err: any) {
+      setSnackbar({ open: true, message: err.response?.data?.error || "Failed to delete ticket.", severity: "error" });
+    }
+  };
+
   return (
     <>
       <Box sx={{ mb: 4 }}>
@@ -350,14 +361,25 @@ export default function SuperAdminOverview({
                         />
                       </TableCell>
                       <TableCell align="center">
-                        <Button
-                          variant="outlined"
-                          size="small"
-                          onClick={() => handleResolveOpen(c)}
-                          sx={{ borderRadius: 1.5, textTransform: "none", fontWeight: 700 }}
-                        >
-                          {isResolved ? "View Info" : "Resolve"}
-                        </Button>
+                        <Box sx={{ display: "flex", gap: 1, justifyContent: "center" }}>
+                          <Button
+                            variant="outlined"
+                            size="small"
+                            onClick={() => handleResolveOpen(c)}
+                            sx={{ borderRadius: 1.5, textTransform: "none", fontWeight: 700 }}
+                          >
+                            {isResolved ? "View Info" : "Resolve"}
+                          </Button>
+                          <Button
+                            variant="outlined"
+                            size="small"
+                            color="error"
+                            onClick={() => handleDeleteComplaint(c.id)}
+                            sx={{ borderRadius: 1.5, textTransform: "none", fontWeight: 700 }}
+                          >
+                            Delete
+                          </Button>
+                        </Box>
                       </TableCell>
                     </TableRow>
                   );
