@@ -34,7 +34,7 @@ export default function LandingPage() {
         <InteractivePreview />
         <Features />
         <WhatsAppAutomation />
-        <Pricing onSelectPlan={contactForm.selectPlan} />
+        {/* <Pricing onSelectPlan={contactForm.selectPlan} /> */}
         {/* <Testimonials /> */}
         <FAQ />
         <Contact
