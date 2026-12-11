@@ -49,7 +49,7 @@ export default function LandingPage() {
         <CTA />
       </main>
 
-      <Footer />
+      {/* <Footer /> */}
     </div>
   );
 }
