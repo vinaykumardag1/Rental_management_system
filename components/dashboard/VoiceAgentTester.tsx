@@ -340,7 +340,7 @@ export default function VoiceAgentTester({ pgId, pgName, pgs = [] }: VoiceAgentT
 
       {!geminiConfigured && (
         <Alert severity="warning" sx={{ mb: 2.5, borderRadius: 3 }}>
-          <strong>GEMINI_API_KEY</strong> is not set in <code>.env</code>. Add your Gemini API key to test live AI responses with <code>gemini-2.5-flash</code>.
+          <strong>GEMINI_API_KEY</strong> is not set in <code>.env</code>. Add your Gemini API key to test live AI responses with <code>gemini-3.5-flash-lite</code>.
         </Alert>
       )}
 
@@ -386,7 +386,7 @@ export default function VoiceAgentTester({ pgId, pgName, pgs = [] }: VoiceAgentT
                     {resolvedPgName}
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
-                    {callActive ? "Call Connected • gemini-2.5-flash" : "Ready to simulate inbound call"}
+                    {callActive ? "Call Connected • gemini-3.5-flash-lite" : "Ready to simulate inbound call"}
                   </Typography>
                 </Box>
               </Box>
