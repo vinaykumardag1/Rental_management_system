@@ -84,6 +84,8 @@ model PG {
   waterBills       WaterBill[]
   whatsAppConfig   WhatsAppConfig?
   whatsAppLogs     WhatsAppMessageLog[]
+  visitBookings    PgVisitBooking[]
+  aiCallLogs       AiCallLog[]
 }
 
 model Floor {
@@ -730,4 +732,52 @@ enum LeadStatus {
   CALL_SCHEDULED
   CONVERTED
   REJECTED
+}
+
+enum VisitBookingStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum CallDirection {
+  INBOUND
+  OUTBOUND
+}
+
+model PgVisitBooking {
+  id                    String             @id @default(uuid())
+  pgId                  String             @map("pg_id")
+  leadName              String             @map("lead_name")
+  leadPhone             String             @map("lead_phone")
+  sharingType           String             @map("sharing_type")
+  visitDate             String             @map("visit_date")
+  visitTime             String             @map("visit_time")
+  status                VisitBookingStatus @default(CONFIRMED)
+  callTranscriptSummary String?            @map("call_transcript_summary")
+  createdAt             DateTime           @default(now()) @map("created_at")
+  pg                    PG                 @relation(fields: [pgId], references: [id], onDelete: Cascade)
+
+  @@index([pgId, status])
+  @@index([pgId, createdAt])
+  @@map("pg_visit_bookings")
+}
+
+model AiCallLog {
+  id                    String        @id @default(uuid())
+  pgId                  String        @map("pg_id")
+  callerPhone           String        @map("caller_phone")
+  callDirection         CallDirection @default(INBOUND) @map("call_direction")
+  intent                String?
+  durationSeconds       Int           @default(0) @map("duration_seconds")
+  summary               String?
+  recordingOrTranscript String?       @map("recording_or_transcript")
+  createdAt             DateTime      @default(now()) @map("created_at")
+  pg                    PG            @relation(fields: [pgId], references: [id], onDelete: Cascade)
+
+  @@index([pgId, createdAt])
+  @@index([pgId, intent])
+  @@map("ai_call_logs")
 }

@@ -66,7 +66,7 @@ async function main() {
       role: "PG_OWNER",
       status: "ACTIVE",
       isEmailVerified: true,
-      phone: "9876543210",
+      phone: "9059141140",
     },
   });
 
@@ -844,8 +844,8 @@ async function main() {
 
   // 18. Seed Master Complaint Categories
   const categoryNames = [
-    "Electricity", "Plumbing", "Water", "Internet", "WiFi", 
-    "Furniture", "AC", "Fan", "Door Lock", "Cleaning", 
+    "Electricity", "Plumbing", "Water", "Internet", "WiFi",
+    "Furniture", "AC", "Fan", "Door Lock", "Cleaning",
     "Food", "Housekeeping", "Security", "Noise", "Maintenance", "Others"
   ];
 

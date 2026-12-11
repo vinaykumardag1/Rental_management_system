@@ -69,9 +69,21 @@ export default function WhatsAppSettingsPage() {
   // Embedded Signup Simulation Modal
   const [signupOpen, setSignupOpen] = useState(false);
   const [signupStep, setSignupStep] = useState(0);
+  const [signupBusinessName, setSignupBusinessName] = useState("");
+  const [signupOwnerEmail, setSignupOwnerEmail] = useState("");
+  const [signupVerifiedPhone, setSignupVerifiedPhone] = useState("");
 
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+
+  const formatAutofillPhone = (raw?: string | null) => {
+    if (!raw) return "";
+    const trimmed = raw.trim();
+    const digits = trimmed.replace(/\D/g, "");
+    if (digits.length === 10) return `+91 ${digits}`;
+    if (digits.length === 12 && digits.startsWith("91")) return `+91 ${digits.slice(2)}`;
+    return trimmed;
+  };
 
   const fetchConfig = async () => {
     if (!activePg?.id || activePg.id === "all") return;
@@ -85,7 +97,7 @@ export default function WhatsAppSettingsPage() {
       }
     } catch (err: any) {
       console.error(err);
-      setError("Failed to fetch WhatsApp config.");
+      setError(err.response?.data?.error || "Failed to fetch WhatsApp config.");
     }
   };
 
@@ -164,7 +176,7 @@ export default function WhatsAppSettingsPage() {
       setConfig(null);
       setLogs([]);
     } catch (err: any) {
-      setError("Failed to disconnect.");
+      setError(err.response?.data?.error || "Failed to disconnect.");
     }
   };
 
@@ -181,35 +193,49 @@ export default function WhatsAppSettingsPage() {
       setIsActive(checked);
       setConfig(res.data);
       setSuccess(`WhatsApp notifications ${checked ? "enabled" : "disabled"} successfully.`);
-    } catch (err) {
-      setError("Failed to toggle status.");
+    } catch (err: any) {
+      setError(err.response?.data?.error || "Failed to toggle status.");
     }
   };
 
-  // Mock Embedded Signup Flow
+  // Mock Embedded Signup Flow with real Owner & PG Autofill
   const triggerSimulation = () => {
+    const ownerName = activePg?.owner?.name || user?.name || "";
+    const ownerEmail = activePg?.owner?.email || user?.email || "";
+    const ownerPhone = formatAutofillPhone(
+      activePg?.phone || activePg?.owner?.phone || user?.phone
+    );
+
+    setSignupBusinessName(activePg?.name ? `${activePg.name} Business` : ownerName);
+    setSignupOwnerEmail(ownerEmail);
+    setSignupVerifiedPhone(ownerPhone);
     setSignupStep(0);
     setSignupOpen(true);
   };
 
   const handleMockSignupComplete = async () => {
-    if (!activePg?.id) return;
+    if (!activePg?.id || activePg.id === "all") return;
+    const phoneToSave = signupVerifiedPhone.trim();
+    if (phoneToSave.replace(/\D/g, "").length < 10) {
+      setError("Please enter a valid 10-digit WhatsApp phone number.");
+      return;
+    }
+
     setSignupOpen(false);
     setSaving(true);
     setError(null);
 
     try {
-      // Simulate OAuth exchange saving configuration
+      // Simulate OAuth exchange saving configuration with autofilled owner/PG details
       const mockToken = `mock_eaag_${Math.random().toString(36).substring(2, 15)}`;
       const mockPhoneId = `105${Math.floor(10000000 + Math.random() * 90000000)}`;
       const mockWabaId = `209${Math.floor(10000000 + Math.random() * 90000000)}`;
-      const mockVerifiedPhone = `+91 9${Math.floor(100000000 + Math.random() * 900000000)}`;
 
       const res = await api.post(`/pg/${activePg.id}/whatsapp/config`, {
         accessToken: mockToken,
         phoneNumberId: mockPhoneId,
         wabaId: mockWabaId,
-        verifiedNumber: mockVerifiedPhone,
+        verifiedNumber: phoneToSave,
         isActive: true,
       });
 
@@ -218,7 +244,7 @@ export default function WhatsAppSettingsPage() {
       setIsActive(true);
       fetchLogs();
     } catch (err: any) {
-      setError("OAuth flow failed.");
+      setError(err.response?.data?.error || "OAuth flow failed.");
     } finally {
       setSaving(false);
     }
@@ -422,14 +448,14 @@ export default function WhatsAppSettingsPage() {
                           <>
                             {/* Embedded Signup Card */}
                             <Grid size={{ xs: 12, md: 6 }}>
-                              <Card sx={{ 
-                                borderRadius: 4, 
-                                height: "100%", 
-                                border: "1px dashed", 
-                                borderColor: "primary.main", 
+                              <Card sx={{
+                                borderRadius: 4,
+                                height: "100%",
+                                border: "1px dashed",
+                                borderColor: "primary.main",
                                 background: (theme) => theme.palette.mode === "dark"
                                   ? "radial-gradient(circle, rgba(99, 102, 241, 0.15) 0%, rgba(17, 24, 39, 0.9) 100%)"
-                                  : "radial-gradient(circle, #f5f3ff 0%, #ffffff 100%)" 
+                                  : "radial-gradient(circle, #f5f3ff 0%, #ffffff 100%)"
                               }}>
                                 <CardContent sx={{ p: 4, display: "flex", flexDirection: "column", justifyContent: "space-between", height: "100%" }}>
                                   <Box>
@@ -778,9 +804,30 @@ export default function WhatsAppSettingsPage() {
               <Typography variant="h5" sx={{ fontWeight: 800, mb: 2 }}>
                 Connect RentPGMS to Facebook
               </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 4, px: 2, lineHeight: 1.6 }}>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 3, px: 2, lineHeight: 1.6 }}>
                 Log in to Facebook to connect your business accounts. By connecting, you permit RentPGMS to send notifications on your behalf.
               </Typography>
+              <Box
+                sx={{
+                  border: "1px solid",
+                  borderColor: "divider",
+                  borderRadius: 3,
+                  p: 2,
+                  mb: 3,
+                  textAlign: "left",
+                  bgcolor: "action.hover",
+                }}
+              >
+                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, display: "block", mb: 0.5 }}>
+                  AUTO-DETECTED ACCOUNT DETAILS
+                </Typography>
+                <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                  {activePg?.owner?.name || user?.name || "PG Owner"}
+                </Typography>
+                <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+                  Email: {signupOwnerEmail || "Not set"} • Phone: {signupVerifiedPhone || "Not set"}
+                </Typography>
+              </Box>
               <Button
                 variant="contained"
                 color="primary"
@@ -789,41 +836,61 @@ export default function WhatsAppSettingsPage() {
                 onClick={() => setSignupStep(1)}
                 sx={{ borderRadius: 3, py: 1.5, fontWeight: 700 }}
               >
-                Log In with Facebook
+                Continue as {activePg?.owner?.name || user?.name || "Owner"}
               </Button>
             </Box>
           )}
 
           {signupStep === 1 && (
             <Box>
-              <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>
-                Select WhatsApp Business Profile
+              <Typography variant="h6" sx={{ fontWeight: 700, mb: 1.5 }}>
+                Confirm WhatsApp Business Profile
               </Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-                We detected the following verified WhatsApp account associated with your Facebook Portfolio. Select it to link.
+                Your PG &amp; owner profile details have been autofilled below. Review or edit before linking.
               </Typography>
               <Box
                 sx={{
                   border: "2px solid",
                   borderColor: "primary.main",
                   borderRadius: 3,
-                  p: 3,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
+                  p: 2.5,
                   bgcolor: "action.hover",
-                  mb: 4,
+                  mb: 3,
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 2,
                 }}
               >
-                <Box>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
-                    {activePg?.name || ""} Business
+                <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                  <Typography variant="caption" color="primary.main" sx={{ fontWeight: 800 }}>
+                    LINKED PROPERTY: {activePg?.name || ""}
                   </Typography>
-                  <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
-                    Verified Number: +91 98765 43210
-                  </Typography>
+                  <ActiveIcon color="primary" fontSize="small" />
                 </Box>
-                <ActiveIcon color="primary" />
+                <TextField
+                  label="Business Profile Name"
+                  size="small"
+                  fullWidth
+                  value={signupBusinessName}
+                  onChange={(e) => setSignupBusinessName(e.target.value)}
+                />
+                <TextField
+                  label="Owner Email"
+                  size="small"
+                  fullWidth
+                  value={signupOwnerEmail}
+                  onChange={(e) => setSignupOwnerEmail(e.target.value)}
+                />
+                <TextField
+                  label="Verified WhatsApp Phone Number"
+                  size="small"
+                  fullWidth
+                  required
+                  value={signupVerifiedPhone}
+                  onChange={(e) => setSignupVerifiedPhone(e.target.value)}
+                  helperText="Autofilled from your PG / Owner profile"
+                />
               </Box>
 
               <Box sx={{ display: "flex", gap: 2 }}>

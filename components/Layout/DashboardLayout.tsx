@@ -73,8 +73,11 @@ export default function DashboardLayout({ children }: Props) {
         const allPgsOption = { id: "all", name: "All Properties", address: "Global Portfolio" };
         const availableList = pgs.length > 1 ? [allPgsOption, ...pgs] : pgs;
         setAvailablePGs(availableList);
-        if (availableList.length > 0 && !activePg) {
+        const activeStillValid = activePg && availableList.some((pg: any) => pg.id === activePg.id);
+        if (availableList.length > 0 && !activeStillValid) {
           setActivePg(availableList[0]);
+        } else if (availableList.length === 0 && activePg) {
+          setActivePg(null);
         }
       } catch (err) {
         console.error("Auth session sync failed:", err);

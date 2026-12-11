@@ -18,7 +18,13 @@ export interface PGInfo {
   id: string;
   name: string;
   address: string;
+  phone?: string | null;
   allowedFeatures?: string[];
+  owner?: {
+    name?: string | null;
+    email?: string | null;
+    phone?: string | null;
+  } | null;
 }
 
 interface AuthState {

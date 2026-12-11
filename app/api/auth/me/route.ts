@@ -35,7 +35,15 @@ export async function GET(request: Request) {
             id: true,
             name: true,
             address: true,
+            phone: true,
             allowedFeatures: true,
+            owner: {
+              select: {
+                name: true,
+                email: true,
+                phone: true,
+              },
+            },
           },
         },
         managedPGs: {
@@ -43,7 +51,15 @@ export async function GET(request: Request) {
             id: true,
             name: true,
             address: true,
+            phone: true,
             allowedFeatures: true,
+            owner: {
+              select: {
+                name: true,
+                email: true,
+                phone: true,
+              },
+            },
           },
         },
         tenantProfile: {
@@ -65,7 +81,13 @@ export async function GET(request: Request) {
     });
 
     if (!user) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
+      const response = NextResponse.json(
+        { error: "Session expired or user no longer exists" },
+        { status: 401 }
+      );
+      response.cookies.delete("accessToken");
+      response.cookies.delete("refreshToken");
+      return response;
     }
 
     // Get active subscription if PG_OWNER
@@ -116,7 +138,13 @@ export async function PUT(request: Request) {
     });
 
     if (!user) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
+      const response = NextResponse.json(
+        { error: "Session expired or user no longer exists" },
+        { status: 401 }
+      );
+      response.cookies.delete("accessToken");
+      response.cookies.delete("refreshToken");
+      return response;
     }
 
     // Check email uniqueness if email is changing
@@ -177,7 +205,15 @@ export async function PUT(request: Request) {
             id: true,
             name: true,
             address: true,
+            phone: true,
             allowedFeatures: true,
+            owner: {
+              select: {
+                name: true,
+                email: true,
+                phone: true,
+              },
+            },
           },
         },
         managedPGs: {
@@ -185,7 +221,15 @@ export async function PUT(request: Request) {
             id: true,
             name: true,
             address: true,
+            phone: true,
             allowedFeatures: true,
+            owner: {
+              select: {
+                name: true,
+                email: true,
+                phone: true,
+              },
+            },
           },
         },
         tenantProfile: {

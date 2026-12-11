@@ -46,6 +46,7 @@ import {
 } from "@mui/icons-material";
 import KPIBlock from "./KPIBlock";
 import RevenueChart from "./RevenueChart";
+import VoiceAgentTester from "./VoiceAgentTester";
 import { useAuthStore } from "@/lib/store";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
@@ -64,7 +65,7 @@ export default function RegularUserOverview({
   pgs,
   onManageManagers,
 }: RegularUserOverviewProps) {
-  const { setActivePg } = useAuthStore();
+  const { activePg, setActivePg } = useAuthStore();
   const router = useRouter();
   const { language, t } = useLanguage();
 
@@ -421,6 +422,7 @@ export default function RegularUserOverview({
           {language === "hi" ? "सबसे ज्यादा इस्तेमाल होने वाले फीचर्स" : language === "te" ? "ఎక్కువగా ఉపయోగించే విశేషాలు" : "Most Used Features"}
         </Typography>
         {renderQuickActions()}
+        <VoiceAgentTester pgId={activePg?.id || "all"} pgName={activePg?.name} pgs={pgs} />
         {renderSupportSection()}
       </Box>
     );
@@ -488,6 +490,7 @@ export default function RegularUserOverview({
         {language === "hi" ? "सबसे ज्यादा इस्तेमाल होने वाले फीचर्स" : language === "te" ? "ఎక్కువగా ఉపయోగించే విశేషాలు" : "Most Used Features"}
       </Typography>
       {renderQuickActions()}
+      <VoiceAgentTester pgId={activePg?.id || ""} pgName={activePg?.name} pgs={pgs} />
       {renderSupportSection()}
     </>
   );

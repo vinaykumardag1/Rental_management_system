@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import crypto from "crypto";
 import prisma from "@/lib/prisma";
 
+const DEFAULT_VERIFY_TOKEN = "6c6c1c5c-2528-410a-9286-0dbb564aa9ad";
+
 // Signature verification middleware
 function verifyMetaSignature(rawBody: string, signatureHeader: string | null): boolean {
   const appSecret = process.env.WHATSAPP_APP_SECRET;
@@ -16,13 +18,17 @@ function verifyMetaSignature(rawBody: string, signatureHeader: string | null): b
   const signatureParts = signatureHeader.split("=");
   if (signatureParts.length !== 2 || signatureParts[0] !== "sha256") return false;
 
-  const expectedSignature = signatureParts[1];
-  const computedSignature = crypto
-    .createHmac("sha256", appSecret)
-    .update(rawBody)
-    .digest("hex");
+  const computedBuffer = Buffer.from(
+    crypto.createHmac("sha256", appSecret).update(rawBody).digest("hex"),
+    "utf8"
+  );
+  const expectedBuffer = Buffer.from(signatureParts[1], "utf8");
 
-  return crypto.timingSafeEqual(Buffer.from(computedSignature), Buffer.from(expectedSignature));
+  if (computedBuffer.length !== expectedBuffer.length) {
+    return false;
+  }
+
+  return crypto.timingSafeEqual(computedBuffer, expectedBuffer);
 }
 
 // GET handler: Webhook Verification
@@ -34,37 +40,67 @@ export async function GET(request: Request) {
     const challenge = searchParams.get("hub.challenge");
     const pgId = searchParams.get("pgId");
 
-    if (mode && token) {
-      if (mode === "subscribe") {
-        let isAuthorized = false;
+    if (mode !== "subscribe" || !token || challenge === null) {
+      console.warn("WhatsApp webhook verification rejected (invalid query params):", {
+        hasMode: Boolean(mode),
+        modeMatchesSubscribe: mode === "subscribe",
+        hasToken: Boolean(token),
+        hasChallenge: challenge !== null,
+        pgId: pgId || null,
+      });
+      return new Response("Forbidden", {
+        status: 403,
+        headers: { "Content-Type": "text/plain" },
+      });
+    }
 
-        if (pgId) {
-          // Multi-tenant check: lookup verified token for this PG
-          const config = await prisma.whatsAppConfig.findUnique({
-            where: { pgId },
-          });
-          if (config && config.webhookVerifyToken === token) {
-            isAuthorized = true;
-          }
-        }
+    const envToken = process.env.WHATSAPP_VERIFY_TOKEN || process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN;
+    const expectedGlobalToken = envToken || DEFAULT_VERIFY_TOKEN;
+    let isAuthorized = token === expectedGlobalToken;
+    let dbConfigFound = false;
 
-        // Global token fallback for single webhook configured in App dashboard
-        const globalVerifyToken = process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN || "stayhub_verify_token_123";
-        if (token === globalVerifyToken) {
+    if (!isAuthorized && pgId) {
+      // Multi-tenant check: lookup verified token for this PG
+      try {
+        const config = await prisma.whatsAppConfig.findUnique({
+          where: { pgId },
+          select: { webhookVerifyToken: true },
+        });
+        dbConfigFound = Boolean(config);
+        if (config && config.webhookVerifyToken === token) {
           isAuthorized = true;
         }
-
-        if (isAuthorized && challenge) {
-          console.log("WhatsApp webhook verified successfully!");
-          return new Response(challenge, { status: 200 });
-        }
+      } catch (dbError) {
+        console.error("WhatsApp webhook DB token lookup error:", {
+          pgId,
+          error: dbError instanceof Error ? dbError.message : "Unknown DB error",
+        });
       }
     }
 
-    return new Response("Forbidden", { status: 403 });
+    if (isAuthorized) {
+      console.info("WhatsApp webhook verified successfully.", { pgId: pgId || null });
+      return new Response(challenge, {
+        status: 200,
+        headers: { "Content-Type": "text/plain" },
+      });
+    }
+
+    console.warn("WhatsApp webhook verification failed (token mismatch):", {
+      pgId: pgId || null,
+      dbConfigFound,
+      usingEnvToken: Boolean(envToken),
+    });
+    return new Response("Forbidden", {
+      status: 403,
+      headers: { "Content-Type": "text/plain" },
+    });
   } catch (error) {
     console.error("Webhook verification error:", error);
-    return new Response("Internal Server Error", { status: 500 });
+    return new Response("Internal Server Error", {
+      status: 500,
+      headers: { "Content-Type": "text/plain" },
+    });
   }
 }
 

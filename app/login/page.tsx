@@ -51,9 +51,9 @@ export default function LoginPage() {
     try {
       setError(null);
       const res = await axios.post("/api/auth/login", data);
-      setAuth(res.data.user, res.data.token);
-      if (res.data.activePg) useAuthStore.getState().setActivePg(res.data.activePg);
-      if (res.data.availablePGs) useAuthStore.getState().setAvailablePGs(res.data.availablePGs);
+      setAuth(res.data.user, res.data.accessToken || res.data.token || null);
+      useAuthStore.getState().setActivePg(res.data.activePg || null);
+      useAuthStore.getState().setAvailablePGs(res.data.availablePGs || []);
 
       router.push("/dashboard");
     } catch (err: any) {
@@ -114,6 +114,8 @@ export default function LoginPage() {
               <TextField
                 {...register("email")}
                 label={t.emailAddress}
+                type="email"
+                autoComplete="email"
                 fullWidth
                 margin="normal"
                 error={Boolean(errors.email)}
@@ -126,6 +128,7 @@ export default function LoginPage() {
                 {...register("password")}
                 label={t.password}
                 type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
                 fullWidth
                 margin="normal"
                 error={Boolean(errors.password)}

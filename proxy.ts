@@ -14,6 +14,8 @@ export async function proxy(request: NextRequest) {
       rateLimitResult = checkRateLimit(request, "auth");
     } else if (pathname.startsWith("/api/notifications")) {
       rateLimitResult = checkRateLimit(request, "notifications");
+    } else if (pathname.startsWith("/api/public/webhooks/whatsapp")) {
+      rateLimitResult = null;
     } else if (pathname.includes("/remind") || pathname.includes("/whatsapp")) {
       rateLimitResult = checkRateLimit(request, "messaging");
     } else if (pathname.includes("/payment")) {
@@ -34,6 +36,7 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith("/register/") || // Public tenant registration pages
     (pathname.startsWith("/api/auth") && pathname !== "/api/auth/me") ||
     pathname.startsWith("/api/public") ||
+    pathname.startsWith("/api/voice/webhook") ||
     pathname === "/" ||
     pathname === "/favicon.ico" ||
     pathname.includes("_next");

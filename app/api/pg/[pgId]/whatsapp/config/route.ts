@@ -166,7 +166,7 @@ export async function POST(
       verifiedNumber: config.verifiedNumber,
       isActive: config.isActive,
       webhookVerifyToken: config.webhookVerifyToken,
-      webhookUrl: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"} / api / public / webhooks / whatsapp ? pgId = ${pgId}`,
+      webhookUrl: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/api/public/webhooks/whatsapp?pgId=${pgId}`,
     }, { status: 201 });
   } catch (error: any) {
     console.error("Save WhatsApp config error:", error);
